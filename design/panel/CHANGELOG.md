@@ -5,6 +5,32 @@ màn và việc cần làm — không ghi đường dẫn file hay cách code. P
 
 ---
 
+## P-2026-11-29.33 — Menu chuột phải thanh tác vụ và tệp, Máy tính bỏ túi trong Start
+
+- **Menu thanh tác vụ** (`source/XP-Menu-Taskbar.dc.html`; `screen_specs.md` §17 mục XP-Menu-Taskbar; ảnh
+  `XPMenuTaskbar.png`) — như XP: `Thanh công cụ ▸` · 3 mục xếp cửa sổ · `Hiện màn nền` · `Trình quản lý tác vụ` ·
+  ✓ `Khoá thanh tác vụ` · `Thuộc tính`; mờ: thanh công cụ, xếp cửa sổ, khoá, thuộc tính. 177×178, mở lên trên chỗ bấm.
+- **Start › Tất cả chương trình** (`source/XP-Start-Folders.dc.html`, `XP-Start-NoFun.dc.html`; ảnh `XPStartFolders.png`,
+  `XPStartNoFun.png`) — như XP: thư mục `Phụ kiện ▸` (Máy tính bỏ túi) và `Trò chơi ▸` (Dò mìn) đứng đầu khi Giải trí
+  bật; menu con mở sang trái (5, 2 + 20k, 140×24). Bỏ `Thêm / gỡ` khỏi danh sách.
+- **Cột hay dùng** (`source/XP-Start-RecentCalc.dc.html`; ảnh `XPStartRecentCalc.png`): Máy tính bỏ túi vào danh sách
+  gần nhất như mọi chương trình.
+- **Menu tệp** (`source/XP-Menu-FilePhoto.dc.html`, `XP-Menu-FileTrash.dc.html`; ảnh `XPMenuFilePhoto.png`,
+  `XPMenuFileTrash.png`): ảnh — **Mở** · `Đặt làm hình nền` (mờ) · `Xoá` · `Thuộc tính` (mờ); Thùng rác — `Khôi phục` ·
+  `Cắt` (mờ) · `Xoá` · **Thuộc tính** (mờ). Chuột phải chọn luôn tệp.
+- Máy đang: đã có menu thanh tác vụ (vẽ như menu desktop, `b8b032f`) — kiểm lại theo danh sách mục / vị trí ở trên;
+  chưa có thư mục Start, chưa có menu tệp.
+- Phiếu: `docs/phieu_panel/2026-11-28-menu-thanh-tac-vu-va-start-may-tinh.md`
+- Đổi luật: Dò mìn chuyển vào `Trò chơi ▸`, `Thêm / gỡ` rời Tất cả chương trình (P-.25); Máy tính bỏ túi vào danh sách
+  hay dùng.
+- Cần firmware: menu kind `file` (+ chỗ: ảnh / thùng rác), menu con thư mục (Start `sub` = thư mục + mục trong nó);
+  biểu tượng thư mục 16.
+
+**Việc cần làm trong code:**
+- Menu thanh tác vụ: đúng mục / mờ / ✓ / vị trí như đặc tả; `Hiện màn nền`, `Trình quản lý tác vụ` làm việc.
+- Start: hàng thư mục + menu con bên trái; hover chỉ vẽ lại 2 hàng; Máy tính bỏ túi trong `noteRecent`.
+- Explorer: chuột phải trên ảnh / mục Thùng rác → chọn + menu tệp; `Mở` = nhấp đúp, `Xoá` → hộp xác nhận, `Khôi phục`.
+
 ## P-2026-11-28.32 — Máy tính, Ảnh của tôi và Thùng rác kiểu Windows XP
 
 - **Kênh mới Explorer** (`source/XP-Explorer-Computer|Photos|Confirm|Trash|TrashEmpty.dc.html`,

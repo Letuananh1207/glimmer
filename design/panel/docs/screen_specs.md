@@ -1844,6 +1844,8 @@ Nguồn `source/Photo-Empty.dc.html` · ảnh `screens/@2x/PhotoEmpty.png`
 
 ## 17. Kiểu XP (Luna) — giao diện toàn máy
 
+> **P-2026-11-29.33 — menu thanh tác vụ, menu tệp, Phụ kiện / Trò chơi trong Start:** xem mục XP-Menu-Taskbar, XP-Menu-File.
+
 > **P-2026-11-28.32 — Máy tính / Ảnh của tôi / Thùng rác:** cửa sổ Explorer kiểu XP, hộp xác nhận xoá, biểu tượng Thùng rác đầy — xem mục XP-Explorer.
 
 > **P-2026-11-28.31 — Máy tính bỏ túi:** Calculator Standard kiểu XP (skill Giải trí) — xem mục XP-Calc.
@@ -2788,6 +2790,59 @@ Nguồn `source/XP-Menu-Desktop.dc.html`, `XP-Menu-Window.dc.html` · ảnh `XPM
 - **Desktop** (giữ chỗ trống): mở tại điểm giữ (góc trên trái), dời vào trong y ≤ 213. Rộng 166, cao 129. Mục: Sắp xếp biểu tượng ▸ (126 px), Làm mới, —, Dán (mờ), Dán lối tắt (mờ, 77 px), —, Mới ▸ (mờ), —, Thuộc tính (70 px). Ảnh: mở tại (60, 30).
 - **Cửa sổ** (giữ nút thanh tác vụ: góc dưới trái tại (x nút, 213); giữ thanh tiêu đề: tại điểm giữ). Rộng 128, cao 113. Mục, ký hiệu 7×7 tại (x+5, mục+5): Khôi phục (mờ), Di chuyển (mờ), Kích thước (mờ, 70 px), Thu nhỏ, Phóng to (mờ), —, **Đóng** JBMono-12B (28 px) + `Alt+F4` JBMono-11 TR (x+w−17). Cửa sổ đang thu nhỏ: Khôi phục sáng, Thu nhỏ mờ.
 - Menu đóng khi chọn mục, chạm ngoài menu, hoặc một thẻ agent chen ngang. Thuộc tính → cửa sổ Thông tin; Làm mới → vẽ lại desktop; Sắp xếp biểu tượng ▸ (menu con chưa vẽ).
+
+### XP-Menu-Taskbar, XP-Menu-File, Start có thư mục — P-2026-11-29.33
+
+> **P-2026-11-29.33 — menu thanh tác vụ, menu tệp, Phụ kiện / Trò chơi trong Start.** Phiếu
+> `docs/phieu_panel/2026-11-28-menu-thanh-tac-vu-va-start-may-tinh.md`.
+
+Nguồn `source/XP-Menu-Taskbar|XP-Start-Folders|XP-Start-NoFun|XP-Start-RecentCalc|XP-Menu-FilePhoto|XP-Menu-FileTrash.dc.html`
+· ảnh `XPMenuTaskbar.png`, `XPStartFolders.png`, `XPStartNoFun.png`, `XPStartRecentCalc.png`, `XPMenuFilePhoto.png`,
+`XPMenuFileTrash.png`. Khung menu như XP-Menu ở trên: viền xpMenuBorder 1 px, nền white, đệm 2 px; mục 17 px, chữ
+`JBMono-11` TL (x+17, mục+2); vạch ngăn 7 px (đường 1 px xpMenuBorder tại +3, x+2…x+w−3); mục mờ chữ xpMenuBorder; mục
+sáng (x+2, mục, w−4 × 17) xpSelect chữ white; mục mặc định (đậm) `JBMono-12B`; ▸ 4×7 tại (x+w−10, mục+5); ✓ 7×6 tại
+(x+5, mục+5).
+
+**Menu thanh tác vụ** (`XPMenuTaskbar`; XP: chuột phải vùng trống thanh tác vụ). Rộng 177, cao 178:
+
+| # | mục | trạng thái | px |
+|---|---|---|---|
+| 0 | `Thanh công cụ` ▸ | mờ | 91 |
+| — | vạch | | |
+| 1–3 | `Xếp chồng cửa sổ` · `Xếp ngang cửa sổ` · `Xếp dọc cửa sổ` | mờ (cửa sổ không đổi cỡ) | 112 / 112 / 98 |
+| 4 | `Hiện màn nền` | dùng được (thu nhỏ hết, về desktop) | 84 |
+| — | vạch | | |
+| 5 | `Trình quản lý tác vụ` | dùng được | 140 |
+| — | vạch | | |
+| 6 | ✓ `Khoá thanh tác vụ` | mờ (luôn khoá) | 119 |
+| 7 | `Thuộc tính` | mờ | 70 |
+
+Vị trí: góc dưới-trái tại điểm chuột phải, mở lên trên; dời vào trong cho đáy ≤ 213, phải ≤ 239 (ví dụ (62, 35)).
+
+**Start › Tất cả chương trình có thư mục** (`XPStartFolders`, `XPStartNoFun`) — như XP, thư mục đứng đầu:
+
+- Khung (144, 2, 96 × h), hàng 20 từ y 4: biểu tượng 16 tại (148, +2), chữ TL (166, +3); thư mục có ▸ (230, +6).
+- Giải trí bật: `Phụ kiện` ▸ · `Trò chơi` ▸ · Claude · Codex · AI hôm nay · Xu hướng · Agents · Ảnh · Thời tiết · Đồng hồ
+  (chương trình theo skill) → 10 hàng, h 204 (đáy y 205). Giải trí tắt: không có 2 thư mục → 8 hàng, h 164.
+- **Bỏ `Thêm / gỡ` khỏi danh sách** (XP không có ở đây; vẫn ở cột phải Start). Dò mìn không còn ở cấp này (vào `Trò chơi`).
+- Biểu tượng thư mục 16: thư mục vàng (viền `#9C6A14`, nền `#F8D56A`, sáng `#FFF2B8`, đáy `#E8B640`) + cửa sổ nhỏ
+  (6×5 xpLabel, dải `#0A4BE0`, thân white) tại (+6, +7).
+- **Menu con** mở sang **trái** (bên phải hết chỗ), hàng đầu ngang hàng thư mục: (5, 2 + 20k, 140 × 24), viền xpMenuBorder;
+  hàng (6, +2, 138 × 20); biểu tượng (9, +4), chữ TL (27, +5). `Phụ kiện` → `Máy tính bỏ túi` (105 px, biểu tượng máy
+  tính 16 của XP-Calc); `Trò chơi` → `Dò mìn`.
+- Vùng dưới khung đã bỏ (y 206…212) vẽ lại phần Start menu dưới nó.
+
+**Cột trái hay dùng** (`XPStartRecentCalc`): `Máy tính bỏ túi` vào danh sách 3 chương trình mở gần nhất như mọi chương
+trình khác — biểu tượng (6, hàng+2), chữ TL (28, hàng+3), 105 px vừa cột (28…151).
+
+**Menu tệp** (XP: chuột phải trên một tệp; chuột phải cũng **chọn** tệp đó):
+
+| chỗ | mục (đậm = mặc định, như nhấp đúp) | rộng |
+|---|---|---|
+| Ảnh của tôi (`XPMenuFilePhoto`) | **`Mở`** · `Đặt làm hình nền` (mờ: ảnh 188 px, hình nền phải 240×214) · — · `Xoá` (→ hộp `Xác nhận xoá tệp`, P-.32) · — · `Thuộc tính` (mờ) | 142 (chữ 112) |
+| Thùng rác (`XPMenuFileTrash`) | `Khôi phục` · — · `Cắt` (mờ) · — · `Xoá` (→ hỏi `Xoá hẳn`) · — · **`Thuộc tính`** (mờ) | 112 |
+
+Vị trí: góc trên-trái tại điểm chuột phải, dời vào trong cho phải ≤ 236 (trong cửa sổ) và đáy ≤ 195 (trên thanh trạng thái).
 
 ### XP-Pointer — con trỏ, mục sáng, nút hot, tắt máy (app là chuột / bàn phím / nút nguồn)
 

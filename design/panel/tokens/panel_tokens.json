@@ -2002,7 +2002,100 @@
           "Đóng · Alt+F4 (đậm)"
         ],
         "minimized": "cửa sổ đang thu nhỏ: Khôi phục sáng, Thu nhỏ mờ"
-      }
+      },
+      "taskbar": {
+        "w": 177,
+        "h": 178,
+        "items": [
+          [
+            "Thanh công cụ",
+            "dim,sub"
+          ],
+          "-",
+          [
+            "Xếp chồng cửa sổ",
+            "dim"
+          ],
+          [
+            "Xếp ngang cửa sổ",
+            "dim"
+          ],
+          [
+            "Xếp dọc cửa sổ",
+            "dim"
+          ],
+          [
+            "Hiện màn nền",
+            ""
+          ],
+          "-",
+          [
+            "Trình quản lý tác vụ",
+            ""
+          ],
+          "-",
+          [
+            "Khoá thanh tác vụ",
+            "dim,check"
+          ],
+          [
+            "Thuộc tính",
+            "dim"
+          ]
+        ],
+        "anchor": "bottom-left at click, inside x<=239 y<=213"
+      },
+      "filePhoto": {
+        "w": 142,
+        "items": [
+          [
+            "Mở",
+            "bold"
+          ],
+          [
+            "Đặt làm hình nền",
+            "dim"
+          ],
+          "-",
+          [
+            "Xoá",
+            ""
+          ],
+          "-",
+          [
+            "Thuộc tính",
+            "dim"
+          ]
+        ]
+      },
+      "fileTrash": {
+        "w": 112,
+        "items": [
+          [
+            "Khôi phục",
+            ""
+          ],
+          "-",
+          [
+            "Cắt",
+            "dim"
+          ],
+          "-",
+          [
+            "Xoá",
+            ""
+          ],
+          "-",
+          [
+            "Thuộc tính",
+            "bold,dim"
+          ]
+        ]
+      },
+      "rowH": 17,
+      "sepH": 7,
+      "check": "7x6 at (x+5, row+5)",
+      "defaultFont": "JBMono-12B"
     },
     "open": {
       "use": "P-2026-11-26.16 — thứ tự lên màn của cửa sổ",
@@ -2821,20 +2914,61 @@
         }
       },
       "allPrograms": {
-        "rowSel": [
+        "box": [
+          144,
           2,
-          167,
-          149,
-          20
+          96,
+          null
         ],
-        "submenu": [
-          151,
-          62,
-          89,
-          131
+        "rowH": 20,
+        "firstRow": 4,
+        "icon": [
+          148,
+          2
         ],
-        "textX": 173,
-        "rowH": 20
+        "text": [
+          166,
+          3
+        ],
+        "arrowX": 230,
+        "funOn": [
+          "Phụ kiện >",
+          "Trò chơi >",
+          "<programs>"
+        ],
+        "funOff": [
+          "<programs>"
+        ],
+        "noAddRemove": true,
+        "cascade": {
+          "opens": "left",
+          "box": [
+            5,
+            "2+20k",
+            140,
+            24
+          ],
+          "items": {
+            "Phụ kiện": [
+              "Máy tính bỏ túi"
+            ],
+            "Trò chơi": [
+              "Dò mìn"
+            ]
+          }
+        },
+        "folderIcon": {
+          "edge": "#9C6A14",
+          "fill": "#F8D56A",
+          "hi": "#FFF2B8",
+          "low": "#E8B640",
+          "mark": [
+            6,
+            7,
+            6,
+            5
+          ]
+        }
       },
       "startPressed": {
         "xpStartHi": "xpStartDark",
