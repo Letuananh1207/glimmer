@@ -239,6 +239,7 @@ static void handleApiState() {
                      : k == XPCore::MENU_ALTTAB ? "alttab" : k == XPCore::MENU_TASKBAR ? "taskbar" : "none";
         if (k == XPCore::MENU_ICON_PROG || k == XPCore::MENU_ICON_TRASH) d[F("menu")] = F("icon");   // P-.34
         if (k == XPCore::MENU_NOTE_FILE) d[F("menu")] = F("note");                                      // P-.35
+        if (k == XPCore::MENU_SOL_GAME) d[F("menu")] = F("sol");                                         // P-.36
         if (XPCore::fileMenu(k)) {   // P-2026-11-29.33: Explorer's file menu, and where
             d[F("menu")] = F("file");
             d[F("menu_place")] = k == XPCore::MENU_FILE_PHOTO ? F("photos") : F("trash");

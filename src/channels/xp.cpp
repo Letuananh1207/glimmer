@@ -280,6 +280,28 @@ const FRect kFolder16[] PROGMEM = {
 };
 }  // namespace
 
+void menuBar(PGM_P labels, const uint8_t* chars, int n, int open) {
+    if (!Display::clipHits(2, 22, 236, 18)) return;
+    tft.fillRect(2, 22, 236, 17, BODY);
+    tft.drawFastHLine(2, 39, 236, WHITE);
+    Display::useFont("JBMono-11");
+    tft.setTextDatum(TL_DATUM);
+    char t[24];
+    PGM_P p = labels;
+    for (int i = 0; i < n; i++) {
+        size_t k = 0;
+        for (char c = (char)pgm_read_byte(p); c && c != '|'; c = (char)pgm_read_byte(++p))
+            if (k + 1 < sizeof(t)) t[k++] = c;
+        t[k] = 0;
+        if (pgm_read_byte(p) == '|') p++;
+        const int x = XPCore::menuBarX(chars, i), w = 7 * chars[i] + 8;
+        const bool lit = i == open;
+        if (lit) tft.fillRect(x, 22, w, 17, SELECT);
+        tft.setTextColor(lit ? WHITE : BLACK, lit ? SELECT : BODY);
+        tft.drawString(t, x + 4, 25);
+    }
+}
+
 void folderIcon(int x0, int y0, int scale) {
     for (const FRect& r0 : kFolder16) {
         FRect r;
@@ -405,12 +427,13 @@ void groupBox(int x, int y, int w, int h, const char* label, uint16_t bg) {
     if (Display::clipHits(x, y - 7, w, 16)) groupLabel(x, y, label, 0, bg);
 }
 
-void tabs(const char* const* labels, int n, int selected, int pageH, int pad) {
+void tabs(const char* const* labels, int n, int selected, int pageH, int pad, int top) {
+    const int d = top - 26;   // P-2026-11-29.36: under a menu bar the tabs start lower
     // Page: FIELD_BORDER 1 px (6, 41, 228×pageH), white inside.
-    tft.drawRect(6, 41, 228, pageH, FIELD_BORDER);
-    tft.fillRect(7, 42, 226, pageH - 2, WHITE);
-    tft.fillRect(6, 26, 228, 15, BODY);                    // the strip above the page
-    if (!Display::clipHits(6, 26, 228, 16)) return;        // clipped repaint inside the page
+    tft.drawRect(6, 41 + d, 228, pageH, FIELD_BORDER);
+    tft.fillRect(7, 42 + d, 226, pageH - 2, WHITE);
+    tft.fillRect(6, 26 + d, 228, 15, BODY);                    // the strip above the page
+    if (!Display::clipHits(6, 26 + d, 228, 16)) return;        // clipped repaint inside the page
     Display::useFont("JBMono-11");
     tft.setTextDatum(TL_DATUM);
     int x = 6, selX = 6, selW = 0;
@@ -418,21 +441,21 @@ void tabs(const char* const* labels, int n, int selected, int pageH, int pad) {
         const int w = tft.textWidth(labels[i]) + pad;
         if (i == selected) { selX = x; selW = w; x += w; continue; }
         // Unselected: y 28–40, 1 px narrower than its slot, xpRowLine face.
-        tft.drawRect(x, 28, w - 1, 14, FIELD_BORDER);
-        tft.fillRect(x + 1, 29, w - 3, 12, ROW_LINE);
+        tft.drawRect(x, 28 + d, w - 1, 14, FIELD_BORDER);
+        tft.fillRect(x + 1, 29 + d, w - 3, 12, ROW_LINE);
         tft.setTextColor(BLACK, ROW_LINE);
-        tft.drawString(labels[i], x + pad / 2, 29);
+        tft.drawString(labels[i], x + pad / 2, 29 + d);
         x += w;
     }
     if (selW) {
         // Selected: y 26–41, orange / yellow hot top, white face joined to the page.
-        tft.drawFastHLine(selX, 26, selW, WELCOME_ORANGE);
-        tft.fillRect(selX, 27, selW, 2, FLAG_YELLOW);
-        tft.drawFastVLine(selX, 27, 15, FIELD_BORDER);
-        tft.drawFastVLine(selX + selW - 1, 27, 15, FIELD_BORDER);
-        tft.fillRect(selX + 1, 29, selW - 2, 13, WHITE);
+        tft.drawFastHLine(selX, 26 + d, selW, WELCOME_ORANGE);
+        tft.fillRect(selX, 27 + d, selW, 2, FLAG_YELLOW);
+        tft.drawFastVLine(selX, 27 + d, 15, FIELD_BORDER);
+        tft.drawFastVLine(selX + selW - 1, 27 + d, 15, FIELD_BORDER);
+        tft.fillRect(selX + 1, 29 + d, selW - 2, 13, WHITE);
         tft.setTextColor(BLACK, WHITE);
-        tft.drawString(labels[selected], selX + pad / 2, 29);
+        tft.drawString(labels[selected], selX + pad / 2, 29 + d);
     }
 }
 

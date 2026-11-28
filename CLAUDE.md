@@ -148,7 +148,11 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   Trình chiếu / Xoá buttons, ← →, Delete); only its **slide show** (system channel `Slideshow`, black, no taskbar, a bar
   + the pointer while the mouse moves, gone after 3 s) steps every `channelSec`. Ảnh trước asks the app
   `/p/<key>/prev?before=<id>` (an older app: 404 → stays). Start / desktop (P-.36): see Start lists; the Recycle Bin sits
-  in the bottom-right corner (206, 158); Start › Đăng xuất → `MENU_LOGOFF` box → logged off = the `LogOn` channel (XP's
+  in the bottom-right corner (206, 158); **XP's menu bar** (`XP::menuBar`, `XPCore::menuBarX/Hit`, items 7 × chars + 8
+  wide, (2, 22, 236×18)) on Máy tính bỏ túi (Sửa · Xem · Trợ giúp), Xếp bài (Trò chơi · Trợ giúp — Trò chơi =
+  `MENU_SOL_GAME`: Ván mới · Rút bài / Tùy chọn... dim · Thoát) and Trình quản lý tác vụ (Tệp · Tùy chọn · Xem · Cửa sổ ·
+  Trợ giúp; `XP::tabs(..., top 44)`, page 134 tall, gauges 4 steps); only Trò chơi's dropdown is drawn — the others do
+  nothing yet; Start › Đăng xuất → `MENU_LOGOFF` box → logged off = the `LogOn` channel (XP's
   welcome, `Display::drawLogOn`; its user tile → the desktop, Tắt máy tính → the turn-off box).
 - **Skills** (`src/data/skill_core.h`; R-SK-1/2, design 2026-11-25.3): several
   on at once, at least one — `Settings::skillsOn` CSV in `Skill::kAll` order

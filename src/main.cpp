@@ -1051,6 +1051,15 @@ static bool photoKey(const InputCore::Action& a) {
 }
 
 static bool solNoteClick(const InputCore::Action& a) {
+    if (a.prog == XPCore::PROG_SOL && !g_sol.box && XPCore::menuBarHit(Sol::kMenuChars, 2, a.x, a.y) == 0) {
+        Control::Menu m;   // P-2026-11-29.36: Trò chơi
+        m.kind = XPCore::MENU_SOL_GAME;
+        m.x = 2;
+        m.y = 39;
+        m.prog = XPCore::PROG_SOL;
+        mainSetMenu(m);
+        return true;
+    }
     if (a.prog == XPCore::PROG_SOL) {
         if (g_sol.box) {
             if (a.x >= 58 && a.x < 114 && a.y >= 140 && a.y < 161) { solDeal(); drawActive(); Cursor::overlay(); }
@@ -1378,6 +1387,12 @@ static void applyClick(const InputCore::Action& a) {
             }
             Control::closeWindow(g_windows, a.prog);
             mainShowChannel(g_windows.top >= 0 ? XPCore::progName(g_windows.top) : "Home");
+            break;
+        case ACT_SOL_NEW:       // P-2026-11-29.36: Xếp bài › Trò chơi › Ván mới
+            g_menu = Control::Menu();
+            solDeal();
+            drawActive();
+            Cursor::overlay();
             break;
         case ACT_NOTE_OPEN:     // P-2026-11-29.35: Ghi chú › Tệp › Mở... — the box, the note shown picked
             g_menu = Control::Menu();

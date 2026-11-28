@@ -121,23 +121,32 @@ inline void settle(Game& g) {
     if (!g.stuckSeen && !anyMove(g)) g.box = BOX_STUCK;
 }
 
-// ── geometry (P-2026-11-29.35): columns x = 5 + 33k, top row y 26, tableau from y 72 ──
-constexpr int kCardW = 30, kCardH = 40, kTopY = 26, kTabY = 72, kBottom = 196;   // kBottom: the status bar (exclusive)
+// ── geometry (P-2026-11-29.35 / .36): columns x = 5 + 33k, top row y 44, tableau from y 90 ──
+// XP's menu bar: Trò chơi (8 characters) · Trợ giúp (8).
+constexpr uint8_t kMenuChars[2] = {8, 8};
+constexpr int kCardW = 30, kCardH = 40, kTopY = 44, kTabY = 90, kBottom = 196;   // P-2026-11-29.36: under the menu bar   // kBottom: the status bar (exclusive)
 inline int colX(int k) { return 5 + 33 * k; }
 // The pile's column: stock 0, waste 1, foundations 3..6, tableau 0..6.
 inline int pileCol(int p) { return p == P_STOCK ? 0 : p == P_WASTE ? 1 : isFound(p) ? 3 + (p - P_FOUND0) : p - P_TAB0; }
 // The face-up step of column [c]: 12, less (≥ 8, the design) when the column would run past y 195; only the longest
 // columns (6 face down + 13 face up) need less than 8 — down to 5, so the bottom still stays above the status bar.
+// P-2026-11-29.36 (the table 18 px lower under the menu bar): when even 5 is too much, the face-down cards close up
+// to 2 px and the face-up step goes down to 2 — only the longest columns ever need it.
+inline int downStep(const Game& g, int c) {
+    const int p = P_TAB0 + c, n = size(g, p), d = g.down[c], up = n - d;
+    if (up <= 1) return 4;
+    return (kBottom - kCardH - kTabY - 4 * d) / (up - 1) >= 5 ? 4 : 2;
+}
 inline int upStep(const Game& g, int c) {
     const int p = P_TAB0 + c, n = size(g, p), d = g.down[c], up = n - d;
     if (up <= 1) return 12;
-    const int room = kBottom - kCardH - kTabY - 4 * d;
+    const int room = kBottom - kCardH - kTabY - downStep(g, c) * d;
     int s = room / (up - 1);
-    return s > 12 ? 12 : s < 5 ? 5 : s;
+    return s > 12 ? 12 : s < 2 ? 2 : s;
 }
 inline int cardY(const Game& g, int c, int i) {
-    const int d = g.down[c];
-    return i < d ? kTabY + 4 * i : kTabY + 4 * d + upStep(g, c) * (i - d);
+    const int d = g.down[c], ds = downStep(g, c);
+    return i < d ? kTabY + ds * i : kTabY + ds * d + upStep(g, c) * (i - d);
 }
 // The bottom of column [c] as drawn (its last card's bottom), at least one card high.
 inline int colBottom(const Game& g, int c) {

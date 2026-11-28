@@ -120,10 +120,10 @@ void paintTopPile(const Game& g, int p) {
     if (!n) {
         slot(x, y);
         if (p == P_STOCK) {   // the stock is out: the ring (a click turns the waste over)
-            tft.drawFastHLine(x + 11, 41, 8, kRing);
-            tft.drawFastHLine(x + 11, 46, 8, kRing);
-            tft.drawFastVLine(x + 10, 42, 4, kRing);
-            tft.drawFastVLine(x + 19, 42, 4, kRing);
+            tft.drawFastHLine(x + 11, y + 15, 8, kRing);
+            tft.drawFastHLine(x + 11, y + 20, 8, kRing);
+            tft.drawFastVLine(x + 10, y + 16, 4, kRing);
+            tft.drawFastVLine(x + 19, y + 16, 4, kRing);
         }
         return;
     }
@@ -205,10 +205,13 @@ bool changed(const Game& g, int p) {
 
 bool chSolEnabled(const ChannelCtx&) { return true; }
 
+const char kSolMenu[] PROGMEM = "Trò chơi|Trợ giúp";
+
 void chSolDraw(const ChannelCtx&) {
     const Game& g = mainSol();
     XP::window(F_("Xếp bài"), XPCore::ICON_SOL, false);
-    if (Display::clipHits(2, 22, 236, 174)) tft.fillRect(2, 22, 236, 174, kFelt);
+    XP::menuBar(kSolMenu, kMenuChars, 2, -1);   // P-2026-11-29.36
+    if (Display::clipHits(2, 40, 236, 156)) tft.fillRect(2, 40, 236, 156, kFelt);
     for (int p = P_STOCK; p < P_TAB0; p++) paintTopPile(g, p);
     for (int k = 0; k < 7; k++) paintColumn(g, k);
     paintStatus(g);

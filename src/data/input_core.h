@@ -148,6 +148,7 @@ enum Act : uint8_t {
     ACT_LOGOFF,        //   › Đăng xuất / Chuyển: every window closes, the welcome screen
     ACT_LOGON,         //   the welcome screen's user tile: back to the desktop
     ACT_SLIDE,         //   the slide show: [arg] = PhotoView::Show (prev, pause / play, next, delete, close)
+    ACT_SOL_NEW,       //   Xếp bài › Trò chơi › Ván mới
 };
 enum FileCmd : int8_t { FILE_OPEN, FILE_DELETE, FILE_RESTORE };
 
@@ -173,6 +174,7 @@ enum MenuItemId : uint8_t {
     MI_FILE_OPEN, MI_FILE_WALLPAPER, MI_FILE_DELETE, MI_FILE_PROPS, MI_FILE_RESTORE, MI_FILE_CUT,        // a file
     MI_ICON_OPEN, MI_ICON_SHORTCUT, MI_ICON_DELETE, MI_ICON_RENAME, MI_ICON_PROPS, MI_BIN_EMPTY,         // an icon
     MI_NOTE_NEW, MI_NOTE_OPEN, MI_NOTE_SAVE, MI_NOTE_SAVE_AS, MI_NOTE_PRINT, MI_NOTE_EXIT,               // Ghi chú
+    MI_SOL_NEW, MI_SOL_DRAW, MI_SOL_OPTIONS, MI_SOL_EXIT,                                                // Xếp bài
     MI_SEP = 0xFF,
 };
 // Rows top to bottom (MI_SEP = a separator); returns the count.
@@ -190,6 +192,7 @@ inline int menuRows(XPCore::MenuKind k, uint8_t* out) {
     static const uint8_t kBin[] = {MI_ICON_OPEN, MI_BIN_EMPTY, MI_SEP, MI_ICON_PROPS};
     static const uint8_t kNote[] = {MI_NOTE_NEW, MI_NOTE_OPEN, MI_NOTE_SAVE, MI_NOTE_SAVE_AS, MI_SEP, MI_NOTE_PRINT,
                                     MI_SEP, MI_NOTE_EXIT};
+    static const uint8_t kSol[] = {MI_SOL_NEW, MI_SEP, MI_SOL_DRAW, MI_SOL_OPTIONS, MI_SEP, MI_SOL_EXIT};
     const uint8_t* r = kWin;
     int n = (int)sizeof(kWin);
     switch (k) {
@@ -200,6 +203,7 @@ inline int menuRows(XPCore::MenuKind k, uint8_t* out) {
         case XPCore::MENU_ICON_PROG:  r = kIcon;  n = (int)sizeof(kIcon);  break;
         case XPCore::MENU_ICON_TRASH: r = kBin;   n = (int)sizeof(kBin);   break;
         case XPCore::MENU_NOTE_FILE:  r = kNote;  n = (int)sizeof(kNote);  break;
+        case XPCore::MENU_SOL_GAME:   r = kSol;   n = (int)sizeof(kSol);   break;
         default: break;
     }
     for (int i = 0; i < n; i++) out[i] = r[i];
@@ -219,6 +223,7 @@ inline int menuItems(XPCore::MenuKind k) {
     if (k == XPCore::MENU_ICON_PROG) return 5;
     if (k == XPCore::MENU_ICON_TRASH) return 3;
     if (k == XPCore::MENU_NOTE_FILE) return 6;
+    if (k == XPCore::MENU_SOL_GAME) return 4;
     return k == XPCore::MENU_TASKBAR ? 8 : XPCore::fileMenu(k) ? 4 : 6;
 }
 // Lit (usable) items; the others are drawn dim and do nothing (Sắp xếp biểu tượng ▸: its sub-menu is not drawn).
@@ -226,7 +231,7 @@ inline bool menuEnabled(uint8_t id, bool minimized) {
     switch (id) {
         case MI_REFRESH: case MI_PROPS: case MI_CLOSE: case MI_SHOW_DESKTOP: case MI_TASKMGR: return true;
         case MI_FILE_OPEN: case MI_FILE_DELETE: case MI_FILE_RESTORE: case MI_ICON_OPEN: return true;
-        case MI_NOTE_OPEN: case MI_NOTE_EXIT: return true;
+        case MI_NOTE_OPEN: case MI_NOTE_EXIT: case MI_SOL_NEW: case MI_SOL_EXIT: return true;
         case MI_BIN_EMPTY: return !minimized;   // the Recycle Bin's menu: [minimized] = it is empty
         case MI_RESTORE: return minimized;
         case MI_MIN:     return !minimized;
@@ -272,6 +277,8 @@ inline Action menuChoose(const Scene& s, int i) {
         case MI_BIN_EMPTY:    return act(ACT_EMPTY_TRASH);
         case MI_NOTE_OPEN:    return act(ACT_NOTE_OPEN, XPCore::PROG_NOTE);
         case MI_NOTE_EXIT:    return act(ACT_CLOSE, XPCore::PROG_NOTE);
+        case MI_SOL_NEW:      return act(ACT_SOL_NEW, XPCore::PROG_SOL);
+        case MI_SOL_EXIT:     return act(ACT_CLOSE, XPCore::PROG_SOL);
         default:         return Action();
     }
 }

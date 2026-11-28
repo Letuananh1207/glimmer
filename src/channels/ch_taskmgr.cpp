@@ -125,9 +125,9 @@ struct P { char b[40]; explicit P(PGM_P s) { strncpy_P(b, s, sizeof(b)); b[sizeo
 // ── Ứng dụng ──
 
 static void paintButtons(bool any) {
-    XP::pushButton(26, 165, 117, 21, F_("Kết thúc tác vụ"),
+    XP::pushButton(26, 166, 117, 21, F_("Kết thúc tác vụ"),
                    !any ? XP::BTN_DIM : s_hot == 0 ? XP::BTN_HOT : XP::BTN_UP);
-    XP::pushButton(147, 165, 82, 21, F_("Chuyển tới"),
+    XP::pushButton(147, 166, 82, 21, F_("Chuyển tới"),
                    !any ? XP::BTN_DIM : s_hot == 1 ? XP::BTN_HOT : XP::BTN_UP);
 }
 
@@ -136,13 +136,13 @@ static void paintApps() {
     const int n = rowsOf(rows);
     const int sel = mainTaskMgrView().sel;
     Display::useFont("JBMono-11");
-    if (Display::clipHits(10, 46, 220, 112)) {
-        listHeader(10, 46, 220, 112);
-        tft.fillRect(150, 50, 1, 10, C::DIM);
-        textP(PSTR("Tác vụ"), 16, 48, C::BLACK, C::BODY);
-        textP(PSTR("Trạng thái"), 156, 48, C::BLACK, C::BODY);
-        for (int i = 0; i < n && i < 5; i++) {
-            const int y = 64 + 18 * i;
+    if (Display::clipHits(10, 64, 220, 94)) {   // P-2026-11-29.36: under the menu bar
+        listHeader(10, 64, 220, 94);
+        tft.fillRect(150, 68, 1, 10, C::DIM);
+        textP(PSTR("Tác vụ"), 16, 67, C::BLACK, C::BODY);
+        textP(PSTR("Trạng thái"), 156, 67, C::BLACK, C::BODY);
+        for (int i = 0; i < n && i < 4; i++) {
+            const int y = 82 + 18 * i;
             if (!Display::clipHits(11, y, 218, 18)) continue;
             const bool lit = i == sel;
             const uint16_t bg = lit ? C::SELECT : C::WHITE, fg = lit ? C::WHITE : C::BLACK;
@@ -152,8 +152,8 @@ static void paintApps() {
             Utf8::copy(name, sizeof(name), XPCore::frameOf(XPCore::progName(rows[i])).title);
             Display::useFont("JBMono-11");
             XP::fitText(name, 118);
-            text(name, 34, y + 2, fg, bg);
-            textP(PSTR("Đang chạy"), 156, y + 2, fg, bg);
+            text(name, 34, y + 3, fg, bg);
+            textP(PSTR("Đang chạy"), 156, y + 3, fg, bg);
         }
     }
     paintButtons(n > 0);
@@ -161,17 +161,17 @@ static void paintApps() {
 
 // ── Hiệu năng / Mạng: the graphs ──
 
-static void gauge(int x, int y, uint8_t pct, const char* label) {
-    if (!Display::clipHits(x, y, 44, 36)) return;
-    tft.fillRect(x, y, 44, 36, kBlack);
+static void gauge(int x, int y, uint8_t pct, const char* label) {   // 44×30, 4 steps (P-2026-11-29.36)
+    if (!Display::clipHits(x, y, 44, 30)) return;
+    tft.fillRect(x, y, 44, 30, kBlack);
     const int lit = Perf::ledsLit(pct);
     for (int i = 0; i < Perf::kLeds; i++) {           // i 0 = top step
         const uint16_t c = Perf::kLeds - i <= lit ? kGreen : kGreenOff;
-        tft.fillRect(x + 15, y + 3 + 3 * i, 6, 2, c);
-        tft.fillRect(x + 23, y + 3 + 3 * i, 6, 2, c);
+        tft.fillRect(x + 15, y + 2 + 3 * i, 6, 2, c);
+        tft.fillRect(x + 23, y + 2 + 3 * i, 6, 2, c);
     }
     Display::useFont("JBMono-11");
-    text(label, x + 22, y + 23, kGreen, kBlack, TC_DATUM);
+    text(label, x + 22, y + 17, kGreen, kBlack, TC_DATUM);
 }
 
 template <int N>
@@ -195,85 +195,79 @@ static void paintPerfValues() {
     const Perf::History& h = mainPerf();
     char b[16];
     snprintf_P(b, sizeof(b), PSTR("%u %%"), lastOf(h.cpu));
-    gauge(14, 56, lastOf(h.cpu), b);
+    gauge(14, 74, lastOf(h.cpu), b);
     const uint32_t total = mainHeapTotal(), fr = ESP.getFreeHeap();
     snprintf_P(b, sizeof(b), PSTR("%luK"), (unsigned long)((total > fr ? total - fr : 0) / 1024));
-    gauge(14, 110, Perf::memPct(fr, total), b);
-    graph(70, 56, 156, 36, h.cpu);
-    graph(70, 110, 156, 36, h.mem);
-    if (Display::clipHits(80, 162, 58, 28)) {
+    gauge(14, 122, Perf::memPct(fr, total), b);
+    graph(70, 74, 156, 30, h.cpu);
+    graph(70, 122, 156, 30, h.mem);
+    if (Display::clipHits(12, 168, 126, 16)) {   // "21412 / 15200" (free / largest block, bytes)
+        char v[24];
+        snprintf_P(v, sizeof(v), PSTR("%lu / %lu"), (unsigned long)fr, (unsigned long)ESP.getMaxFreeBlockSize());
         Display::useFont("JBMono-11");
-        tft.fillRect(80, 162, 57, 28, C::WHITE);
-        snprintf_P(b, sizeof(b), PSTR("%lu"), (unsigned long)fr);
-        text(b, 136, 162, C::BLACK, C::WHITE, TR_DATUM);
-        snprintf_P(b, sizeof(b), PSTR("%lu"), (unsigned long)ESP.getMaxFreeBlockSize());
-        text(b, 136, 176, C::BLACK, C::WHITE, TR_DATUM);
+        tft.fillRect(12, 168, 126, 16, C::WHITE);
+        text(v, 75, 169, C::BLACK, C::WHITE, TC_DATUM);
     }
 }
 
 static void paintUptime() {
     const uint32_t min = millis() / 60000UL;
     s_upMin = (int)min;
-    if (!Display::clipHits(145, 166, 84, 20)) return;
+    if (!Display::clipHits(146, 168, 82, 16)) return;
     char b[20];
     Perf::uptime(min, b, sizeof(b));
     Display::useFont("JBMono-11");
-    tft.fillRect(145, 166, 84, 20, C::WHITE);
-    text(b, 187, 170, C::BLACK, C::WHITE, TC_DATUM);
+    tft.fillRect(146, 168, 82, 16, C::WHITE);
+    text(b, 187, 169, C::BLACK, C::WHITE, TC_DATUM);
 }
 
 static void paintPerf() {
     Display::useFont("JBMono-11");
-    XP::groupBox(10, 50, 52, 46, F_("CPU"), C::WHITE);
-    XP::groupBox(66, 50, 164, 46, F_("Lịch sử dùng CPU"), C::WHITE);
-    XP::groupBox(10, 104, 52, 46, F_("Bộ nhớ"), C::WHITE);
-    XP::groupBox(66, 104, 164, 46, F_("Lịch sử bộ nhớ"), C::WHITE);
-    XP::groupBox(10, 158, 130, 34, F_("Bộ nhớ (KB)"), C::WHITE);
-    XP::groupBox(144, 158, 86, 34, F_("Đã chạy"), C::WHITE);
-    if (Display::clipHits(14, 162, 66, 28)) {
-        Display::useFont("JBMono-11");
-        textP(PSTR("Còn trống"), 14, 162, C::BLACK, C::WHITE);
-        textP(PSTR("Khối lớn"), 14, 176, C::BLACK, C::WHITE);
-    }
+    XP::groupBox(10, 68, 52, 40, F_("CPU"), C::WHITE);   // P-2026-11-29.36 (XP-TaskMgr-PerfMenu)
+    XP::groupBox(66, 68, 164, 40, F_("Lịch sử dùng CPU"), C::WHITE);
+    XP::groupBox(10, 116, 52, 40, F_("Bộ nhớ"), C::WHITE);
+    XP::groupBox(66, 116, 164, 40, F_("Lịch sử bộ nhớ"), C::WHITE);
+    XP::groupBox(10, 162, 130, 30, F_("Trống / Lớn (KB)"), C::WHITE);
+    XP::groupBox(144, 162, 86, 30, F_("Đã chạy"), C::WHITE);
     paintPerfValues();
     paintUptime();
 }
 
 static void paintNetValues() {
-    graph(40, 61, 190, 72, mainPerf().net);
-    if (!Display::clipHits(11, 158, 218, 19)) return;
+    graph(40, 79, 190, 54, mainPerf().net);
+    if (!Display::clipHits(11, 170, 218, 19)) return;
     Display::useFont("JBMono-11");
-    tft.fillRect(11, 158, 218, 19, C::WHITE);
+    tft.fillRect(11, 170, 218, 19, C::WHITE);
     const bool up = WiFi.status() == WL_CONNECTED;
     if (!up) return;
     char ssid[40];
     Utf8::copy(ssid, sizeof(ssid), WiFi.SSID().c_str());
     XP::fitText(ssid, 56);
-    text(ssid, 15, 160, C::BLACK, C::WHITE);
+    text(ssid, 15, 172, C::BLACK, C::WHITE);
     char b[20];
     snprintf_P(b, sizeof(b), PSTR("%d dBm"), (int)WiFi.RSSI());
-    text(b, 80, 160, C::BLACK, C::WHITE);
-    text(WiFi.localIP().toString().c_str(), 145, 160, C::BLACK, C::WHITE);
+    text(b, 80, 172, C::BLACK, C::WHITE);
+    text(WiFi.localIP().toString().c_str(), 145, 172, C::BLACK, C::WHITE);
 }
 
 static void paintNet() {
     Display::useFont("JBMono-11");
-    if (Display::clipHits(10, 45, 220, 15)) {
+    if (Display::clipHits(10, 63, 220, 15)) {
         const bool up = WiFi.status() == WL_CONNECTED;
-        tft.fillRect(10, 45, 220, 15, C::WHITE);
-        textP(up ? PSTR("Wi-Fi \xC2\xB7 Đã kết nối") : PSTR("Wi-Fi \xC2\xB7 Mất kết nối"), 10, 46, C::GROUP_LABEL, C::WHITE);
+        tft.fillRect(10, 63, 220, 15, C::WHITE);
+        textP(up ? PSTR("Wi-Fi \xC2\xB7 Đã kết nối") : PSTR("Wi-Fi \xC2\xB7 Mất kết nối"), 10, 64, C::GROUP_LABEL, C::WHITE);
     }
-    if (Display::clipHits(8, 60, 32, 76)) {
-        textP(PSTR("100%"), 38, 62, C::LABEL, C::WHITE, TR_DATUM);
+    if (Display::clipHits(8, 78, 32, 58)) {
+        textP(PSTR("100%"), 38, 80, C::LABEL, C::WHITE, TR_DATUM);
         textP(PSTR("0%"), 38, 120, C::LABEL, C::WHITE, TR_DATUM);
     }
-    if (Display::clipHits(10, 140, 220, 38)) {
-        listHeader(10, 140, 220, 38);
-        tft.fillRect(75, 144, 1, 10, C::DIM);
-        tft.fillRect(140, 144, 1, 10, C::DIM);
-        textP(PSTR("Mạng"), 15, 142, C::BLACK, C::BODY);
-        textP(PSTR("Tín hiệu"), 80, 142, C::BLACK, C::BODY);
-        textP(PSTR("IP"), 145, 142, C::BLACK, C::BODY);
+    if (Display::clipHits(10, 152, 220, 38)) {
+        listHeader(10, 152, 220, 38);
+        tft.fillRect(75, 156, 1, 10, C::DIM);
+        tft.fillRect(140, 156, 1, 10, C::DIM);
+        textP(PSTR("Mạng"), 15, 154, C::BLACK, C::BODY);
+        textP(PSTR("Tín hiệu"), 80, 154, C::BLACK, C::BODY);
+        textP(PSTR("IP"), 145, 154, C::BLACK, C::BODY);
     }
     paintNetValues();
 }
@@ -317,6 +311,7 @@ static void statusBar() {
 
 // ── channel ──
 
+static const char kTaskMgrMenu[] PROGMEM = "Tệp|Tùy chọn|Xem|Cửa sổ|Trợ giúp";
 static const char kTab0[] PROGMEM = "Ứng dụng";
 static const char kTab1[] PROGMEM = "Hiệu năng";
 static const char kTab2[] PROGMEM = "Mạng";
@@ -329,7 +324,8 @@ void chTaskMgrDraw(const ChannelCtx&) {
     char t0[16], t1[16], t2[16];
     strncpy_P(t0, kTab0, sizeof(t0)); strncpy_P(t1, kTab1, sizeof(t1)); strncpy_P(t2, kTab2, sizeof(t2));
     const char* labels[3] = {t0, t1, t2};
-    XP::tabs(labels, 3, s_tab, 152, 10);
+    XP::menuBar(kTaskMgrMenu, Perf::kMenuChars, 5, -1);   // P-2026-11-29.36 (dropdowns not drawn yet)
+    XP::tabs(labels, 3, s_tab, 134, 10, 44);
     switch (s_tab) {
         case TAB_PERF: paintPerf(); break;
         case TAB_NET:  paintNet(); break;
@@ -364,7 +360,7 @@ void chTaskMgrTick(const ChannelCtx&) {
 bool chTaskMgrPointer(int x, int y) {
     int8_t hot = -1;
     int8_t rows[6];
-    if (x >= 0 && s_tab == TAB_APPS && rowsOf(rows) > 0 && y >= 165 && y < 186) {
+    if (x >= 0 && s_tab == TAB_APPS && rowsOf(rows) > 0 && y >= 166 && y < 187) {
         if (x >= 26 && x < 143) hot = 0;
         else if (x >= 147 && x < 229) hot = 1;
     }

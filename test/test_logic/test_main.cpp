@@ -1667,6 +1667,25 @@ void test_start_recent_and_full_sub_menu() {
     TEST_ASSERT_EQUAL(0, folderBox(L, F_ACCESSORIES).w);
 }
 
+// P-2026-11-29.36 XP's menu bar (shared) and Xếp bài › Trò chơi.
+void test_menu_bar() {
+    const uint8_t tm[5] = {3, 8, 3, 6, 8};                       // Tệp · Tùy chọn · Xem · Cửa sổ · Trợ giúp
+    TEST_ASSERT_EQUAL(2, XPCore::menuBarX(tm, 0));
+    TEST_ASSERT_EQUAL(31, XPCore::menuBarX(tm, 1));
+    TEST_ASSERT_EQUAL(174, XPCore::menuBarX(tm, 4));
+    TEST_ASSERT_EQUAL(4, XPCore::menuBarHit(tm, 5, 200, 30));
+    TEST_ASSERT_EQUAL(-1, XPCore::menuBarHit(tm, 5, 200, 45));
+    TEST_ASSERT_EQUAL(0, XPCore::menuBarHit(Sol::kMenuChars, 2, 20, 30));
+    InputCore::Scene s;
+    s.menu = XPCore::MENU_SOL_GAME;
+    s.menuX = 2; s.menuY = 39;
+    TEST_ASSERT_EQUAL(InputCore::ACT_SOL_NEW, InputCore::leftClick(s, 30, 39 + 2 + 8, false).kind);
+    TEST_ASSERT_EQUAL(InputCore::ACT_NONE, InputCore::leftClick(s, 30, 39 + 2 + 17 + 7 + 8, false).kind);   // Rút bài
+    const InputCore::Action ex = InputCore::leftClick(s, 30, 39 + 2 + 3 * 17 + 2 * 7 + 8, false);
+    TEST_ASSERT_EQUAL(InputCore::ACT_CLOSE, ex.kind);
+    TEST_ASSERT_EQUAL(XPCore::PROG_SOL, ex.prog);
+}
+
 // P-2026-11-29.36 XP-Photo-Viewer / -Slideshow: the window's buttons, the slide show's bar and keys.
 void test_photo_viewer() {
     using namespace PhotoView;
@@ -2286,8 +2305,8 @@ void test_perf_core() {
     TEST_ASSERT_EQUAL(70, rssiPct(-58));
     TEST_ASSERT_EQUAL(0, ledsLit(0));
     TEST_ASSERT_EQUAL(1, ledsLit(12));                      // XPTaskMgrPerf: 12 % lights the bottom step
-    TEST_ASSERT_EQUAL(3, ledsLit(48));
-    TEST_ASSERT_EQUAL(6, ledsLit(100));
+    TEST_ASSERT_EQUAL(2, ledsLit(48));                      // P-2026-11-29.36: 4 steps
+    TEST_ASSERT_EQUAL(4, ledsLit(100));
     // Graph: 38 points, newest at x 225 → oldest at x 77 (XP-TaskMgr-Perf); 0 % on the bottom row.
     TEST_ASSERT_EQUAL(77, pointX(225, kCpuN, 0));
     TEST_ASSERT_EQUAL(225, pointX(225, kCpuN, kCpuN - 1));
@@ -2382,9 +2401,9 @@ void test_calc_core() {
     TEST_ASSERT_FALSE(blueKey(18));                // M+
     TEST_ASSERT_FALSE(blueKey(KEY_CE));
     const Rect r = key(23);
-    TEST_ASSERT_EQUAL(198, r.x); TEST_ASSERT_EQUAL(176, r.y);    // XP-Calc-Down: "=" at (198, 176)
+    TEST_ASSERT_EQUAL(198, r.x); TEST_ASSERT_EQUAL(180, r.y);    // P-2026-11-29.36 XP-Calc-Menu: "=" at (198, 180)
     TEST_ASSERT_EQUAL(23, keyAt(210, 190));
-    TEST_ASSERT_EQUAL(KEY_BACK, keyAt(60, 60));
+    TEST_ASSERT_EQUAL(KEY_BACK, keyAt(60, 80));
     TEST_ASSERT_EQUAL(KEY_NONE, keyAt(43, 100));                // the gap between keys
     View v;
     setDisplay(v, "12345678901234567890");
@@ -2860,11 +2879,11 @@ void test_calc_on_device() {
 
 void test_xp_programs_on_device() {
     // Trình quản lý tác vụ.
-    Perf::Hit t = Perf::hitAt(100, 35, 0, 2);
+    Perf::Hit t = Perf::hitAt(100, 52, 0, 2);                 // P-2026-11-29.36: tabs y 44–59
     TEST_ASSERT_EQUAL(Perf::HIT_TAB, t.kind);
     TEST_ASSERT_EQUAL(1, t.value);
-    TEST_ASSERT_EQUAL(1, Perf::hitAt(100, 64 + 18 + 5, 0, 2).value);
-    TEST_ASSERT_EQUAL(-1, Perf::hitAt(100, 110, 0, 2).value);
+    TEST_ASSERT_EQUAL(1, Perf::hitAt(100, 82 + 18 + 5, 0, 2).value);
+    TEST_ASSERT_EQUAL(-1, Perf::hitAt(100, 140, 0, 2).value);
     TEST_ASSERT_EQUAL(Perf::HIT_END, Perf::hitAt(50, 170, 0, 2).kind);
     TEST_ASSERT_EQUAL(Perf::HIT_SWITCH, Perf::hitAt(200, 170, 0, 2).kind);
     TEST_ASSERT_EQUAL(Perf::HIT_NONE, Perf::hitAt(50, 170, 1, 2).kind);
@@ -3073,6 +3092,7 @@ int main(int, char**) {
     RUN_TEST(test_icon_menus);
     RUN_TEST(test_logoff_logon);
     RUN_TEST(test_photo_viewer);
+    RUN_TEST(test_menu_bar);
     RUN_TEST(test_sol_deal_and_rules);
     RUN_TEST(test_sol_clicks_and_score);
     RUN_TEST(test_sol_win_stuck_geometry);

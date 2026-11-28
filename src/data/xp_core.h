@@ -418,11 +418,12 @@ enum MenuKind : uint8_t { MENU_NONE, MENU_DESKTOP, MENU_WINDOW, MENU_START, MENU
                           MENU_ICON_PROG,     // P-2026-11-29.34: right click on a desktop program icon
                           MENU_ICON_TRASH,    //   … on the Recycle Bin (Menu.minimized = it is empty)
                           MENU_NOTE_FILE,     // P-2026-11-29.35: Ghi chú's Tệp menu (menu bar, at (2, 39))
-                          MENU_LOGOFF };      // P-2026-11-29.36: XP's Log Off Windows box (Chuyển · Đăng xuất · Hủy)
+                          MENU_LOGOFF,        // P-2026-11-29.36: XP's Log Off Windows box (Chuyển · Đăng xuất · Hủy)
+                          MENU_SOL_GAME };    //   Xếp bài's Trò chơi menu (menu bar, at (2, 39))
 // The context menus drawn by xp_menu.cpp (items, separators, hover).
 inline bool contextMenu(MenuKind k) {
     return k == MENU_DESKTOP || k == MENU_WINDOW || k == MENU_TASKBAR || k == MENU_FILE_PHOTO || k == MENU_FILE_TRASH
-        || k == MENU_ICON_PROG || k == MENU_ICON_TRASH || k == MENU_NOTE_FILE;
+        || k == MENU_ICON_PROG || k == MENU_ICON_TRASH || k == MENU_NOTE_FILE || k == MENU_SOL_GAME;
 }
 inline bool fileMenu(MenuKind k) { return k == MENU_FILE_PHOTO || k == MENU_FILE_TRASH; }
 constexpr int kMenuItemH = 17, kMenuSepH = 7, kMenuPad = 2;
@@ -467,6 +468,22 @@ inline int altTabSel(int sel, int n) {
     return sel % n;
 }
 
+// ── XP's menu bar (P-2026-11-29.36 XP-Fix, shared): (2, 22, 236×18) xpBody + a white rule y 39; item i is
+// 7 × its characters + 8 wide, from x 2; text TL (x + 4, 25). [chars] = each item's character count. ──
+inline int menuBarX(const uint8_t* chars, int i) {
+    int x = 2;
+    for (int k = 0; k < i; k++) x += 7 * chars[k] + 8;
+    return x;
+}
+inline int menuBarHit(const uint8_t* chars, int n, int x, int y) {
+    if (y < 22 || y >= 39) return -1;
+    for (int i = 0; i < n; i++) {
+        const int x0 = menuBarX(chars, i);
+        if (x >= x0 && x < x0 + 7 * chars[i] + 8) return i;
+    }
+    return -1;
+}
+
 // L-11: Tắt máy tính's dotted shade covers the taskbar too (all 240×240): when it goes, the taskbar is drawn whole —
 // its incremental update would leave the shade on it (the cursor then "wipes" it where it passes).
 inline bool shadesTaskbar(MenuKind k) { return k == MENU_TURNOFF; }
@@ -478,6 +495,7 @@ inline int menuW(MenuKind k) {
     if (k == MENU_ICON_PROG) return kMenuIconW;
     if (k == MENU_ICON_TRASH) return kMenuBinW;
     if (k == MENU_NOTE_FILE) return kMenuNoteW;
+    if (k == MENU_SOL_GAME) return 112;
     return k == MENU_START || k == MENU_TURNOFF || k == MENU_LOGOFF ? 240 : k == MENU_DESKTOP ? kMenuDeskW : kMenuWinW;
 }
 inline int menuH(MenuKind k) {
@@ -489,6 +507,7 @@ inline int menuH(MenuKind k) {
     if (k == MENU_ICON_PROG) return 2 * kMenuPad + 5 * kMenuItemH + 2 * kMenuSepH;   // 103
     if (k == MENU_ICON_TRASH) return 2 * kMenuPad + 3 * kMenuItemH + 1 * kMenuSepH;  // 62
     if (k == MENU_NOTE_FILE) return 2 * kMenuPad + 6 * kMenuItemH + 2 * kMenuSepH;   // 120
+    if (k == MENU_SOL_GAME) return 2 * kMenuPad + 4 * kMenuItemH + 2 * kMenuSepH;    // 86
     return k == MENU_DESKTOP ? 2 * kMenuPad + 6 * kMenuItemH + 3 * kMenuSepH
                              : 2 * kMenuPad + 6 * kMenuItemH + 1 * kMenuSepH;
 }

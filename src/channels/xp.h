@@ -69,6 +69,9 @@ namespace XP {
     void drawColorIcon(Icon icon, int x, int y, int scale = 1);
     // XP's yellow folder 16 (Start › Phụ kiện / Trò chơi, Thêm / gỡ's Thêm ×2), each pixel [scale] px.
     void folderIcon(int x, int y, int scale = 1);
+    // XP's menu bar (P-2026-11-29.36): [labels] in flash, '|' between items, [chars] their character counts;
+    // item [open] lit (xpSelect, white), −1 none.
+    void menuBar(PGM_P labels, const uint8_t* chars, int n, int open);
 
     // ── Components (§17 "Thành phần") ──
 
@@ -92,7 +95,7 @@ namespace XP {
     // (x+5, 29)); the selected one y 26–41 with a WELCOME_ORANGE / FLAG_YELLOW
     // hot top and a white face joined to the page, the others y 28–40 ROW_LINE.
     // [pageH]: the page's height (Task Manager 152, Display 140); [pad]: tab width = text + pad, text at x + pad / 2.
-    void tabs(const char* const* labels, int n, int selected, int pageH = 169, int pad = 10);
+    void tabs(const char* const* labels, int n, int selected, int pageH = 169, int pad = 10, int top = 26);
 
     // XP push button (P-2026-11-28.28–.31, as Date and Time's "Cập nhật ngay"): #003C74 edge with 1-px cut
     // corners, #F4F3EE face, 2 foot rows #D6D0C5, label centred (y + 3, JBMono-11 unless [font]).

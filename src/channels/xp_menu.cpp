@@ -1,6 +1,7 @@
 // XP context menus — see xp_menu.h.
 
 #include "xp_menu.h"
+#include "xp.h"
 #include "display.h"
 #include "theme.h"
 
@@ -38,6 +39,10 @@ const char kSaveAs[] PROGMEM = "Lưu thành...";
 const char kPrint[] PROGMEM = "In...";
 const char kExit[] PROGMEM = "Thoát";
 const char kFileMenu[] PROGMEM = "Tệp";
+const char kNewGame[] PROGMEM = "Ván mới";            // P-2026-11-29.36 XP-Sol-Menu
+const char kDrawCard[] PROGMEM = "Rút bài";
+const char kOptions[] PROGMEM = "Tùy chọn...";
+const char kSolMenuBar[] PROGMEM = "Trò chơi|Trợ giúp";
 const char kMove[] PROGMEM = "Di chuyển";
 const char kSize[] PROGMEM = "Kích thước";
 const char kMinL[] PROGMEM = "Thu nhỏ";
@@ -187,6 +192,16 @@ const Row kNoteFile[] PROGMEM = {
     {kExit, false, false, false, G_NONE},
 };
 
+// P-2026-11-29.36 (XP-Sol-Menu): Xếp bài › Trò chơi — Ván mới (default) · — · Rút bài / Tùy chọn... (dim) · — · Thoát.
+const Row kSolGame[] PROGMEM = {
+    {kNewGame, false, false, true, G_NONE},
+    {nullptr, false, false, false, G_NONE},
+    {kDrawCard, true, false, false, G_NONE},
+    {kOptions, true, false, false, G_NONE},
+    {nullptr, false, false, false, G_NONE},
+    {kExit, false, false, false, G_NONE},
+};
+
 }  // namespace
 
 namespace XPMenu {
@@ -222,6 +237,12 @@ void draw(const Control::Menu& m) {
         tft.setTextColor(WHITE, SELECT);
         tft.drawString(t, 6, 25);
         rows(kNoteFile, sizeof(kNoteFile) / sizeof(kNoteFile[0]), x, y, w, m.hover);
+        return;
+    }
+    if (m.kind == MENU_SOL_GAME) {   // the menu bar's Trò chơi lit while it is open
+        static const uint8_t kChars[2] = {8, 8};
+        XP::menuBar(kSolMenuBar, kChars, 2, 0);
+        rows(kSolGame, sizeof(kSolGame) / sizeof(kSolGame[0]), x, y, w, m.hover);
         return;
     }
     if (m.kind == MENU_ICON_PROG) {

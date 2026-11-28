@@ -29,12 +29,13 @@ struct View {
 };
 
 struct Rect { int16_t x, y, w, h; };
-// Key [k]: the grid 6 × 4 of 34×26 from (8 + 38c, 86 + 30r); Backspace / CE / C along y 56, 24 tall.
+// Key [k] (P-2026-11-29.36, under XP's menu bar): the grid 6 × 4 of 34×24 from (8 + 38c, 96 + 28r); Backspace / CE /
+// C along y 70, 22 tall.
 inline Rect key(int k) {
-    if (k == KEY_BACK) return {46, 56, 76, 24};
-    if (k == KEY_CE)   return {126, 56, 52, 24};
-    if (k == KEY_C)    return {182, 56, 50, 24};
-    return {(int16_t)(8 + 38 * (k % kCols)), (int16_t)(86 + 30 * (k / kCols)), 34, 26};
+    if (k == KEY_BACK) return {46, 70, 76, 22};
+    if (k == KEY_CE)   return {126, 70, 52, 22};
+    if (k == KEY_C)    return {182, 70, 50, 22};
+    return {(int16_t)(8 + 38 * (k % kCols)), (int16_t)(96 + 28 * (k / kCols)), 34, 24};
 }
 // Key [k]'s label into [out] (labels packed in one flash string, '|' between them).
 inline void label(int k, char* out, size_t n) {

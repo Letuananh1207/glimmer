@@ -405,27 +405,40 @@ def group_box(sc, x, y, w, h, label, bg=None):
     group_label(sc, x, y, label, bg=bg)
 
 
-def tabs(sc, labels, sel, page_h=169, pad=10):
-    """XP::tabs (P-2026-11-26.17 Luna tab control)."""
-    sc.outline(6, 41, 228, page_h, X["FIELD_BORDER"])
-    sc.rect(7, 42, 226, page_h - 2, X["WHITE"])
-    sc.rect(6, 26, 228, 15, X["BODY"])
+def tabs(sc, labels, sel, page_h=169, pad=10, top=26):
+    """XP::tabs (P-2026-11-26.17 Luna tab control); top = 44 under a menu bar (P-2026-11-29.36)."""
+    d = top - 26
+    sc.outline(6, 41 + d, 228, page_h, X["FIELD_BORDER"])
+    sc.rect(7, 42 + d, 226, page_h - 2, X["WHITE"])
+    sc.rect(6, 26 + d, 228, 15, X["BODY"])
     x, sx, sw = 6, 6, 0
     for i, t in enumerate(labels):
         w = sc.width("JBMono-11", t) + pad
         if i == sel:
             sx, sw = x, w
         else:
-            sc.outline(x, 28, w - 1, 14, X["FIELD_BORDER"])
-            sc.rect(x + 1, 29, w - 3, 12, X["ROW_LINE"])
-            sc.text("JBMono-11", t, x + pad // 2, 29, X["BLACK"])
+            sc.outline(x, 28 + d, w - 1, 14, X["FIELD_BORDER"])
+            sc.rect(x + 1, 29 + d, w - 3, 12, X["ROW_LINE"])
+            sc.text("JBMono-11", t, x + pad // 2, 29 + d, X["BLACK"])
         x += w
-    sc.hline(sx, 26, sw, X["WELCOME_ORANGE"])
-    sc.rect(sx, 27, sw, 2, X["FLAG_YELLOW"])
-    sc.vline(sx, 27, 15, X["FIELD_BORDER"])
-    sc.vline(sx + sw - 1, 27, 15, X["FIELD_BORDER"])
-    sc.rect(sx + 1, 29, sw - 2, 13, X["WHITE"])
-    sc.text("JBMono-11", labels[sel], sx + pad // 2, 29, X["BLACK"])
+    sc.hline(sx, 26 + d, sw, X["WELCOME_ORANGE"])
+    sc.rect(sx, 27 + d, sw, 2, X["FLAG_YELLOW"])
+    sc.vline(sx, 27 + d, 15, X["FIELD_BORDER"])
+    sc.vline(sx + sw - 1, 27 + d, 15, X["FIELD_BORDER"])
+    sc.rect(sx + 1, 29 + d, sw - 2, 13, X["WHITE"])
+    sc.text("JBMono-11", labels[sel], sx + pad // 2, 29 + d, X["BLACK"])
+
+
+def menu_bar(sc, items, open_=-1):
+    """XP::menuBar (P-2026-11-29.36): (2, 22, 236×18) xpBody + white rule y 39; item 7 × chars + 8 wide."""
+    sc.rect(2, 22, 236, 17, X["BODY"]); sc.hline(2, 39, 236, X["WHITE"])
+    x = 2
+    for i, t in enumerate(items):
+        w = 7 * len(t) + 8
+        if i == open_:
+            sc.rect(x, 22, w, 17, X["SELECT"])
+        sc.text("JBMono-11", t, x + 4, 25, X["WHITE"] if i == open_ else X["BLACK"])
+        x += w
 
 
 def push_button(sc, x, y, w, h, label, look="up", ink=None, fname="JBMono-11", dy=3):
@@ -733,6 +746,8 @@ MENU_KIND = {   # kind → (w, h, rows, right limit, bottom limit)
     "icon_prog": (112, 103, MENU_ICON_PROG, 240, 214),
     "icon_trash": (152, 62, menu_icon_trash(False), 240, 214),
     "icon_trash_empty": (152, 62, menu_icon_trash(True), 240, 214),
+    "sol_game": (112, 86, [("Ván mới", False, False, None, True), None, ("Rút bài", True, False),
+                           ("Tùy chọn...", True, False), None, ("Thoát", False, False)], 240, 214),   # P-2026-11-29.36
     "note_file": (122, 120, [("Mới", True, False), ("Mở...", False, False), ("Lưu", True, False),
                              ("Lưu thành...", True, False), None, ("In...", True, False), None,
                              ("Thoát", False, False)], 240, 214),   # P-2026-11-29.35
@@ -2062,14 +2077,14 @@ def _tm_graph(sc, x, y, w, h, pts):
         prev = (qx, qy)
 
 
-def _tm_gauge(sc, x, y, pct, label):
-    sc.rect(x, y, 44, 36, hx("000000"))
-    lit = 0 if not pct else min(6, (pct * 6 + 99) // 100)
-    for i in range(6):
-        c = TM_GREEN if 6 - i <= lit else TM_OFF
-        sc.rect(x + 15, y + 3 + 3 * i, 6, 2, c)
-        sc.rect(x + 23, y + 3 + 3 * i, 6, 2, c)
-    sc.text("JBMono-11", label, x + 22, y + 23, TM_GREEN, "TC")
+def _tm_gauge(sc, x, y, pct, label):   # 44×30, 4 steps (P-2026-11-29.36)
+    sc.rect(x, y, 44, 30, hx("000000"))
+    lit = 0 if not pct else min(4, (pct * 4 + 99) // 100)
+    for i in range(4):
+        c = TM_GREEN if 4 - i <= lit else TM_OFF
+        sc.rect(x + 15, y + 2 + 3 * i, 6, 2, c)
+        sc.rect(x + 23, y + 2 + 3 * i, 6, 2, c)
+    sc.text("JBMono-11", label, x + 22, y + 17, TM_GREEN, "TC")
 
 
 def _tm_list(sc, x, y, w, h):
@@ -2088,14 +2103,15 @@ TM_TITLE = {"Claude": "Claude", "Weather": "Thời tiết", "Clock": "Ngày và 
 def taskmgr(sc, tab=0, rows=("Claude", "Weather", "Clock"), sel=1, hot=None, cpu=12, free=21412, maxblk=15200,
             used_k=20, mem_pct=48, up="2NG 3G 14P", ssid="nha-tuan", rssi=-58, ip="192.168.1.23"):
     window(sc, "Trình quản lý tác vụ", "taskmgr")
-    tabs(sc, ["Ứng dụng", "Hiệu năng", "Mạng"], tab, 152, 10)
+    menu_bar(sc, ["Tệp", "Tùy chọn", "Xem", "Cửa sổ", "Trợ giúp"])   # P-2026-11-29.36
+    tabs(sc, ["Ứng dụng", "Hiệu năng", "Mạng"], tab, 134, 10, 44)
     if tab == 0:
-        _tm_list(sc, 10, 46, 220, 112)
-        sc.rect(150, 50, 1, 10, X["DIM"])
-        sc.text("JBMono-11", "Tác vụ", 16, 48, X["BLACK"])
-        sc.text("JBMono-11", "Trạng thái", 156, 48, X["BLACK"])
-        for i, p in enumerate(rows):
-            y = 64 + 18 * i
+        _tm_list(sc, 10, 64, 220, 94)
+        sc.rect(150, 68, 1, 10, X["DIM"])
+        sc.text("JBMono-11", "Tác vụ", 16, 67, X["BLACK"])
+        sc.text("JBMono-11", "Trạng thái", 156, 67, X["BLACK"])
+        for i, p in enumerate(rows[:4]):
+            y = 82 + 18 * i
             lit = i == sel
             fg = X["WHITE"] if lit else X["BLACK"]
             if lit:
@@ -2105,39 +2121,36 @@ def taskmgr(sc, tab=0, rows=("Claude", "Weather", "Clock"), sel=1, hot=None, cpu
             ih = max(r[1] for r in runs) + 1
             ih = {"SmallClawd": 10, "SmallCodex": 12, "Photo": 14}.get(name, 16)
             run_icon(sc, (pal, runs), 14, y + (18 - ih) // 2)
-            sc.text("JBMono-11", TM_TITLE[p], 34, y + 2, fg)
-            sc.text("JBMono-11", "Đang chạy", 156, y + 2, fg)
+            sc.text("JBMono-11", TM_TITLE[p], 34, y + 3, fg)
+            sc.text("JBMono-11", "Đang chạy", 156, y + 3, fg)
         any_ = bool(rows)
-        push_button(sc, 26, 165, 117, 21, "Kết thúc tác vụ", "dim" if not any_ else "hot" if hot == 0 else "up")
-        push_button(sc, 147, 165, 82, 21, "Chuyển tới", "dim" if not any_ else "hot" if hot == 1 else "up")
+        push_button(sc, 26, 166, 117, 21, "Kết thúc tác vụ", "dim" if not any_ else "hot" if hot == 0 else "up")
+        push_button(sc, 147, 166, 82, 21, "Chuyển tới", "dim" if not any_ else "hot" if hot == 1 else "up")
     elif tab == 1:
-        for gx, gy, gw, gh, lab in ((10, 50, 52, 46, "CPU"), (66, 50, 164, 46, "Lịch sử dùng CPU"),
-                                    (10, 104, 52, 46, "Bộ nhớ"), (66, 104, 164, 46, "Lịch sử bộ nhớ"),
-                                    (10, 158, 130, 34, "Bộ nhớ (KB)"), (144, 158, 86, 34, "Đã chạy")):
+        for gx, gy, gw, gh, lab in ((10, 68, 52, 40, "CPU"), (66, 68, 164, 40, "Lịch sử dùng CPU"),
+                                    (10, 116, 52, 40, "Bộ nhớ"), (66, 116, 164, 40, "Lịch sử bộ nhớ"),
+                                    (10, 162, 130, 30, "Trống / Lớn (KB)"), (144, 162, 86, 30, "Đã chạy")):
             group_box(sc, gx, gy, gw, gh, lab, X["WHITE"])
-        sc.text("JBMono-11", "Còn trống", 14, 162, X["BLACK"])
-        sc.text("JBMono-11", "Khối lớn", 14, 176, X["BLACK"])
-        _tm_gauge(sc, 14, 56, cpu, f"{cpu} %")
-        _tm_gauge(sc, 14, 110, mem_pct, f"{used_k}K")
-        _tm_graph(sc, 70, 56, 156, 36, TM_CPU)
-        _tm_graph(sc, 70, 110, 156, 36, TM_MEM)
-        sc.text("JBMono-11", str(free), 136, 162, X["BLACK"], "TR")
-        sc.text("JBMono-11", str(maxblk), 136, 176, X["BLACK"], "TR")
-        sc.text("JBMono-11", up, 187, 170, X["BLACK"], "TC")
+        _tm_gauge(sc, 14, 74, cpu, f"{cpu} %")
+        _tm_gauge(sc, 14, 122, mem_pct, f"{used_k}K")
+        _tm_graph(sc, 70, 74, 156, 30, TM_CPU)
+        _tm_graph(sc, 70, 122, 156, 30, TM_MEM)
+        sc.text("JBMono-11", f"{free} / {maxblk}", 75, 169, X["BLACK"], "TC")
+        sc.text("JBMono-11", up, 187, 169, X["BLACK"], "TC")
     else:
-        sc.text("JBMono-11", "Wi-Fi · Đã kết nối", 10, 46, X["GROUP_LABEL"])
-        sc.text("JBMono-11", "100%", 38, 62, X["LABEL"], "TR")
+        sc.text("JBMono-11", "Wi-Fi · Đã kết nối", 10, 64, X["GROUP_LABEL"])
+        sc.text("JBMono-11", "100%", 38, 80, X["LABEL"], "TR")
         sc.text("JBMono-11", "0%", 38, 120, X["LABEL"], "TR")
-        _tm_graph(sc, 40, 61, 190, 72, TM_NET)
-        _tm_list(sc, 10, 140, 220, 38)
-        sc.rect(75, 144, 1, 10, X["DIM"])
-        sc.rect(140, 144, 1, 10, X["DIM"])
-        sc.text("JBMono-11", "Mạng", 15, 142, X["BLACK"])
-        sc.text("JBMono-11", "Tín hiệu", 80, 142, X["BLACK"])
-        sc.text("JBMono-11", "IP", 145, 142, X["BLACK"])
-        sc.text("JBMono-11", ssid, 15, 160, X["BLACK"])
-        sc.text("JBMono-11", f"{rssi} dBm", 80, 160, X["BLACK"])
-        sc.text("JBMono-11", ip, 145, 160, X["BLACK"])
+        _tm_graph(sc, 40, 79, 190, 54, TM_NET)
+        _tm_list(sc, 10, 152, 220, 38)
+        sc.rect(75, 156, 1, 10, X["DIM"])
+        sc.rect(140, 156, 1, 10, X["DIM"])
+        sc.text("JBMono-11", "Mạng", 15, 154, X["BLACK"])
+        sc.text("JBMono-11", "Tín hiệu", 80, 154, X["BLACK"])
+        sc.text("JBMono-11", "IP", 145, 154, X["BLACK"])
+        sc.text("JBMono-11", ssid, 15, 172, X["BLACK"])
+        sc.text("JBMono-11", f"{rssi} dBm", 80, 172, X["BLACK"])
+        sc.text("JBMono-11", ip, 145, 172, X["BLACK"])
     sc.rect(2, 196, 236, 18, X["BODY"])
     sc.hline(2, 196, 236, X["DIM"])
     for x, w, t in ((3, 76, f"Tác vụ: {len(rows)}"), (80, 69, f"CPU: {cpu}%"), (150, 87, f"Trống: {(free + 512) // 1024}K")):
@@ -2331,20 +2344,21 @@ CALC_KEYS = ["MC", "7", "8", "9", "/", "sqrt", "MR", "4", "5", "6", "*", "%", "M
 
 def calc(sc, display="0.", error=False, mem=False, down=None, hot=None):
     window(sc, "Máy tính bỏ túi", "calc")
-    sc.outline(8, 27, 224, 24, X["FIELD_BORDER"])
-    sc.rect(9, 28, 222, 22, X["WHITE"])
+    menu_bar(sc, ["Sửa", "Xem", "Trợ giúp"])   # P-2026-11-29.36
+    sc.outline(8, 44, 224, 22, X["FIELD_BORDER"])
+    sc.rect(9, 45, 222, 20, X["WHITE"])
     if error:
-        sc.text("JBMono-12B", "Không thể chia cho 0.", 227, 31, X["BLACK"], "TR")
+        sc.text("JBMono-12B", "Không thể chia cho 0.", 227, 48, X["BLACK"], "TR")
     else:
-        sc.text("JBMono-16B", display, 227, 30, X["BLACK"], "TR")
-    sc.outline(8, 56, 34, 24, X["DIM"])
-    sc.rect(9, 57, 32, 22, X["BODY"])
-    sc.hline(9, 57, 32, X["LABEL"])
-    sc.vline(9, 57, 22, X["LABEL"])
+        sc.text("JBMono-16B", display, 227, 47, X["BLACK"], "TR")
+    sc.outline(8, 70, 34, 22, X["DIM"])
+    sc.rect(9, 71, 32, 20, X["BODY"])
+    sc.hline(9, 71, 32, X["LABEL"])
+    sc.vline(9, 71, 20, X["LABEL"])
     if mem:
-        sc.text("JBMono-12B", "M", 25, 59, X["BLACK"], "TC")
-    keys = [(k, 8 + 38 * (i % 6), 86 + 30 * (i // 6), 34, 26, 4) for i, k in enumerate(CALC_KEYS)]
-    keys += [("Backspace", 46, 56, 76, 24, 3), ("CE", 126, 56, 52, 24, 3), ("C", 182, 56, 50, 24, 3)]
+        sc.text("JBMono-12B", "M", 25, 72, X["BLACK"], "TC")
+    keys = [(k, 8 + 38 * (i % 6), 96 + 28 * (i // 6), 34, 24, 3) for i, k in enumerate(CALC_KEYS)]
+    keys += [("Backspace", 46, 70, 76, 22, 2), ("CE", 126, 70, 52, 22, 2), ("C", 182, 70, 50, 22, 2)]
     for i, (k, x, y, w, h, dy) in enumerate(keys):
         blue = i < 24 and 1 <= i % 6 <= 3
         look = "down" if down == k else "hot" if hot == k else "up"
@@ -2674,29 +2688,30 @@ def _slot(sc, x, y):
     sc.rect(x, y, 30, 40, hx("008000")); sc.outline(x, y, 30, 40, hx("00A000"))
 
 
-def solitaire(sc, top, cols, score=0, secs=0, box=None, stock=True, sel=None):
+def solitaire(sc, top, cols, score=0, secs=0, box=None, stock=True, sel=None, menu=False):
     """top = [waste card | None, f0, f1, f2, f3]; cols[k] = (downs, [cards up]); sel = (col, index in up)."""
     window(sc, "Xếp bài", "sol")
-    sc.rect(2, 22, 236, 174, hx("008000"))
+    menu_bar(sc, ["Trò chơi", "Trợ giúp"], 0 if menu else -1)   # P-2026-11-29.36
+    sc.rect(2, 40, 236, 156, hx("008000"))
     if stock:
-        _back(sc, 5, 26)
+        _back(sc, 5, 44)
     else:
-        _slot(sc, 5, 26)
-        sc.hline(26, 41, 8, hx("00C000")); sc.hline(26, 46, 8, hx("00C000"))
-        sc.vline(25, 42, 4, hx("00C000")); sc.vline(34, 42, 4, hx("00C000"))
+        _slot(sc, 5, 44)
+        sc.hline(16, 59, 8, hx("00C000")); sc.hline(16, 64, 8, hx("00C000"))
+        sc.vline(15, 60, 4, hx("00C000")); sc.vline(24, 60, 4, hx("00C000"))
     for i, c in enumerate(top):
         x = 5 + 33 * (1 if i == 0 else 2 + i)
         if c:
-            _face(sc, x, 26, c)
+            _face(sc, x, 44, c)
         else:
-            _slot(sc, x, 26)
+            _slot(sc, x, 44)
     for k, (d, up) in enumerate(cols):
         x = 5 + 33 * k
         n = d + len(up)
         if not n:
-            _slot(sc, x, 72)
+            _slot(sc, x, 90)
             continue
-        ys = [72 + 4 * i if i < d else 72 + 4 * d + 12 * (i - d) for i in range(n)]
+        ys = [90 + 4 * i if i < d else 90 + 4 * d + 12 * (i - d) for i in range(n)]
         for i in range(n):
             h = 40 if i == n - 1 else ys[i + 1] - ys[i]
             if i < d:
@@ -2720,6 +2735,9 @@ def solitaire(sc, top, cols, score=0, secs=0, box=None, stock=True, sel=None):
         sc.text("JBMono-11", "Chơi ván mới?", 68, 103, X["BLACK"])
         push_button(sc, 58, 140, 56, 21, "Có", "hot")
         push_button(sc, 126, 140, 56, 21, "Không", "up")
+    if menu:
+        menu_bar(sc, ["Trò chơi", "Trợ giúp"], 0)
+        menu_fn(sc, "sol_game", 2, 39, hover=0)
     taskbar(sc, windows=["Claude", "Sol"], top=None, tray_weather=True, badge=0)
 
 
@@ -2867,6 +2885,9 @@ def slideshow(sc, k=1, bar=True, hot=1):
             run_icon(sc, _xp_icon(n), x + 3, 9)
 
 
+menu_fn = menu   # solitaire() has a "menu" argument that hides the function
+
+
 SCREENS_P36A = [
     ("Start · XP", "XP-Start-Final · Ảnh, Thời tiết",
      lambda s: (desktop(s, one_col=True), start_menu(s, recent=("Photo", "Weather"), skills=("agent", "photo", "weather", "clock")),
@@ -2879,6 +2900,12 @@ SCREENS_P36A = [
      lambda s: (photo_viewer(s, 3, hot=1), cursor(s, "arrow", 122, 205)), "XPPhotoViewer"),
     ("Trình chiếu", "XP-Photo-Slideshow · thanh nút", lambda s: (slideshow(s, 3), cursor(s, "arrow", 156, 22)),
      "XPPhotoSlideshow"),
+    # đợt C
+    ("Máy tính + menu", "XP-Calc-Menu", lambda s: calc(s, display="56088.", mem=True), "XPCalcMenu"),
+    ("Xếp bài + menu", "XP-Sol-Menu · Trò chơi mở",
+     lambda s: (solitaire(s, **SOL_PLAY, menu=True), cursor(s, "arrow", 40, 50)), "XPSolMenu"),
+    ("Trình quản lý + menu", "XP-TaskMgr-Menu", lambda s: taskmgr(s), "XPTaskMgrMenu"),
+    ("Trình quản lý · Hiệu năng + menu", "XP-TaskMgr-PerfMenu", lambda s: taskmgr(s, tab=1), "XPTaskMgrPerfMenu"),
 ]
 
 
