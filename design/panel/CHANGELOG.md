@@ -5,6 +5,28 @@ màn và việc cần làm — không ghi đường dẫn file hay cách code. P
 
 ---
 
+## P-2026-11-29.35 — Xếp bài và Ghi chú kiểu Windows XP
+
+- **Kênh mới Xếp bài** (`source/XP-Sol-New|Play|Win|Stuck.dc.html`; `screen_specs.md` §17 mục XP-Sol; ảnh `XPSolNew.png`,
+  `XPSolPlay.png`, `XPSolWin.png`, `XPSolStuck.png`) — XP *Solitaire* rút 1 lá: nỉ xanh, lá 30×40, 7 cột bước 33, số + chất
+  trong 12 px trên; chọn lá = đảo màu; nhấp chọn / nhấp đặt, nhấp đúp lên ô đích; `Điểm` + `Giờ` ở thanh trạng thái;
+  hộp thắng / hết nước đi (Có / Không). Không thanh menu, không hoạt ảnh lá nảy.
+- **Kênh mới Ghi chú** (`source/XP-Note*.dc.html`; mục XP-Note; ảnh `XPNote.png`, `XPNoteMenu.png`, `XPNoteOpen.png`,
+  `XPNoteEmpty.png`) — XP *Notepad* chỉ xem: thanh menu, chữ JBMono-11 30 ký tự / dòng, thanh cuộn XP; menu Tệp (Mở...,
+  Thoát; còn lại mờ); hộp Mở; chưa có ghi chú = `Không tên - Ghi chú` trang trắng.
+- **Start** (`source/XP-Start-Acc2.dc.html`, `XP-Start-Games2.dc.html`): Phụ kiện ▸ Ghi chú, Máy tính bỏ túi; Trò chơi ▸
+  Dò mìn, Xếp bài — menu con cao 44.
+- Máy chưa có.
+- Phiếu: `docs/phieu_panel/2026-11-29-tro-choi-them-notepad.md`
+- Cần firmware: màu `#008000`, `#00A000`, `#00C000`, `#1C4FBF`, `#00E0E0`, thanh cuộn `#C3D3FD` / `#93A9E0` / `#4D6185`
+  / `#7F95CF`; biểu tượng 16 Xếp bài + Ghi chú; ván Xếp bài trong RAM (52 lá); **nguồn chữ Ghi chú**: lưu tin nhắn cuối
+  của agent theo project (vd. `/notes/<project>.txt`, từ `/hook` Stop / Notification) và đọc từng đoạn.
+
+**Việc cần làm trong code:**
+- Xếp bài: thiết bị giữ ván, hiểu nhấp / nhấp đúp / F2; chỉ vẽ lại cột đổi + ô giờ; phát hiện thắng / hết nước đi.
+- Ghi chú: đọc tệp từng đoạn, cuộn (bánh xe / ▲▼ / phím), menu Tệp, hộp Mở chọn project.
+- Start: menu con thư mục 2 mục (`folderBox` / `folderHit` theo số mục).
+
 ## P-2026-11-29.34 — Thêm / gỡ chương trình, Cài đặt và menu biểu tượng desktop kiểu Windows XP
 
 - **Cửa sổ mới Thêm / gỡ chương trình** (`source/XP-AddRemove*.dc.html`; `screen_specs.md` §17 mục XP-AddRemove; ảnh

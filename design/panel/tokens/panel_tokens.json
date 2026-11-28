@@ -2989,14 +2989,16 @@
             5,
             "2+20k",
             140,
-            24
+            "4+20n"
           ],
           "items": {
             "Phụ kiện": [
+              "Ghi chú",
               "Máy tính bỏ túi"
             ],
             "Trò chơi": [
-              "Dò mìn"
+              "Dò mìn",
+              "Xếp bài"
             ]
           }
         },
@@ -4083,6 +4085,113 @@
           128
         ]
       }
+    },
+    "solitaire": {
+      "xp": "Solitaire (draw one, click mode)",
+      "title": "Xếp bài",
+      "felt": "#008000",
+      "card": [
+        30,
+        40
+      ],
+      "colX": "5+33k",
+      "topY": 26,
+      "tableauY": 72,
+      "downStep": 4,
+      "upStep": 12,
+      "red": "#C1272D",
+      "back": {
+        "fill": "#1C4FBF",
+        "dot": "#5A9BF6"
+      },
+      "empty": "#00A000",
+      "redeal": "#00C000",
+      "selected": {
+        "bg": "#000000",
+        "ink": "#FFFFFF",
+        "red": "#00E0E0"
+      },
+      "status": "Điểm: N  Giờ: M:SS"
+    },
+    "notepad": {
+      "xp": "Notepad (read-only)",
+      "title": "<tệp> - Ghi chú",
+      "menus": [
+        [
+          "Tệp",
+          2,
+          29
+        ],
+        [
+          "Sửa",
+          31,
+          29
+        ],
+        [
+          "Định dạng",
+          60,
+          71
+        ],
+        [
+          "Xem",
+          131,
+          29
+        ],
+        [
+          "Trợ giúp",
+          160,
+          64
+        ]
+      ],
+      "text": {
+        "rect": [
+          2,
+          40,
+          220,
+          174
+        ],
+        "x": 5,
+        "y0": 42,
+        "lineH": 13,
+        "cols": 30
+      },
+      "scroll": {
+        "x": 222,
+        "w": 16,
+        "track": "#F4F3EE",
+        "btn": "#C3D3FD",
+        "edge": "#93A9E0",
+        "arrow": "#4D6185",
+        "grip": "#7F95CF"
+      },
+      "fileMenu": [
+        [
+          "Mới",
+          "dim"
+        ],
+        [
+          "Mở...",
+          ""
+        ],
+        [
+          "Lưu",
+          "dim"
+        ],
+        [
+          "Lưu thành...",
+          "dim"
+        ],
+        "-",
+        [
+          "In...",
+          "dim"
+        ],
+        "-",
+        [
+          "Thoát",
+          ""
+        ]
+      ]
     }
   }
 }

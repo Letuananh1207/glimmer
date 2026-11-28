@@ -1844,6 +1844,8 @@ Nguồn `source/Photo-Empty.dc.html` · ảnh `screens/@2x/PhotoEmpty.png`
 
 ## 17. Kiểu XP (Luna) — giao diện toàn máy
 
+> **P-2026-11-29.35 — Xếp bài, Ghi chú, Phụ kiện / Trò chơi 2 mục:** xem mục XP-Sol, XP-Note.
+
 > **P-2026-11-29.34 — Thêm / gỡ chương trình, Cài đặt, Vùng, Thẻ agent, menu biểu tượng desktop:** xem mục XP-AddRemove.
 
 > **P-2026-11-29.33 — menu thanh tác vụ, menu tệp, Phụ kiện / Trò chơi trong Start:** xem mục XP-Menu-Taskbar, XP-Menu-File.
@@ -2896,6 +2898,50 @@ Agents` (147) = `showAgents`. Groupbox `Ban đêm` (12, 114, 216×60): ☐ (20, 
 |---|---|---|
 | chương trình (`XPMenuIconProg`) | **`Mở`** · — · `Tạo lối tắt` / `Xoá` / `Đổi tên` (mờ: desktop do máy dựng) · — · `Thuộc tính` (mờ) | 112 |
 | Thùng rác (`XPMenuIconTrash`, `XPMenuIconTrashEmpty`) | **`Mở`** · `Dọn sạch Thùng rác` (mờ khi rỗng; → hộp `Xoá hẳn N mục?`) · — · `Thuộc tính` (mờ) | 152 |
+
+### XP-Sol, XP-Note — Xếp bài, Ghi chú (P-2026-11-29.35)
+
+> **P-2026-11-29.35 — Xếp bài (Solitaire) và Ghi chú (Notepad); Phụ kiện / Trò chơi 2 mục.** Phiếu
+> `docs/phieu_panel/2026-11-29-tro-choi-them-notepad.md`.
+
+Nguồn `source/XP-Sol-New|Play|Win|Stuck.dc.html`, `XP-Note|XP-Note-Menu|XP-Note-Open|XP-Note-Empty.dc.html`,
+`XP-Start-Games2|XP-Start-Acc2.dc.html` · ảnh cùng tên bỏ gạch (`XPSolNew.png`…). Skill `fun`.
+
+**Xếp bài** (kênh mới; XP *Solitaire*, rút 1 lá, chế độ nhấp; tiêu đề `Xếp bài` 49, biểu tượng 2 lá 16):
+
+- Nền (2, 22, 236×174) `#008000`. Không thanh menu (như Dò mìn); ván mới = F2 hoặc hộp hỏi.
+- Lá 30×40: viền black góc cắt 1 px, nền white; số `JBMono-12B` TL (x+3, y), chất 7×7 tại (x+21, y+3) — cả hai trong 12 px
+  trên; chất 14×14 tại (x+8, y+20). Đỏ (♥ ♦) xpRed `#C1272D`, đen black. Lưng: viền trắng 2 px trong viền đen, lõi
+  (x+3, y+3, 24×34) `#1C4FBF`, chấm `#5A9BF6` ở ô (i+j) % 4 = 0.
+- Cột k tại x = 5 + 33k (k = 0…6). Hàng trên y 26: chồng rút (k 0), lá rút (k 1), ô đích (k 3…6). Bàn từ y 72; lá úp cách
+  4 px, lá ngửa cách 12 px (cột dài: thu bước ngửa xuống ≥ 8 cho đáy ≤ 195). Ô trống: viền 1 px `#00A000`; chồng rút hết:
+  vòng 10×6 `#00C000` tại (x+10, 41) (nhấp = lật lại lá rút).
+- **Chọn lá** (`XPSolPlay`) = đảo màu như XP: nền black, số / chất đen → white, đỏ → `#00E0E0`; chọn cả phần chồng dưới
+  nó. Nhấp chỗ đặt hợp lệ → chuyển; không hợp lệ → bỏ chọn. Nhấp đúp lá → lên ô đích nếu được.
+- Thanh trạng thái (2, 196, 236×18) xpBody, chữ TR (232, 199): `Điểm: 35  Giờ: 1:24` (điểm kiểu XP Standard).
+- **Thắng** (`XPSolWin`) / **hết nước đi** (`XPSolStuck`, máy tự phát hiện): hộp (18, 60, 204×110) kiểu P-.32, tiêu đề
+  `Xếp bài`, biểu tượng ×2, `Bạn thắng!` / `Hết nước đi.` + `Chơi ván mới?`, `Có` (chọn sẵn) / `Không`. Bỏ hoạt ảnh lá nảy.
+- Vẽ lại: chỉ cột / ô đổi (lá rời đi, lá tới), số giây mỗi giây (ô trạng thái).
+
+**Ghi chú** (kênh mới; XP *Notepad*, bản đầu chỉ xem; tiêu đề `<tệp> - Ghi chú`, biểu tượng sổ 16):
+
+- Thanh menu (2, 22, 236×18) xpBody + vạch white y 39: `Tệp` (2, w 29) · `Sửa` (31, 29) · `Định dạng` (60, 71) · `Xem`
+  (131, 29) · `Trợ giúp` (160, 64); chữ TL (x+4, 24); mục mở xpSelect chữ white.
+- Vùng chữ (2, 40, 220×174) white, `JBMono-11` black TL (5, 42 + 13i), 30 ký tự / dòng, xuống dòng theo từ (`Utf8`), 13
+  dòng thấy được. Thanh cuộn XP (222, 40, 16×173): rãnh `#F4F3EE`, nút ▲ / ▼ 16×16 `#C3D3FD` viền `#93A9E0` mũi
+  `#4D6185`, con trượt cùng kiểu + 3 vạch `#7F95CF`; cao con trượt theo tỉ lệ thấy / tổng.
+- Nội dung (đề xuất): tin nhắn cuối của agent theo project — mỗi project một tệp `<project>.txt`, mỗi mục `Agent · project ·
+  HH:MM` rồi nội dung, mục mới trên cùng. Đọc từ LittleFS từng đoạn, không giữ cả tệp trong RAM.
+- **Menu Tệp** (`XPNoteMenu`, kiểu P-.33) tại (2, 39), rộng 122: `Mới` (mờ) · `Mở...` · `Lưu` / `Lưu thành...` (mờ) · — ·
+  `In...` (mờ) · — · `Thoát`.
+- **Hộp Mở** (`XPNoteOpen`): (12, 44, 216×150), tiêu đề `Mở`; `Tìm trong:` + ô chọn `Ghi chú` (92, 68, 128×18); danh sách
+  (18, 90, 204×56): biểu tượng sổ + tên `glimmer.txt` + giờ TR, dòng 17, chọn xpSelect; `Tên tệp:` + ô (78, 152, 142×18);
+  `Mở` (104, 172, 56×21, chọn sẵn) · `Hủy` (164, 172).
+- **Chưa có ghi chú** (`XPNoteEmpty`): tiêu đề `Không tên - Ghi chú`, trang trắng + con trỏ chữ 1×12 tại (5, 43), không
+  thanh cuộn (như Notepad mới mở).
+
+**Start › Tất cả chương trình** (`XPStartAcc2`, `XPStartGames2`): menu con thư mục 2 mục, (5, 2 + 20k, 140 × 44):
+`Phụ kiện` → `Ghi chú`, `Máy tính bỏ túi`; `Trò chơi` → `Dò mìn`, `Xếp bài` (theo bảng chữ cái như XP).
 
 ### XP-Pointer — con trỏ, mục sáng, nút hot, tắt máy (app là chuột / bàn phím / nút nguồn)
 
