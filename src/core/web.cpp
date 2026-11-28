@@ -236,6 +236,7 @@ static void handleApiState() {
         d[F("menu")] = k == XPCore::MENU_DESKTOP ? "desktop" : k == XPCore::MENU_WINDOW ? "window"
                      : k == XPCore::MENU_START ? "start" : k == XPCore::MENU_TURNOFF ? "turnoff"
                      : k == XPCore::MENU_ALTTAB ? "alttab" : k == XPCore::MENU_TASKBAR ? "taskbar" : "none";
+        if (k == XPCore::MENU_ICON_PROG || k == XPCore::MENU_ICON_TRASH) d[F("menu")] = F("icon");   // P-.34
         if (XPCore::fileMenu(k)) {   // P-2026-11-29.33: Explorer's file menu, and where
             d[F("menu")] = F("file");
             d[F("menu_place")] = k == XPCore::MENU_FILE_PHOTO ? F("photos") : F("trash");
@@ -1164,7 +1165,7 @@ void Web::begin(Settings& settings) {
         for (JsonVariant v : d[F("open")].as<JsonArray>()) Control::addOpen(w, XPCore::progOf(v | ""));
         for (JsonVariant v : d[F("min")].as<JsonArray>()) {
             const int p = XPCore::progOf(v | "");
-            if (p >= 0 && Control::isOpen(w, p)) w.minMask |= (uint16_t)(1u << p);
+            if (p >= 0 && Control::isOpen(w, p)) w.minMask |= (uint32_t)(1u << p);
         }
         const int top = XPCore::progOf(d[F("top")] | "");
         w.top = top >= 0 && Control::isOpen(w, top) ? (int8_t)top : XPCore::PROG_NONE;

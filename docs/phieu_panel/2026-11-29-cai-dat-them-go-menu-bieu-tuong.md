@@ -1,6 +1,6 @@
 # Phiếu màn thiết bị: Thêm / gỡ chương trình, Cài đặt (Control Panel), menu chuột phải biểu tượng desktop
 
-- Trạng thái: đã vẽ (P-2026-11-29.34) — chờ áp
+- Trạng thái: đã áp (P-2026-11-29.34)
 - Đã vẽ: P-2026-11-29.34
 - Ngày: 2026-11-29 · Nguồn: yêu cầu người dùng "làm tiếp chương trình XP còn thiếu" (kế hoạch
   `app/docs/tasks/2026-11-29-xp-con-thieu-dot-2.md`); người dùng 2026-11-28: tính năng mới phải dùng trọn, giống hệt

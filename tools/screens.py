@@ -634,7 +634,8 @@ def task_bands(sc, x, w, r0, r1):
 # main.cpp barState / XPCore::fillBar (P-2026-11-26.14): one button per open window.
 PROG_ICON = {"Photo": "photo", "Weather": "weather", "Forecast": "weather", "Clock": "clock", "Info": "info",
              "Mines": "mines", "TaskMgr": "taskmgr", "Display": "display", "Calc": "calc", "Explorer": "computer",
-             "Pictures": "pictures", "Trash": "trash", "TrashFull": "trash_full"}
+             "Pictures": "pictures", "Trash": "trash", "TrashFull": "trash_full",
+             "AddRemove": "addremove", "Control": "control", "Region": "globe"}   # P-2026-11-29.34
 _BTN_PROG = {"claude": "Claude", "photo": "Photo", "weather": "Weather", "clock": "Clock"}
 
 
@@ -717,9 +718,20 @@ MENU_FILE_PHOTO = [("Mở", False, False, None, True), ("Đặt làm hình nền
                    None, ("Thuộc tính", True, False)]
 MENU_FILE_TRASH = [("Khôi phục", False, False), None, ("Cắt", True, False), None, ("Xoá", False, False), None,
                    ("Thuộc tính", True, False, None, True)]
+MENU_ICON_PROG = [("Mở", False, False, None, True), None, ("Tạo lối tắt", True, False), ("Xoá", True, False),
+                  ("Đổi tên", True, False), None, ("Thuộc tính", True, False)]   # P-2026-11-29.34
+
+
+def menu_icon_trash(empty):
+    return [("Mở", False, False, None, True), ("Dọn sạch Thùng rác", empty, False), None, ("Thuộc tính", True, False)]
+
+
 MENU_KIND = {   # kind → (w, h, rows, right limit, bottom limit)
     "desktop": (166, 127, MENU_DESK, 240, 214), "taskbar": (177, 161, MENU_BAR, 240, 214),
     "file_photo": (142, 86, MENU_FILE_PHOTO, 237, 196), "file_trash": (112, 93, MENU_FILE_TRASH, 237, 196),
+    "icon_prog": (112, 103, MENU_ICON_PROG, 240, 214),
+    "icon_trash": (152, 62, menu_icon_trash(False), 240, 214),
+    "icon_trash_empty": (152, 62, menu_icon_trash(True), 240, 214),
 }
 
 
@@ -1181,7 +1193,8 @@ def _xp_icon(name):
 # XPCore::colorIcon: drawn in their own colours, title (4, 3), taskbar (button + 6, 220).
 COLOR_ICON = {"taskmgr": ("xp", "TaskMgr"), "calc": ("xp", "Calc"), "computer": ("xp", "Computer"),
               "trash": ("xp", "TrashSmall"), "trash_full": ("xp", "TrashSmallFull"),
-              "display": ("start", "Desktop"), "pictures": ("start", "Photo")}
+              "display": ("start", "Desktop"), "pictures": ("start", "Photo"),
+              "addremove": ("start", "AddRemove"), "control": ("start", "Settings"), "globe": ("xp", "Globe")}
 
 
 def color_icon(sc, icon, x, y, scale=1):
@@ -2448,6 +2461,181 @@ SCREENS_EX = [
      lambda s: desktop(s, one_col=True, trash_full=True), "XPDeskTrashFull"),
 ]
 
+# ── P-2026-11-29.34 (ch_cpl.cpp): Thêm / gỡ chương trình, Cài đặt, Vùng, Thẻ agent ──
+CPL_PACKS = [("Agent", ["Claude, Codex, AI,", "Xu hướng, Agents"]), ("Ảnh", ["Ảnh, hình nền"]),
+             ("Thời tiết", ["Thời tiết, Dự báo"]), ("Đồng hồ", ["Ngày và giờ"]),
+             ("Giải trí", ["Dò mìn,", "Máy tính bỏ túi"])]
+CPL_SKILLS = ["agent", "photo", "weather", "clock", "fun"]
+
+
+def _pack_icon(sc, i, x, y, s=1):
+    if i == 0:
+        draw_icon(sc, "clawd", x - s, y + 3 * s, s, CLAWD_ORANGE)
+    elif i == 1:
+        run_icon(sc, _start_icon("Photo"), x, y + s, s)
+    elif i == 2:
+        run_icon(sc, _start_icon("Weather"), x, y, s)
+    elif i == 3:
+        run_icon(sc, _start_icon("Clock"), x, y, s)
+    else:
+        run_icon(sc, _xp_icon("Calc"), x, y, s)
+
+
+def _scaled_folder(sc, x0, y0, s):
+    for x, y, w, h, c in FOLDER16:
+        sc.rect(x0 + x * s, y0 + y * s, w * s, h * s, hx(c))
+
+
+def add_remove(sc, on=("agent", "photo", "weather", "clock"), tab=0, sel=-1, confirm=False, hot=None):
+    window(sc, "Thêm / gỡ chương trình", "addremove")
+    sc.rect(2, 22, 46, 192, hx("6375D6")); sc.hline(2, 22, 46, hx("8DA0EE"))
+    for t in range(2):
+        y = 26 + 54 * t
+        lit = tab == t
+        if lit:
+            sc.rect(5, y, 40, 48, hx("8DA0EE")); sc.rect(6, y + 1, 38, 46, hx("B9C8F5"))
+        if t == 0:
+            run_icon(sc, _start_icon("AddRemove"), 9, 28, 2)
+        else:
+            _scaled_folder(sc, 9, 82, 2)
+        sc.text("JBMono-11", "Thêm" if t else "Đã cài", 25, 62 + 54 * t, X["BLACK"] if lit else X["WHITE"], "TC")
+    sc.rect(48, 22, 190, 192, X["WHITE"])
+    sc.text("JBMono-11", "Chưa cài (chọn để thêm):" if tab else "Chương trình đang cài:", 54, 27, X["LABEL"])
+    rows = [i for i, k in enumerate(CPL_SKILLS) if (k in on) == (tab == 0)]
+    last = tab == 0 and len(rows) <= 1
+    y = 44
+    for i, pk in enumerate(rows):
+        name, desc = CPL_PACKS[pk]
+        if i != sel:
+            _pack_icon(sc, pk, 54, y + 2)
+            sc.text("JBMono-11", name, 74, y + 4, X["BLACK"])
+            y += 20
+            continue
+        h = 20 + 13 * (len(desc) + (2 if last else 0)) + 28
+        sc.rect(50, y, 186, h, X["SELECT"])
+        _pack_icon(sc, pk, 54, y + 3)
+        sc.text("JBMono-12B", name, 74, y + 3, X["WHITE"])
+        for k, d in enumerate(desc):
+            sc.text("JBMono-11", d, 74, y + 21 + 13 * k, X["WHITE"])
+        if last:
+            sc.text("JBMono-11", "Cần giữ ít nhất", 74, y + 21 + 13 * len(desc), hx("DCE6F8"))
+            sc.text("JBMono-11", "một chương trình.", 74, y + 34 + 13 * len(desc), hx("DCE6F8"))
+        push_button(sc, 178, y + h - 25, 52, 21, "Thêm" if tab else "Gỡ",
+                    "dim" if last else "hot" if hot == 0 else "up")
+        y += h + 2
+    if confirm:
+        pk = rows[sel]
+        sc.rect(18, 60, 204, 110, X["FRAME"])
+        for i, c in enumerate(("3D95FF", "2B80F5", "1C6BE8", "0F5BDC")):
+            sc.rect(18, 60 + 5 * i, 204, 5, hx(c))
+        sc.rect(20, 80, 200, 88, X["BODY"])
+        sc.text("JBMono-12B", "Gỡ chương trình", 24, 63, X["WHITE"])
+        sc.rect(204, 63, 14, 14, X["CLOSE"])
+        for i in range(8):
+            sc.pixel(207 + i, 66 + i, X["WHITE"]); sc.pixel(214 - i, 66 + i, X["WHITE"])
+        _pack_icon(sc, pk, 28, 90, 2)
+        sc.text("JBMono-11", f"Gỡ {CPL_PACKS[pk][0]}?", 68, 89, X["BLACK"])
+        sc.text("JBMono-11", "Cửa sổ và khay của", 68, 103, X["BLACK"])
+        sc.text("JBMono-11", "nó sẽ đóng.", 68, 117, X["BLACK"])
+        push_button(sc, 58, 140, 56, 21, "Có", "hot")
+        push_button(sc, 126, 140, 56, 21, "Không", "up")
+    taskbar(sc, windows=["Claude", "AddRemove"], top=None, tray_weather=True, badge=0)
+
+
+def control_panel(sc, sel=0):
+    window(sc, "Cài đặt", "control")
+    sc.rect(2, 22, 236, 174, X["WHITE"])
+    labels = ["Hiển thị", "Ngày và giờ", "Thêm / gỡ", "Vùng", "Thẻ agent"]
+    for i, lab in enumerate(labels):
+        x, y = 6 + 76 * (i % 3), 28 + 78 * (i // 3)
+        if i == 0:
+            run_icon(sc, _start_icon("Desktop"), x + 22, y + 4, 2)
+        elif i == 1:
+            run_icon(sc, _start_icon("Clock"), x + 22, y + 4, 2)
+        elif i == 2:
+            run_icon(sc, _start_icon("AddRemove"), x + 22, y + 4, 2)
+        elif i == 3:
+            run_icon(sc, _xp_icon("Globe"), x + 22, y + 4, 2)
+        else:
+            draw_icon(sc, "clawd", x + 20, y + 10, 2, CLAWD_ORANGE)
+        lit = i == sel
+        if lit:
+            w = sc.measure("JBMono-11", lab) if hasattr(sc, "measure") else 7 * len(lab)
+            sc.rect(x + 38 - w // 2 - 1, y + 42, w + 2, 14, X["SELECT"])
+        sc.text("JBMono-11", lab, x + 38, y + 43, X["WHITE"] if lit else X["BLACK"], "TC")
+    _ex_status(sc, "5 đối tượng", "Cài đặt")
+    taskbar(sc, windows=["Claude", "Control"], top=None, tray_weather=True, badge=0)
+
+
+def _page(sc):
+    sc.outline(6, 26, 228, 154, X["FIELD_BORDER"])
+    sc.rect(7, 27, 226, 152, X["WHITE"])
+
+
+def _radio(sc, x, y, on):
+    sc.rect(x, y, 11, 11, X["WHITE"])
+    sc.hline(x + 3, y, 5, X["FIELD_BORDER"]); sc.hline(x + 3, y + 10, 5, X["FIELD_BORDER"])
+    for r in range(1, 10):
+        a = 2 if r in (1, 9) else 1 if r in (2, 8) else 0
+        sc.pixel(x + a, y + r, X["FIELD_BORDER"]); sc.pixel(x + 10 - a, y + r, X["FIELD_BORDER"])
+    if on:
+        sc.rect(x + 4, y + 4, 3, 3, X["CHECK"]); sc.hline(x + 3, y + 5, 5, X["CHECK"]); sc.vline(x + 5, y + 3, 5, X["CHECK"])
+
+
+def _dialog_buttons(sc, dirty):
+    push_button(sc, 53, 187, 49, 21, "OK", "up")
+    push_button(sc, 106, 187, 49, 21, "Hủy", "up")
+    push_button(sc, 159, 187, 70, 21, "Áp dụng", "up" if dirty else "dim")
+
+
+def region(sc, h24=True):
+    window(sc, "Vùng và ngôn ngữ", "globe")
+    _page(sc)
+    group_box(sc, 12, 38, 216, 66, "Định dạng giờ", X["WHITE"])
+    _radio(sc, 20, 52, h24); _radio(sc, 20, 74, not h24)
+    sc.text("JBMono-11", "24 giờ", 38, 53, X["BLACK"]); sc.text("JBMono-11", "14:32", 130, 53, X["LABEL"])
+    sc.text("JBMono-11", "12 giờ SA / CH", 38, 75, X["BLACK"]); sc.text("JBMono-11", "2:32 CH", 150, 89, X["LABEL"])
+    group_box(sc, 12, 120, 216, 50, "Ví dụ", X["WHITE"])
+    sc.text("JBMono-11", "Giờ: " + ("14:32" if h24 else "2:32 CH"), 20, 135, X["BLACK"])
+    sc.text("JBMono-11", "Ngày: Thứ Năm 26/11/2026", 20, 151, X["BLACK"])
+    _dialog_buttons(sc, False)
+    taskbar(sc, windows=["Claude", "Region"], top=None, tray_weather=True, badge=0)
+
+
+def agent_cards(sc, pin=True, lst=True, night=False):
+    window(sc, "Thẻ agent", "clawd")
+    _page(sc)
+    group_box(sc, 12, 38, 216, 64, "Thẻ duyệt và câu hỏi", X["WHITE"])
+    _check(sc, 20, 50, pin); sc.text("JBMono-11", "Giữ màn tới khi trả lời", 38, 51, X["BLACK"])
+    sc.text("JBMono-11", "(không thì giữ 30 giây)", 38, 65, X["LABEL"])
+    _check(sc, 20, 82, lst); sc.text("JBMono-11", "Hiện danh sách Agents", 38, 83, X["BLACK"])
+    group_box(sc, 12, 114, 216, 60, "Ban đêm", X["WHITE"])
+    _check(sc, 20, 128, night); sc.text("JBMono-11", "Hiện thẻ duyệt, câu hỏi", 38, 129, X["BLACK"])
+    sc.text("JBMono-11", "Thẻ khẩn, lỗi luôn hiện.", 20, 153, X["LABEL"])
+    _dialog_buttons(sc, True)
+    taskbar(sc, windows=["Claude", "AgentCards"], top=None, tray_weather=True, badge=0)
+
+
+SCREENS_P34 = [
+    ("Thêm / gỡ", "XP-AddRemove · Thời tiết chọn, Gỡ hot",
+     lambda s: (add_remove(s, sel=2, hot=0), cursor(s, "arrow", 214, 126)), "XPAddRemove"),
+    ("Thêm / gỡ · hỏi", "XP-AddRemove-Confirm", lambda s: add_remove(s, sel=2, confirm=True), "XPAddRemoveConfirm"),
+    ("Thêm / gỡ · gói cuối", "XP-AddRemove-Last", lambda s: add_remove(s, on=("agent",), sel=0), "XPAddRemoveLast"),
+    ("Thêm / gỡ · Thêm", "XP-AddRemove-Add · Giải trí",
+     lambda s: (add_remove(s, tab=1, sel=0, hot=0), cursor(s, "arrow", 214, 112)), "XPAddRemoveAdd"),
+    ("Cài đặt", "XP-Control · Hiển thị chọn", lambda s: control_panel(s), "XPControl"),
+    ("Vùng và ngôn ngữ", "XP-Region", lambda s: region(s), "XPRegion"),
+    ("Thẻ agent", "XP-AgentCards", lambda s: agent_cards(s), "XPAgentCards"),
+    ("Menu biểu tượng", "XP-Menu-IconProg",
+     lambda s: (desktop(s, one_col=True, sel="Codex"), menu(s, "icon_prog", 62, 63, hover=0)), "XPMenuIconProg"),
+    ("Menu Thùng rác", "XP-Menu-IconTrash",
+     lambda s: (desktop(s, one_col=True, trash_full=True), menu(s, "icon_trash", 63, 134, hover=1)),
+     "XPMenuIconTrash"),
+    ("Menu Thùng rác rỗng", "XP-Menu-IconTrashEmpty",
+     lambda s: (desktop(s, one_col=True), menu(s, "icon_trash_empty", 63, 134, hover=0)), "XPMenuIconTrashEmpty"),
+]
+
+
 SCREENS_P33 = [   # P-2026-11-29.33
     ("Menu thanh tác vụ", "XP-Menu-Taskbar · chuột trên Trình quản lý tác vụ",
      lambda s: (desktop(s, one_col=True), menu(s, "taskbar", 62, 35, hover=5),
@@ -2648,6 +2836,7 @@ SCREENS = [
     *SCREENS_CALC,                                                       # P-2026-11-28.31
     *SCREENS_EX,                                                         # P-2026-11-28.32
     *SCREENS_P33,                                                        # P-2026-11-29.33
+    *SCREENS_P34,                                                        # P-2026-11-29.34
 ]
 
 

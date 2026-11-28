@@ -83,7 +83,7 @@ struct Windows {
     int8_t   open[XPCore::PROG_COUNT];
     uint8_t  n       = 0;
     int8_t   top     = XPCore::PROG_NONE;
-    uint16_t minMask = 0;
+    uint32_t minMask = 0;          // bit p = program p minimized (PROG_COUNT ≤ 32)
     int8_t   sel     = XPCore::PROG_NONE;
     // Activation order, top-most last (plan thiet-bi-la-may-tinh): who comes back when a window closes.
     int8_t   z[XPCore::PROG_COUNT];
@@ -117,7 +117,7 @@ inline void adopt(Windows& w, int p) {
     if (p < 0 || p >= XPCore::PROG_COUNT) return;
     if (!isOpen(w, p) && w.n < XPCore::PROG_COUNT) w.open[w.n++] = (int8_t)p;
     w.top = (int8_t)p;
-    w.minMask &= (uint16_t)~(1u << p);
+    w.minMask &= (uint32_t)~(1u << p);
     w.sel = XPCore::PROG_NONE;
     zRaise(w, p);
 }
@@ -128,7 +128,7 @@ inline void closeWindow(Windows& w, int p) {
     for (int i = 0; i < w.n; i++) if (w.open[i] != p) w.open[k++] = w.open[i];
     w.n = k;
     zRemove(w, p);
-    if (p >= 0 && p < XPCore::PROG_COUNT) w.minMask &= (uint16_t)~(1u << p);
+    if (p >= 0 && p < XPCore::PROG_COUNT) w.minMask &= (uint32_t)~(1u << p);
     w.top = XPCore::PROG_NONE;
     for (int i = w.zn - 1; i >= 0; i--)
         if (!(w.minMask >> w.z[i] & 1)) { w.top = w.z[i]; break; }
@@ -140,20 +140,20 @@ inline void removeWindow(Windows& w, int p) {
     for (int i = 0; i < w.n; i++) if (w.open[i] != p) w.open[k++] = w.open[i];
     w.n = k;
     zRemove(w, p);
-    if (p >= 0 && p < XPCore::PROG_COUNT) w.minMask &= (uint16_t)~(1u << p);
+    if (p >= 0 && p < XPCore::PROG_COUNT) w.minMask &= (uint32_t)~(1u << p);
     if (w.top == p) w.top = XPCore::PROG_NONE;
 }
 
 // _ on [p]: it goes down to its taskbar button; the desktop shows (as the app did, R-DK-8).
 inline void minimizeWindow(Windows& w, int p) {
     if (p < 0 || p >= XPCore::PROG_COUNT) return;
-    w.minMask |= (uint16_t)(1u << p);
+    w.minMask |= (uint32_t)(1u << p);
     if (w.top == p) w.top = XPCore::PROG_NONE;
 }
 
 // Start › Desktop: every window down.
 inline void showDesktop(Windows& w) {
-    for (int i = 0; i < w.n; i++) w.minMask |= (uint16_t)(1u << w.open[i]);
+    for (int i = 0; i < w.n; i++) w.minMask |= (uint32_t)(1u << w.open[i]);
     w.top = XPCore::PROG_NONE;
 }
 

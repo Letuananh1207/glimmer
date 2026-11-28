@@ -49,24 +49,6 @@ const char kDesktop[] PROGMEM = "Desktop";
 const char kStats[] PROGMEM = "Số liệu";
 const char kSettings[] PROGMEM = "Cài đặt";
 const char kAddRemove[] PROGMEM = "Thêm / gỡ";
-
-// XP's folder 16 (P-2026-11-29.33 XP-Start-Folders): yellow folder + a small window at (+6, +7). Rects of colour c.
-struct FRect { uint8_t x, y, w, h, c; };
-const uint16_t kFolderPal[] PROGMEM = {0x9B42, 0xFF11, 0xFF97, 0xFEAD, 0x4A69, 0x0A5C, 0xFFFF, 0xEDA8};
-// #9C6A14 edge, #FBE08A tab, #FFF2B8 light, #F8D56A body, #4D4D4D window, #0A4BE0 its title, white, #E8B640 bottom
-const FRect kFolder[] PROGMEM = {
-    {0, 2, 7, 1, 0}, {0, 3, 1, 1, 0}, {6, 3, 1, 1, 0}, {0, 4, 16, 1, 0}, {0, 5, 1, 9, 0}, {15, 5, 1, 9, 0},
-    {0, 14, 16, 1, 0}, {1, 3, 5, 1, 1}, {1, 5, 14, 1, 2}, {1, 6, 14, 1, 3}, {1, 7, 5, 5, 3}, {12, 7, 3, 5, 3},
-    {1, 12, 14, 1, 3}, {6, 7, 6, 1, 4}, {6, 8, 1, 3, 4}, {11, 8, 1, 3, 4}, {6, 11, 6, 1, 4}, {7, 8, 4, 1, 5},
-    {7, 9, 4, 2, 6}, {1, 13, 14, 1, 7},
-};
-void folderIcon(int x0, int y0) {
-    for (const FRect& r0 : kFolder) {
-        FRect r;
-        memcpy_P(&r, &r0, sizeof(r));
-        tft.fillRect(x0 + r.x, y0 + r.y, r.w, r.h, pgm_read_word(&kFolderPal[r.c]));
-    }
-}
 const char kDevice[] PROGMEM = "Thiết bị";
 const char kRestart[] PROGMEM = "Khởi động lại";
 const char kTurnOff[] PROGMEM = "Tắt máy";   // P-2026-11-27.24: opens Tắt máy tính
@@ -216,7 +198,7 @@ void paintSub(const StartLayout& L, int i, bool lit) {
     switch (L.sub[i]) {
         case SUB_ACCESSORIES:
         case SUB_GAMES:
-            folderIcon(148, y + 2);
+            XP::folderIcon(148, y + 2);
             text(L.sub[i] == SUB_GAMES ? kGames : kAccessories, "JBMono-11", 166, y + 4, fg, bg);
             for (int c = 0; c < 4; c++) tft.drawFastVLine(230 + c, y + 6 + c, 7 - 2 * c, fg);
             break;

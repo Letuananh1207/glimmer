@@ -47,6 +47,7 @@
 #include "display_core.h"
 #include "calc_core.h"
 #include "explorer_core.h"
+#include "cpl_core.h"
 #include "trash.h"
 #include "xp_alttab.h"
 #include "cursor.h"
@@ -101,6 +102,12 @@ extern bool chCalcPointer    (int x, int y);
 extern bool chExplorerEnabled(const ChannelCtx&); extern void chExplorerDraw(const ChannelCtx&);
 extern bool chExplorerSet    (const ExplorerCore::View& v);
 extern bool chExplorerPointer(int x, int y);
+// Thêm / gỡ chương trình, Cài đặt, Vùng và ngôn ngữ, Thẻ agent (P-2026-11-29.34).
+extern bool chCplEnabled     (const ChannelCtx&);
+extern void chAddRemoveDraw  (const ChannelCtx&); extern void chControlDraw (const ChannelCtx&);
+extern void chRegionDraw     (const ChannelCtx&); extern void chCardsDraw   (const ChannelCtx&);
+extern bool chCplSet         (int p, const Settings* set);
+extern bool chCplPointer     (int p, int x, int y);
 extern void chPhotoShowIndex (int i);
 extern bool chAttentionNeedsYou();
 extern bool chAttentionWakesScreen();
@@ -126,6 +133,10 @@ static const Channel kChannels[] = {
     { "TaskMgr",  chTaskMgrEnabled,  chTaskMgrDraw,  chTaskMgrTick  },     // P-2026-11-28.28 (system)
     { "Display",  chDisplayEnabled,  chDisplayDraw,  nullptr        },     // P-2026-11-28.30 (system)
     { "Explorer", chExplorerEnabled, chExplorerDraw, nullptr        },     // P-2026-11-28.32 (system)
+    { "AddRemove",chCplEnabled,      chAddRemoveDraw,nullptr        },     // P-2026-11-29.34 (system)
+    { "Control",  chCplEnabled,      chControlDraw,  nullptr        },
+    { "Region",   chCplEnabled,      chRegionDraw,   nullptr        },
+    { "AgentCards",chCplEnabled,     chCardsDraw,    nullptr        },
 };
 static constexpr int kChannelCount = sizeof(kChannels) / sizeof(kChannels[0]);
 
@@ -164,6 +175,7 @@ static Perf::View       g_taskMgrView;
 static DisplayCore::View g_displayView;
 static CalcCore::View   g_calcView;
 static ExplorerCore::View g_explorerView; // Explorer as the app touched it (P-2026-11-28.32)       // Máy tính bỏ túi as the app sent it (P-2026-11-28.31)   // Display Properties as the app touched it (P-2026-11-28.30)
+static Cpl::State       g_cpl;            // Thêm / gỡ, Cài đặt, Vùng, Thẻ agent (P-2026-11-29.34)
 static Perf::History    g_perf;
 static uint32_t         g_perfSeq = 0, g_heapTotal = 0, g_idleUs = 0;
 static volatile uint32_t g_ntpLast = 0;
@@ -208,6 +220,7 @@ const Perf::View& mainTaskMgrView() { return g_taskMgrView; }
 const DisplayCore::View& mainDisplayView() { return g_displayView; }
 const CalcCore::View& mainCalcView() { return g_calcView; }
 const ExplorerCore::View& mainExplorerView() { return g_explorerView; }
+const Cpl::State& mainCpl() { return g_cpl; }
 const Perf::History& mainPerf() { return g_perf; }
 uint32_t mainPerfSeq() { return g_perfSeq; }
 uint32_t mainHeapTotal() { return g_heapTotal; }
@@ -554,6 +567,12 @@ bool mainShowChannel(const char* name) {
                 g_clockView = ClockCore::View();      // the Clock window opens on today, as XP
             if (strcmp(kChannels[g_activeIdx[g_activePtr]].name, "Display") && !strcasecmp(name, "Display"))
                 g_displayView = DisplayCore::View();  // Display Properties opens on the saved values, as XP
+            if (strcasecmp(kChannels[g_activeIdx[g_activePtr]].name, name)) {   // P-2026-11-29.34: fresh, as XP
+                if (!strcasecmp(name, "AddRemove")) g_cpl.ar = Cpl::AddRemove();
+                if (!strcasecmp(name, "Control")) g_cpl.ctl = -1;
+                if (!strcasecmp(name, "Region")) g_cpl.rg = Cpl::Region();
+                if (!strcasecmp(name, "AgentCards")) g_cpl.cd = Cpl::Cards();
+            }
             g_activePtr = i;
             g_menu = Control::Menu();
             g_wantHome = false;
@@ -737,6 +756,7 @@ static InputCore::Scene inputScene() {
     s.menu = g_menu.kind;
     s.all = g_menu.all;
     s.folder = g_menu.folder;
+    s.trashEmpty = Trash::count() == 0;
     s.bar = Taskbar::state();
     s.nIcons = s.desktop ? XPCore::deskIcons(g_settings.skillsOn.c_str(), s.icons) : 0;
     if (s.menu == XPCore::MENU_START) PointerCore::startLayout(mainStartInputs(), s.start);
@@ -801,6 +821,164 @@ static void displaySave() {
 
 static void closeShown(int p) { InputCore::Action c; c.kind = InputCore::ACT_CLOSE; c.prog = (int8_t)p; applyClick(c); }
 
+// ── P-2026-11-29.34: Thêm / gỡ chương trình, Cài đặt, Vùng, Thẻ agent ──
+
+// Window [p]'s state changed: on screen only what changed repaints.
+static void cplChanged(int p) {
+    if (!g_activeCount || XPCore::progOf(kChannels[g_activeIdx[g_activePtr]].name) != p
+        || g_menu.kind != XPCore::MENU_NONE || g_contentDue) return;
+    if (!chCplSet(p, &g_settings)) drawActive();
+    Cursor::overlay();
+}
+
+static Cpl::Saved cplSaved() {
+    Cpl::Saved s;
+    s.h24 = g_settings.clock24h; s.pin = g_settings.pinApprovals;
+    s.list = g_settings.showAgents; s.night = g_settings.agentNightShow;
+    return s;
+}
+
+// Thêm / gỡ: pack [skill] on / off on the device (R-SK-1: never the last one) — saved; the windows of the
+// programs it took away close; the desktop icons, Start and the tray follow (the app reads skills_on back).
+static void cplSetPack(int skill, bool on) {
+    char csv[48];
+    Cpl::toggled(g_settings.skillsOn.c_str(), skill, on, csv, sizeof(csv));
+    if (!*csv) return;
+    g_settings.skillsOn = csv;
+    g_cpl.ar.sel = -1;
+    g_cpl.ar.confirm = false;
+    recomputeActive();
+    Control::prune(g_windows, [](int p) { return progInstalled(p); });   // its windows close
+    Storage::save(g_settings);
+    mainSettingsChanged();
+}
+
+// Vùng / Thẻ agent › OK / Áp dụng: the values shown become the device's settings (saved).
+static void cplSave(int p) {
+    const Cpl::Saved s = cplSaved();
+    if (p == XPCore::PROG_REGION) {
+        g_settings.clock24h = Cpl::shownH24(g_cpl.rg, s);
+        g_cpl.rg = Cpl::Region();
+    } else {
+        g_settings.pinApprovals = Cpl::shownPin(g_cpl.cd, s);
+        g_settings.showAgents = Cpl::shownList(g_cpl.cd, s);
+        g_settings.agentNightShow = Cpl::shownNight(g_cpl.cd, s);
+        g_cpl.cd = Cpl::Cards();
+    }
+    Storage::save(g_settings);
+    mainSettingsChanged();
+}
+
+static void cplOpenItem(int i) {
+    const int p = i == Cpl::IT_DISPLAY ? XPCore::PROG_DISPLAY : i == Cpl::IT_CLOCK ? XPCore::PROG_CLOCK
+                : i == Cpl::IT_ADDREMOVE ? XPCore::PROG_ADDREMOVE : i == Cpl::IT_REGION ? XPCore::PROG_REGION
+                : i == Cpl::IT_CARDS ? XPCore::PROG_AGENTCARDS : XPCore::PROG_NONE;
+    if (p >= 0) mainShowChannel(XPCore::progName(p));
+}
+
+// The row's Gỡ (→ the confirm box) / Thêm (→ on now).
+static void cplRowButton() {
+    int8_t r[Skill::kCount];
+    const int n = Cpl::rows(g_settings.skillsOn.c_str(), g_cpl.ar.tab, r);
+    if (g_cpl.ar.sel < 0 || g_cpl.ar.sel >= n) return;
+    if (g_cpl.ar.tab == Cpl::TAB_ADD) { cplSetPack(r[g_cpl.ar.sel], true); return; }
+    if (Cpl::lastOne(g_settings.skillsOn.c_str(), g_cpl.ar.tab)) return;
+    g_cpl.ar.confirm = true;
+    cplChanged(XPCore::PROG_ADDREMOVE);
+}
+
+static void cplRemoveConfirmed() {
+    int8_t r[Skill::kCount];
+    const int n = Cpl::rows(g_settings.skillsOn.c_str(), Cpl::TAB_INSTALLED, r);
+    const int sel = g_cpl.ar.sel;
+    g_cpl.ar.confirm = false;
+    if (sel >= 0 && sel < n) cplSetPack(r[sel], false);
+    else cplChanged(XPCore::PROG_ADDREMOVE);
+}
+
+static bool cplClick(const InputCore::Action& a) {
+    using namespace Cpl;
+    const char* on = g_settings.skillsOn.c_str();
+    switch (a.prog) {
+        case XPCore::PROG_ADDREMOVE: {
+            const Hit h = hitAddRemove(on, g_cpl.ar, a.x, a.y);
+            switch (h.kind) {
+                case HIT_TAB:
+                    if (g_cpl.ar.tab != h.value) { g_cpl.ar.tab = (uint8_t)h.value; g_cpl.ar.sel = -1; }
+                    break;
+                case HIT_ROW: g_cpl.ar.sel = h.value; break;
+                case HIT_BUTTON: cplRowButton(); return true;
+                case HIT_YES: cplRemoveConfirmed(); return true;
+                case HIT_NO: g_cpl.ar.confirm = false; break;
+                default: return true;
+            }
+            cplChanged(a.prog);
+            return true;
+        }
+        case XPCore::PROG_CONTROL: {
+            const Hit h = hitControl(a.x, a.y);
+            if (h.kind != HIT_ITEM) return true;
+            if (a.dbl && h.value >= 0) { cplOpenItem(h.value); return true; }
+            g_cpl.ctl = h.value;
+            cplChanged(a.prog);
+            return true;
+        }
+        case XPCore::PROG_REGION:
+        case XPCore::PROG_AGENTCARDS: {
+            const bool region = a.prog == XPCore::PROG_REGION;
+            const Hit h = region ? hitRegion(g_cpl.rg, cplSaved(), a.x, a.y) : hitCards(g_cpl.cd, cplSaved(), a.x, a.y);
+            switch (h.kind) {
+                case HIT_RADIO: g_cpl.rg.h24 = h.value; cplChanged(a.prog); break;
+                case HIT_CHECK: g_cpl.cd = toggleCard(g_cpl.cd, cplSaved(), h.value); cplChanged(a.prog); break;
+                case HIT_OK: cplSave(a.prog); closeShown(a.prog); break;
+                case HIT_CANCEL: closeShown(a.prog); break;
+                case HIT_APPLY: cplSave(a.prog); break;
+                default: break;
+            }
+            return true;
+        }
+        default:
+            return false;
+    }
+}
+
+static bool cplKey(const InputCore::Action& a) {
+    using namespace InputCore;
+    const int k = a.arg;
+    switch (a.prog) {
+        case XPCore::PROG_ADDREMOVE: {
+            if (g_cpl.ar.confirm) {
+                if (k == KEY_ENTER) cplRemoveConfirmed();
+                else if (k == KEY_ESC) { g_cpl.ar.confirm = false; cplChanged(a.prog); }
+                return true;
+            }
+            int8_t r[Skill::kCount];
+            const int n = Cpl::rows(g_settings.skillsOn.c_str(), g_cpl.ar.tab, r);
+            if ((k == KEY_DOWN || k == KEY_UP) && n > 0) {
+                const int s = g_cpl.ar.sel;
+                g_cpl.ar.sel = (int8_t)(k == KEY_DOWN ? (s < 0 ? 0 : (s + 1 < n ? s + 1 : s)) : (s <= 0 ? 0 : s - 1));
+                cplChanged(a.prog);
+            } else if (k == KEY_ENTER || (k == KEY_DELETE && g_cpl.ar.tab == Cpl::TAB_INSTALLED)) {
+                cplRowButton();
+            }
+            return true;
+        }
+        case XPCore::PROG_CONTROL: {
+            const int dx = k == KEY_LEFT ? -1 : k == KEY_RIGHT ? 1 : 0, dy = k == KEY_UP ? -1 : k == KEY_DOWN ? 1 : 0;
+            if (dx || dy) { g_cpl.ctl = Cpl::moveControl(g_cpl.ctl, dx, dy); cplChanged(a.prog); }
+            else if (k == KEY_ENTER) cplOpenItem(g_cpl.ctl);
+            return true;
+        }
+        case XPCore::PROG_REGION:
+        case XPCore::PROG_AGENTCARDS:
+            if (k == KEY_ESC) closeShown(a.prog);
+            else if (k == KEY_ENTER) { cplSave(a.prog); closeShown(a.prog); }
+            return true;
+        default:
+            return false;
+    }
+}
+
 static void explorerOpenPhoto(ExplorerCore::View v) {
     if (mainSetExplorer(v, "open")) mainShowChannel("Photo");
 }
@@ -812,6 +990,7 @@ static void minesShow() { mainSetMines(Mines::viewOf(g_minesGame, millis())); }
 
 // Stage 4: a click inside Ngày và Giờ / Dò mìn (was the app's clock_rules / mines_rules).
 static void insideClick(const InputCore::Action& a) {
+    if (cplClick(a)) return;
     if (a.prog == XPCore::PROG_MINES) {
         auto rnd = [](int n) { return (int)(RANDOM_REG32 % (uint32_t)n); };
         if (a.arg == 0 && Mines::faceAt(a.x, a.y)) g_minesGame = Mines::Game();
@@ -969,7 +1148,19 @@ static void applyClick(const InputCore::Action& a) {
             Control::closeWindow(g_windows, a.prog);
             mainShowChannel(g_windows.top >= 0 ? XPCore::progName(g_windows.top) : "Home");
             break;
+        case ACT_EMPTY_TRASH:   // P-2026-11-29.34: desktop Thùng rác › Dọn sạch — XP asks first
+            g_explorerView = ExplorerCore::View();
+            g_explorerView.place = ExplorerCore::PLACE_TRASH;
+            g_explorerView.confirm = ExplorerCore::CONFIRM_EMPTY;
+            g_menu = Control::Menu();
+            mainShowChannel("Explorer");
+            break;
         case ACT_MENU_OPEN: {
+            // P-2026-11-29.34: a right click on a desktop icon selects it first (XP).
+            if ((a.arg == XPCore::MENU_ICON_PROG || a.arg == XPCore::MENU_ICON_TRASH) && g_windows.sel != a.prog) {
+                g_windows.sel = a.prog;
+                drawActive();
+            }
             Control::Menu m;
             m.kind = (XPCore::MenuKind)a.arg;
             m.x = a.x;
@@ -1082,6 +1273,7 @@ static void applyClick(const InputCore::Action& a) {
 // Stage 5: a key inside Trình quản lý tác vụ / Thuộc tính màn hình / Máy tính bỏ túi / Explorer, as XP.
 static void insideKey(const InputCore::Action& a) {
     using namespace InputCore;
+    if (cplKey(a)) return;
     const int k = a.arg;
     if (a.prog == XPCore::PROG_DISPLAY) {
         if (k == KEY_ESC) closeShown(XPCore::PROG_DISPLAY);
@@ -1265,6 +1457,9 @@ static void pointerTick() {
         if (!strcmp(name, "Display") && chDisplayPointer(px, py)) Cursor::overlay();
         if (!strcmp(name, "Calc") && chCalcPointer(px, py)) Cursor::overlay();
         if (!strcmp(name, "Explorer") && chExplorerPointer(px, py)) Cursor::overlay();
+        const int cp = XPCore::progOf(name);
+        if ((cp == XPCore::PROG_ADDREMOVE || cp == XPCore::PROG_REGION || cp == XPCore::PROG_AGENTCARDS)
+            && chCplPointer(cp, px, py)) Cursor::overlay();
     }
     if (hot != XP::hot()) {
         const PointerCore::Rect was = PointerCore::hotRect(XP::hot()), now = PointerCore::hotRect(hot);

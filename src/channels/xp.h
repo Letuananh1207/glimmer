@@ -67,6 +67,8 @@ namespace XP {
     // XP colour icon (XPCore::colorIcon) with its top-left at (x, y), each pixel [scale] px (Alt+Tab ×2);
     // transparent cells left as they are.
     void drawColorIcon(Icon icon, int x, int y, int scale = 1);
+    // XP's yellow folder 16 (Start › Phụ kiện / Trò chơi, Thêm / gỡ's Thêm ×2), each pixel [scale] px.
+    void folderIcon(int x, int y, int scale = 1);
 
     // ── Components (§17 "Thành phần") ──
 

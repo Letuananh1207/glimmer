@@ -27,6 +27,7 @@
 #include "display_core.h"
 #include "calc_core.h"
 #include "explorer_core.h"
+#include "cpl_core.h"
 #include <time.h>
 #include <initializer_list>
 #if defined(_WIN32)   // host tests on Windows (MinGW) lack the POSIX localtime_r
@@ -1654,6 +1655,111 @@ void test_start_recent_and_full_sub_menu() {
     TEST_ASSERT_EQUAL(0, folderBox(L, F_ACCESSORIES).w);
 }
 
+// P-2026-11-29.34: Thêm / gỡ chương trình — rows, the opened row, its button, R-SK-1, the pack toggled.
+void test_cpl_addremove() {
+    using namespace Cpl;
+    const char* on = "agent,photo,weather,clock";
+    AddRemove v;
+    int8_t r[Skill::kCount];
+    TEST_ASSERT_EQUAL(4, rows(on, TAB_INSTALLED, r));
+    TEST_ASSERT_EQUAL(1, rows(on, TAB_ADD, r));
+    TEST_ASSERT_EQUAL(4, r[0]);                                   // Giải trí not installed
+    TEST_ASSERT_EQUAL(44, rowY(on, v, 0));
+    TEST_ASSERT_EQUAL(64, rowY(on, v, 1));
+    v.sel = 2;                                                    // Thời tiết opened: 20 + 13 + 28 = 61
+    TEST_ASSERT_EQUAL(61, rowH(on, v, 2, 2));
+    TEST_ASSERT_EQUAL(147, rowY(on, v, 3));                       // the next row 2 below
+    const Rect b = rowButton(on, v);
+    TEST_ASSERT_EQUAL(178, b.x);
+    TEST_ASSERT_EQUAL(120, b.y);
+    TEST_ASSERT_EQUAL(HIT_BUTTON, hitAddRemove(on, v, 200, 125).kind);
+    TEST_ASSERT_EQUAL(HIT_ROW, hitAddRemove(on, v, 100, 150).kind);
+    TEST_ASSERT_EQUAL(3, hitAddRemove(on, v, 100, 150).value);
+    TEST_ASSERT_EQUAL(-1, hitAddRemove(on, v, 100, 200).value);   // blank: drop the selection
+    TEST_ASSERT_EQUAL(1, hitAddRemove(on, v, 20, 100).value);     // Thêm
+    v.confirm = true;
+    TEST_ASSERT_EQUAL(HIT_YES, hitAddRemove(on, v, 70, 150).kind);
+    TEST_ASSERT_EQUAL(HIT_NO, hitAddRemove(on, v, 150, 150).kind);
+    // R-SK-1: the last pack — Gỡ dim, the 2-line note: 20 + 13·4 + 28 = 100.
+    AddRemove last;
+    last.sel = 0;
+    TEST_ASSERT_TRUE(lastOne("agent", TAB_INSTALLED));
+    TEST_ASSERT_EQUAL(100, rowH("agent", last, 0, 0));
+    TEST_ASSERT_EQUAL(HIT_NONE, hitAddRemove("agent", last, 200, 44 + 100 - 20).kind);
+    char out[48];
+    toggled(on, 2, false, out, sizeof(out));
+    TEST_ASSERT_EQUAL_STRING("agent,photo,clock", out);
+    toggled(out, 4, true, out, sizeof(out));
+    TEST_ASSERT_EQUAL_STRING("agent,photo,clock,fun", out);
+    toggled("agent", 0, false, out, sizeof(out));
+    TEST_ASSERT_EQUAL_STRING("", out);                            // the caller refuses it
+}
+
+// P-2026-11-29.34: Cài đặt's grid, Vùng's choice, Thẻ agent's boxes, OK / Hủy / Áp dụng.
+void test_cpl_dialogs() {
+    using namespace Cpl;
+    TEST_ASSERT_EQUAL(IT_DISPLAY, hitControl(40, 50).value);
+    TEST_ASSERT_EQUAL(IT_ADDREMOVE, hitControl(200, 60).value);
+    TEST_ASSERT_EQUAL(IT_CARDS, hitControl(120, 130).value);
+    TEST_ASSERT_EQUAL(-1, hitControl(200, 140).value);            // the empty 6th cell
+    TEST_ASSERT_EQUAL(IT_CARDS, moveControl(IT_ADDREMOVE, 0, 1)); // ↓ from Thêm / gỡ: no cell → the last one
+    TEST_ASSERT_EQUAL(IT_CLOCK, moveControl(IT_DISPLAY, 1, 0));
+    Saved s{true, true, true, false};
+    Region rg;
+    TEST_ASSERT_FALSE(dirtyRegion(rg, s));
+    TEST_ASSERT_EQUAL(HIT_NONE, hitRegion(rg, s, 180, 195).kind); // Áp dụng dim
+    const Hit h = hitRegion(rg, s, 60, 78);
+    TEST_ASSERT_EQUAL(HIT_RADIO, h.kind);
+    TEST_ASSERT_EQUAL(0, h.value);                                // 12 giờ
+    rg.h24 = 0;
+    TEST_ASSERT_TRUE(dirtyRegion(rg, s));
+    TEST_ASSERT_EQUAL(HIT_APPLY, hitRegion(rg, s, 180, 195).kind);
+    TEST_ASSERT_EQUAL(HIT_OK, hitRegion(rg, s, 60, 195).kind);
+    Cards c;
+    TEST_ASSERT_EQUAL(2, hitCards(c, s, 30, 133).value);          // Ban đêm
+    c = toggleCard(c, s, 2);
+    TEST_ASSERT_TRUE(shownNight(c, s));
+    TEST_ASSERT_TRUE(dirtyCards(c, s));
+    c = toggleCard(c, s, 2);
+    TEST_ASSERT_FALSE(dirtyCards(c, s));
+    TEST_ASSERT_EQUAL(2, hotButton(180, 195, true));
+    TEST_ASSERT_EQUAL(-1, hotButton(180, 195, false));
+}
+
+// P-2026-11-29.34 XP-Menu-Icon: a program icon / the Recycle Bin.
+void test_icon_menus() {
+    using namespace InputCore;
+    TEST_ASSERT_EQUAL(112, XPCore::menuW(XPCore::MENU_ICON_PROG));
+    TEST_ASSERT_EQUAL(103, XPCore::menuH(XPCore::MENU_ICON_PROG));
+    TEST_ASSERT_EQUAL(152, XPCore::menuW(XPCore::MENU_ICON_TRASH));
+    TEST_ASSERT_EQUAL(62, XPCore::menuH(XPCore::MENU_ICON_TRASH));
+    Scene s;
+    s.menu = XPCore::MENU_ICON_PROG;
+    s.menuX = 40; s.menuY = 30; s.menuProg = XPCore::PROG_CLAUDE;
+    Action a = leftClick(s, 60, 30 + 2 + 8, false);               // Mở
+    TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
+    TEST_ASSERT_EQUAL(XPCore::PROG_CLAUDE, a.prog);
+    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(s, 60, 30 + 2 + 17 + 7 + 8, false).kind);   // Tạo lối tắt: dim
+    s.menu = XPCore::MENU_ICON_TRASH;
+    s.menuProg = XPCore::kDeskTrash;
+    a = leftClick(s, 60, 30 + 2 + 8, false);
+    TEST_ASSERT_EQUAL(XPCore::PROG_EXPLORER, a.prog);
+    TEST_ASSERT_EQUAL(kPlaceTrash, a.arg);
+    s.menuMin = false;                                            // the bin has something
+    TEST_ASSERT_EQUAL(ACT_EMPTY_TRASH, leftClick(s, 60, 30 + 2 + 17 + 8, false).kind);
+    s.menuMin = true;                                             // empty: Dọn sạch dims
+    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(s, 60, 30 + 2 + 17 + 8, false).kind);
+    // A right click on the bin: its menu, Dọn sạch dim when empty.
+    Scene d;
+    d.desktop = true;
+    d.nIcons = 1;
+    d.icons[0].prog = XPCore::kDeskTrash; d.icons[0].cx = 40; d.icons[0].y = 10;
+    d.trashEmpty = true;
+    a = rightClick(d, 40, 20, 0);
+    TEST_ASSERT_EQUAL(XPCore::MENU_ICON_TRASH, a.arg);
+    TEST_ASSERT_TRUE(a.min);
+}
+
 // P-2026-11-29 (XP): keys walk into Start › All Programs and its folders; ← / Esc close one level.
 void test_start_keys() {
     using namespace InputCore;
@@ -2169,7 +2275,11 @@ void test_input_caption_start_turnoff() {
     TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
     TEST_ASSERT_EQUAL(XPCore::PROG_EXPLORER, a.prog);
     TEST_ASSERT_EQUAL(kPlaceComputer, a.arg);
-    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(s, 190, 95, false).kind);
+    a = leftClick(s, 190, 95, false);                             // Cài đặt (P-2026-11-29.34)
+    TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
+    TEST_ASSERT_EQUAL(XPCore::PROG_CONTROL, a.prog);
+    TEST_ASSERT_EQUAL(XPCore::PROG_ADDREMOVE, leftClick(s, 190, 115, false).prog);   // Thêm / gỡ
+    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(s, 190, 65, false).kind);                  // Số liệu: not drawn yet
     TEST_ASSERT_EQUAL(ACT_TURNOFF_BOX, leftClick(s, 30, 200, false).kind);
     TEST_ASSERT_EQUAL(ACT_TURNOFF_BOX, leftClick(s, 200, 200, false).kind);
     TEST_ASSERT_EQUAL(ACT_START, leftClick(s, 20, 225, false).kind);
@@ -2225,7 +2335,10 @@ void test_input_context_menus() {
     TEST_ASSERT_EQUAL(XPCore::MENU_DESKTOP, a.arg);
     TEST_ASSERT_EQUAL(240 - XPCore::kMenuDeskW, a.x);
     TEST_ASSERT_EQUAL(214 - XPCore::menuH(XPCore::MENU_DESKTOP), a.y);
-    TEST_ASSERT_EQUAL(ACT_SELECT, rightClick(s, 40, 20, 0).kind);          // an icon: selected, no menu
+    a = rightClick(s, 40, 20, 0);                                  // an icon: its menu (P-2026-11-29.34)
+    TEST_ASSERT_EQUAL(ACT_MENU_OPEN, a.kind);
+    TEST_ASSERT_EQUAL(XPCore::MENU_ICON_PROG, a.arg);
+    TEST_ASSERT_EQUAL(s.icons[0].prog, a.prog);
     // A taskbar button -> its window's menu rising from the button; minimized -> Khoi phuc lit.
     s.bar.prog[0] = XPCore::PROG_WEATHER;
     a = rightClick(s, XPCore::buttonX(0) + 5, 225, 1u << XPCore::PROG_WEATHER);
@@ -2711,6 +2824,9 @@ int main(int, char**) {
     RUN_TEST(test_file_menus);
     RUN_TEST(test_shift_tab);
     RUN_TEST(test_start_keys);
+    RUN_TEST(test_cpl_addremove);
+    RUN_TEST(test_cpl_dialogs);
+    RUN_TEST(test_icon_menus);
     RUN_TEST(test_desk_icons_fun);
     RUN_TEST(test_mines_view);
     RUN_TEST(test_pointer_turnoff_and_hot);

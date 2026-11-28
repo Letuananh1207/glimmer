@@ -258,7 +258,31 @@ void drawColorIcon(Icon icon, int x, int y, int scale) {
         case XPCore::ICON_TRASH_FULL: COLOR_ICON(XpIcons, TrashSmallFull); break;
         case XPCore::ICON_DISPLAY:    COLOR_ICON(StartIcons, Desktop); break;
         case XPCore::ICON_PICTURES:   COLOR_ICON(StartIcons, Photo); break;
+        case XPCore::ICON_ADDREMOVE:  COLOR_ICON(StartIcons, AddRemove); break;   // P-2026-11-29.34
+        case XPCore::ICON_CONTROL:    COLOR_ICON(StartIcons, Settings); break;
+        case XPCore::ICON_GLOBE:      COLOR_ICON(XpIcons, Globe); break;
         default: break;
+    }
+}
+
+// XP's folder 16 (P-2026-11-29.33 XP-Start-Folders): yellow folder + a small window at (+6, +7); rects of colour c.
+namespace {
+struct FRect { uint8_t x, y, w, h, c; };
+const uint16_t kFolderPal[] PROGMEM = {0x9B42, 0xFF11, 0xFF97, 0xFEAD, 0x4A69, 0x0A5C, 0xFFFF, 0xEDA8};
+// #9C6A14 edge, #FBE08A tab, #FFF2B8 light, #F8D56A body, #4D4D4D window, #0A4BE0 its title, white, #E8B640 bottom
+const FRect kFolder16[] PROGMEM = {
+    {0, 2, 7, 1, 0}, {0, 3, 1, 1, 0}, {6, 3, 1, 1, 0}, {0, 4, 16, 1, 0}, {0, 5, 1, 9, 0}, {15, 5, 1, 9, 0},
+    {0, 14, 16, 1, 0}, {1, 3, 5, 1, 1}, {1, 5, 14, 1, 2}, {1, 6, 14, 1, 3}, {1, 7, 5, 5, 3}, {12, 7, 3, 5, 3},
+    {1, 12, 14, 1, 3}, {6, 7, 6, 1, 4}, {6, 8, 1, 3, 4}, {11, 8, 1, 3, 4}, {6, 11, 6, 1, 4}, {7, 8, 4, 1, 5},
+    {7, 9, 4, 2, 6}, {1, 13, 14, 1, 7},
+};
+}  // namespace
+
+void folderIcon(int x0, int y0, int scale) {
+    for (const FRect& r0 : kFolder16) {
+        FRect r;
+        memcpy_P(&r, &r0, sizeof(r));
+        tft.fillRect(x0 + r.x * scale, y0 + r.y * scale, r.w * scale, r.h * scale, pgm_read_word(&kFolderPal[r.c]));
     }
 }
 

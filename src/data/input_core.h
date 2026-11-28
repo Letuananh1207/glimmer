@@ -94,6 +94,7 @@ struct Scene {
     int8_t menuProg = XPCore::PROG_NONE;   // the window a window menu belongs to
     int8_t hover = -1;             // item lit (menus: index without separators; Start: hover order; box: button)
     int8_t sel = XPCore::PROG_NONE;        // desktop icon selected (kDeskTrash = the Recycle Bin)
+    bool trashEmpty = true;        // P-2026-11-29.34: Thùng rác has nothing (its menu's Dọn sạch dims)
 };
 
 // Taskbar parts (y 214–239): start x 0–67; tray weather icon x 176–195 (weather skill); tray clock to the right.
@@ -138,6 +139,7 @@ enum Act : uint8_t {
     ACT_INSIDE,        // stage 4: a click inside window [prog] at (x, y) — its channel works it out ([arg] 1 = right)
     ACT_INSIDE_KEY,    // stage 5: key [arg] (mods in x) for window [prog]
     ACT_FILE,          // P-2026-11-29.33: a file menu's item [arg] (FileCmd) on Explorer's selected file
+    ACT_EMPTY_TRASH,   // P-2026-11-29.34: desktop Thùng rác › Dọn sạch — Explorer › Thùng rác with its confirm box
 };
 enum FileCmd : int8_t { FILE_OPEN, FILE_DELETE, FILE_RESTORE };
 
@@ -161,6 +163,7 @@ enum MenuItemId : uint8_t {
     MI_RESTORE, MI_MOVE, MI_SIZE, MI_MIN, MI_MAX, MI_CLOSE,                           // window
     MI_TOOLBARS, MI_CASCADE, MI_TILE_H, MI_TILE_V, MI_SHOW_DESKTOP, MI_TASKMGR, MI_LOCK, MI_BAR_PROPS,   // taskbar
     MI_FILE_OPEN, MI_FILE_WALLPAPER, MI_FILE_DELETE, MI_FILE_PROPS, MI_FILE_RESTORE, MI_FILE_CUT,        // a file
+    MI_ICON_OPEN, MI_ICON_SHORTCUT, MI_ICON_DELETE, MI_ICON_RENAME, MI_ICON_PROPS, MI_BIN_EMPTY,         // an icon
     MI_SEP = 0xFF,
 };
 // Rows top to bottom (MI_SEP = a separator); returns the count.
@@ -173,6 +176,9 @@ inline int menuRows(XPCore::MenuKind k, uint8_t* out) {
     static const uint8_t kPhoto[] = {MI_FILE_OPEN, MI_FILE_WALLPAPER, MI_SEP, MI_FILE_DELETE, MI_SEP, MI_FILE_PROPS};
     static const uint8_t kTrash[] = {MI_FILE_RESTORE, MI_SEP, MI_FILE_CUT, MI_SEP, MI_FILE_DELETE, MI_SEP,
                                      MI_FILE_PROPS};
+    static const uint8_t kIcon[] = {MI_ICON_OPEN, MI_SEP, MI_ICON_SHORTCUT, MI_ICON_DELETE, MI_ICON_RENAME, MI_SEP,
+                                    MI_ICON_PROPS};
+    static const uint8_t kBin[] = {MI_ICON_OPEN, MI_BIN_EMPTY, MI_SEP, MI_ICON_PROPS};
     const uint8_t* r = kWin;
     int n = (int)sizeof(kWin);
     switch (k) {
@@ -180,6 +186,8 @@ inline int menuRows(XPCore::MenuKind k, uint8_t* out) {
         case XPCore::MENU_TASKBAR:    r = kBar;   n = (int)sizeof(kBar);   break;
         case XPCore::MENU_FILE_PHOTO: r = kPhoto; n = (int)sizeof(kPhoto); break;
         case XPCore::MENU_FILE_TRASH: r = kTrash; n = (int)sizeof(kTrash); break;
+        case XPCore::MENU_ICON_PROG:  r = kIcon;  n = (int)sizeof(kIcon);  break;
+        case XPCore::MENU_ICON_TRASH: r = kBin;   n = (int)sizeof(kBin);   break;
         default: break;
     }
     for (int i = 0; i < n; i++) out[i] = r[i];
@@ -195,12 +203,17 @@ inline uint8_t menuItem(XPCore::MenuKind k, int i) {
     }
     return MI_SEP;
 }
-inline int menuItems(XPCore::MenuKind k) { return k == XPCore::MENU_TASKBAR ? 8 : XPCore::fileMenu(k) ? 4 : 6; }
+inline int menuItems(XPCore::MenuKind k) {
+    if (k == XPCore::MENU_ICON_PROG) return 5;
+    if (k == XPCore::MENU_ICON_TRASH) return 3;
+    return k == XPCore::MENU_TASKBAR ? 8 : XPCore::fileMenu(k) ? 4 : 6;
+}
 // Lit (usable) items; the others are drawn dim and do nothing (Sắp xếp biểu tượng ▸: its sub-menu is not drawn).
 inline bool menuEnabled(uint8_t id, bool minimized) {
     switch (id) {
         case MI_REFRESH: case MI_PROPS: case MI_CLOSE: case MI_SHOW_DESKTOP: case MI_TASKMGR: return true;
-        case MI_FILE_OPEN: case MI_FILE_DELETE: case MI_FILE_RESTORE: return true;
+        case MI_FILE_OPEN: case MI_FILE_DELETE: case MI_FILE_RESTORE: case MI_ICON_OPEN: return true;
+        case MI_BIN_EMPTY: return !minimized;   // the Recycle Bin's menu: [minimized] = it is empty
         case MI_RESTORE: return minimized;
         case MI_MIN:     return !minimized;
         default:         return false;
@@ -239,6 +252,10 @@ inline Action menuChoose(const Scene& s, int i) {
         case MI_FILE_OPEN:    return act(ACT_FILE, XPCore::PROG_EXPLORER, FILE_OPEN);
         case MI_FILE_DELETE:  return act(ACT_FILE, XPCore::PROG_EXPLORER, FILE_DELETE);
         case MI_FILE_RESTORE: return act(ACT_FILE, XPCore::PROG_EXPLORER, FILE_RESTORE);
+        case MI_ICON_OPEN:    // = a double click on the icon
+            return s.menuProg == XPCore::kDeskTrash ? act(ACT_OPEN, XPCore::PROG_EXPLORER, kPlaceTrash)
+                                                    : act(ACT_OPEN, s.menuProg);
+        case MI_BIN_EMPTY:    return act(ACT_EMPTY_TRASH);
         default:         return Action();
     }
 }
@@ -265,7 +282,9 @@ inline Action menuAt(XPCore::MenuKind k, int x, int y, int prog = XPCore::PROG_N
 // Stage 5: Trình quản lý tác vụ, Thuộc tính màn hình, Máy tính bỏ túi, Explorer are worked out by the device too.
 inline bool deviceWindow(int p) {
     return p == XPCore::PROG_MINES || p == XPCore::PROG_CLOCK || p == XPCore::PROG_TASKMGR
-        || p == XPCore::PROG_DISPLAY || p == XPCore::PROG_CALC || p == XPCore::PROG_EXPLORER;
+        || p == XPCore::PROG_DISPLAY || p == XPCore::PROG_CALC || p == XPCore::PROG_EXPLORER
+        || p == XPCore::PROG_ADDREMOVE || p == XPCore::PROG_CONTROL || p == XPCore::PROG_REGION
+        || p == XPCore::PROG_AGENTCARDS;
 }
 inline Action inside(const Scene& s, int x, int y, bool right, bool dbl = false) {
     if (y < 22 || y >= kBarY) return Action();
@@ -306,8 +325,9 @@ inline Action startClick(const Scene& s, int x, int y) {
             case S_DEVICE:    return s.explorer ? act(ACT_OPEN, XPCore::PROG_EXPLORER, kPlaceComputer) : Action();
             case S_RESTART:
             case S_TURNOFF:   return act(ACT_TURNOFF_BOX);
-            case S_STATS: case S_SETTINGS: case S_ADDREMOVE:
-                return Action();                              // their windows are not drawn yet (plan Q1)
+            case S_SETTINGS:  return act(ACT_OPEN, XPCore::PROG_CONTROL);     // P-2026-11-29.34
+            case S_ADDREMOVE: return act(ACT_OPEN, XPCore::PROG_ADDREMOVE);
+            case S_STATS:     return Action();                // its window is not drawn yet
             default: {
                 const int p = progOfItem(s.start.item[i]);
                 return p >= 0 ? act(ACT_OPEN, p) : Action();
@@ -361,7 +381,7 @@ inline Action leftClick(const Scene& s, int x, int y, bool dbl) {
 // A right click at (x, y) (XP): a taskbar button → its window's menu rising from the button; a title bar → the
 // window's menu at the point; an empty spot of the desktop → the desktop menu there; an icon → selected (its own
 // menu is not drawn). With a menu up: inside = as a left click, outside = it closes. Start / the box: nothing.
-inline Action rightClick(const Scene& s, int x, int y, uint16_t minMask) {
+inline Action rightClick(const Scene& s, int x, int y, uint32_t minMask) {
     using namespace PointerCore;
     if (XPCore::contextMenu(s.menu)) return menuClick(s, x, y);
     if (s.menu != XPCore::MENU_NONE) return Action();
@@ -382,7 +402,12 @@ inline Action rightClick(const Scene& s, int x, int y, uint16_t minMask) {
     if (s.caption) return inside(s, x, y, true);                 // Dò mìn: a flag
     if (s.desktop) {
         const int i = iconAt(s, x, y);
-        if (i >= 0) return act(ACT_SELECT, s.icons[i].prog);
+        if (i >= 0) {   // P-2026-11-29.34 (XP): the icon is selected and its menu opens at the point
+            const int p = s.icons[i].prog;
+            Action a = p == XPCore::kDeskTrash ? menuAt(XPCore::MENU_ICON_TRASH, x, y, p, s.trashEmpty)
+                                               : menuAt(XPCore::MENU_ICON_PROG, x, y, p);
+            return a;
+        }
         return menuAt(XPCore::MENU_DESKTOP, x, y);
     }
     return Action();

@@ -182,7 +182,15 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   (`Trash::remove`, also Delete on a bin row) · **Thuộc tính** (dim); kept right ≤ 236, bottom ≤ 195; `/api/state`
   `menu: "file"` + `menu_place`). **Calc** (skill `fun`, `POST /api/calc {display, error, mem, down}`; Start ›
   Phụ kiện). **Alt+Tab** = menu kind `alttab` + `sel` (`xp_alttab.cpp`; order = top window, then newest opened;
-  `/api/state` `alttab`).
+  `/api/state` `alttab`). **P-2026-11-29.34** (`ch_cpl.cpp`, pure `cpl_core.h`, state `g_cpl` in RAM, reset when a
+  window opens): **Thêm / gỡ chương trình** (Start › Thêm / gỡ; packs = skills, Gỡ → "Gỡ chương trình" box → the skill
+  leaves `skills_on` (saved) and its windows close (`Control::prune`); Thêm → on; the last pack cannot go, R-SK-1 —
+  the app follows `skills_on`, R-SK-5), **Cài đặt** = Control Panel (Start › Cài đặt; double click: Hiển thị → Display,
+  Ngày và giờ → Clock, Thêm / gỡ, Vùng, Thẻ agent), **Vùng và ngôn ngữ** (`clock24h`) and **Thẻ agent**
+  (`pinApprovals`, `showAgents`, `agentNightShow`) with OK / Hủy / Áp dụng as Display. Right click on a desktop icon
+  selects it + `MENU_ICON_PROG` (112: **Mở** · Tạo lối tắt / Xoá / Đổi tên / Thuộc tính dim) / `MENU_ICON_TRASH` (152:
+  **Mở** · Dọn sạch Thùng rác → Explorer › Thùng rác with its confirm, dim when empty = `Menu.minimized`); `/api/state`
+  `menu: "icon"`. `Control::Windows::minMask` is 32-bit (PROG_COUNT 19). Start › Số liệu still does nothing.
 - `draw(ctx)` — full repaint on activation, may `Display::clear()`.
 - `tick(ctx)` — 5 Hz while active. **Never** `Display::clear()` /
   `tft.fillScreen()`. File-static caches with sentinels (`-1`, `-2.f`) +

@@ -29,6 +29,9 @@ const char kOpen[] PROGMEM = "Mở";                    // P-2026-11-29.33 XP-Me
 const char kSetWall[] PROGMEM = "Đặt làm hình nền";
 const char kDelete[] PROGMEM = "Xoá";
 const char kCut[] PROGMEM = "Cắt";
+const char kShortcut[] PROGMEM = "Tạo lối tắt";       // P-2026-11-29.34 XP-Menu-Icon
+const char kRename[] PROGMEM = "Đổi tên";
+const char kEmptyBin[] PROGMEM = "Dọn sạch Thùng rác";
 const char kMove[] PROGMEM = "Di chuyển";
 const char kSize[] PROGMEM = "Kích thước";
 const char kMinL[] PROGMEM = "Thu nhỏ";
@@ -153,6 +156,17 @@ const Row kFileTrash[] PROGMEM = {
     {nullptr, false, false, false, G_NONE},
     {kProps, true, false, true, G_NONE},
 };
+// P-2026-11-29.34 (XP-Menu-Icon): a program icon — Mở (default) · — · Tạo lối tắt / Xoá / Đổi tên (dim: the device
+// builds the desktop) · — · Thuộc tính (dim).
+const Row kIconProg[] PROGMEM = {
+    {kOpen, false, false, true, G_NONE},
+    {nullptr, false, false, false, G_NONE},
+    {kShortcut, true, false, false, G_NONE},
+    {kDelete, true, false, false, G_NONE},
+    {kRename, true, false, false, G_NONE},
+    {nullptr, false, false, false, G_NONE},
+    {kProps, true, false, false, G_NONE},
+};
 
 }  // namespace
 
@@ -179,6 +193,20 @@ void draw(const Control::Menu& m) {
     }
     if (m.kind == MENU_FILE_TRASH) {
         rows(kFileTrash, sizeof(kFileTrash) / sizeof(kFileTrash[0]), x, y, w, m.hover);
+        return;
+    }
+    if (m.kind == MENU_ICON_PROG) {
+        rows(kIconProg, sizeof(kIconProg) / sizeof(kIconProg[0]), x, y, w, m.hover);
+        return;
+    }
+    if (m.kind == MENU_ICON_TRASH) {   // Thùng rác: Mở · Dọn sạch Thùng rác (dim when empty = m.minimized) · — · Thuộc tính
+        const Row bin[] = {
+            {kOpen, false, false, true, G_NONE},
+            {kEmptyBin, m.minimized, false, false, G_NONE},
+            {nullptr, false, false, false, G_NONE},
+            {kProps, true, false, false, G_NONE},
+        };
+        rows(bin, sizeof(bin) / sizeof(bin[0]), x, y, w, m.hover);
         return;
     }
     const Row win[] = {
