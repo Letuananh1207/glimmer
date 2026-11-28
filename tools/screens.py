@@ -2402,37 +2402,91 @@ def _ex_thumb(k):
         return sample_photo().resize((47, 47), Image.BOX)
 
 
+def _ex_drop(sc, x, y, c):
+    sc.hline(x, y, 5, c); sc.hline(x + 1, y + 1, 3, c); sc.pixel(x + 2, y + 2, c)
+
+
+def _run_icon_flip(sc, icon, x0, y0, w=16):
+    pal, runs = icon
+    for x, y, rw, c in runs:
+        sc.rect(x0 + w - x - rw, y0 + y, rw, 1, pal[c])
+
+
+def _ex_toolbar(sc, back, fwd):
+    """ch_explorer.cpp toolbar() (P-2026-11-29.36): XP's Standard Buttons on xpBody, rule y 63."""
+    sc.rect(2, 40, 236, 23, X["BODY"]); sc.hline(2, 63, 236, hx("ACA899"))
+    if back:
+        run_icon(sc, _xp_icon("ExpBack"), 6, 44)
+    else:
+        _run_icon_flip(sc, _xp_icon("ExpFwdOff"), 6, 44)
+    sc.text("JBMono-11", "Quay lại", 24, 46, X["BLACK"] if back else X["DIM"])
+    _ex_drop(sc, 84, 50, X["BLACK"] if back else X["DIM"])
+    if fwd:
+        _run_icon_flip(sc, _xp_icon("ExpBack"), 94, 44)
+    else:
+        run_icon(sc, _xp_icon("ExpFwdOff"), 94, 44)
+    run_icon(sc, _xp_icon("ExpUp"), 116, 44)
+    sc.vline(138, 43, 18, hx("ACA899")); sc.vline(139, 43, 18, X["WHITE"])
+    run_icon(sc, _xp_icon("ExpViews"), 144, 44)
+    _ex_drop(sc, 162, 50, X["BLACK"])
+
+
+def _vscroll(sc, x, y, h, ty, th):
+    """XP::vScroll (P-2026-11-29.36): track, ▲ / ▼ 16×16, the thumb with 3 grip lines."""
+    sc.rect(x, y, 16, h, hx("F4F3EE"))
+    for yy, up in ((y, True), (y + h - 16, False)):
+        sc.rect(x, yy, 16, 16, hx("93A9E0")); sc.rect(x + 1, yy + 1, 14, 14, hx("C3D3FD"))
+        for r in range(4):
+            w = 1 + 2 * r if up else 7 - 2 * r
+            sc.hline(x + 8 - (w + 1) // 2, yy + 6 + r, w, hx("4D6185"))
+    sc.rect(x, ty, 16, th, hx("93A9E0")); sc.rect(x + 1, ty + 1, 14, th - 2, hx("C3D3FD"))
+    for i in (-1, 0, 1):
+        sc.hline(x + 4, ty + th // 2 + 3 * i, 8, hx("7F95CF"))
+
+
 def explorer(sc, place="computer", sel=-1, confirm=None, trash=(("p3.jpg", "32 KB", "14:02"),
-                                                                   ("p5.jpg", "29 KB", "13:40")), hot=None):
+                                                                   ("p5.jpg", "29 KB", "13:40")), hot=None,
+             back=False, fwd=False, top=0):
     title, icon = {"computer": ("Máy tính", "computer"), "photos": ("Ảnh của tôi", "pictures"),
                    "trash": ("Thùng rác", "trash_full" if trash else "trash")}[place]
     window(sc, title, icon)
-    sc.rect(2, 22, 236, 174, X["WHITE"])
+    menu_bar(sc, ["Tệp", "Sửa", "Xem", "Công cụ", "Trợ giúp"])
+    _ex_toolbar(sc, back, fwd)
+    sc.rect(2, 64, 236, 132, X["WHITE"])
     if place == "computer":
-        _ex_head(sc, "Ổ đĩa", 26)
-        run_icon(sc, _xp_icon("Drive"), 10, 50)
-        sc.text("JBMono-11", "Bộ nhớ (C:)", 48, 47, X["BLACK"])
-        sc.outline(48, 62, 122, 10, X["FIELD_BORDER"])
-        sc.rect(49, 63, 120, 8, X["WHITE"])
-        sc.rect(49, 63, 72, 8, X["USER_SEL"])
-        sc.text("JBMono-11", "trống 412 KB / 1 MB", 48, 75, X["LABEL"])
-        _ex_head(sc, "Thư mục", 98)
-        run_icon(sc, _desk_icon("Photo"), 10, 122)
-        sc.text("JBMono-11", "Ảnh của tôi", 48, 121, X["BLACK"])
-        sc.text("JBMono-11", "8 tệp · 214 KB", 48, 135, X["LABEL"])
-        run_icon(sc, _xp_icon("Folder"), 10, 160)
-        sc.text("JBMono-11", "Hình nền", 48, 159, X["BLACK"])
-        sc.text("JBMono-11", "wallpaper.jpg", 48, 173, X["LABEL"])
+        _ex_head(sc, "Ổ đĩa", 66)
+        run_icon(sc, _xp_icon("Drive"), 10, 86)
+        sc.text("JBMono-11", "Bộ nhớ (C:)", 48, 84, X["BLACK"])
+        sc.outline(48, 97, 122, 10, X["FIELD_BORDER"])
+        sc.rect(49, 98, 120, 8, X["WHITE"])
+        sc.rect(49, 98, 72, 8, X["USER_SEL"])
+        sc.text("JBMono-11", "trống 412 KB / 1 MB", 48, 110, X["LABEL"])
+        _ex_head(sc, "Thư mục", 126)
+        run_icon(sc, _desk_icon("Photo"), 10, 146)
+        sc.text("JBMono-11", "Ảnh của tôi", 48, 151, X["BLACK"])
+        run_icon(sc, _xp_icon("Folder"), 10, 171)
+        sc.text("JBMono-11", "Hình nền", 48, 176, X["BLACK"])
         _ex_status(sc, "3 đối tượng", "Máy tính")
     elif place == "photos":
         for i, nm in enumerate(EX_PHOTOS):
-            x, y = 6 + 57 * (i % 4), 28 + 72 * (i // 4)
+            row = i // 3 - top
+            if row < 0 or row > 1:
+                continue
+            x, y = 6 + 70 * (i % 3), 68 + 72 * row
             lit = i == sel
-            sc.outline(x + 3, y, 51, 51, X["SELECT"] if lit else hx("ACA899"))
-            sc.img.paste(_ex_thumb(i), (x + 5, y + 2))
-            if lit:
-                sc.rect(x + 1, y + 53, 55, 14, X["SELECT"])
-            sc.text("JBMono-11", nm, x + 28, y + 53, X["WHITE"] if lit else X["BLACK"], "TC")
+            sc.outline(x + 9, y, 51, 51, X["SELECT"] if lit else hx("ACA899"))
+            th = _ex_thumb(i)
+            if y + 2 + 47 > 196:
+                th = th.crop((0, 0, 47, 196 - y - 2))
+            sc.img.paste(th, (x + 11, y + 2))
+            if y + 54 + 13 <= 196:
+                if lit:
+                    sc.rect(x + 7, y + 53, 55, 14, X["SELECT"])
+                sc.text("JBMono-11", nm, x + 35, y + 54, X["WHITE"] if lit else X["BLACK"], "TC")
+        rows = (len(EX_PHOTOS) + 2) // 3
+        h = max(10, 100 * 2 // (rows + 1)) if rows > 1 else 100
+        rng = max(rows - 1, 1)
+        _vscroll(sc, 222, 64, 132, 80 + (100 - h) * min(top, rng) // rng, h)
         _ex_status(sc, "8 đối tượng · 214 KB", "Ảnh của tôi")
         if confirm:
             sc.rect(18, 60, 204, 104, X["FRAME"])
@@ -2449,40 +2503,43 @@ def explorer(sc, place="computer", sel=-1, confirm=None, trash=(("p3.jpg", "32 K
             push_button(sc, 58, 134, 56, 21, "Có", "hot")
             push_button(sc, 126, 134, 56, 21, "Không", "hot" if hot == 2 else "up")
     else:
-        sc.rect(2, 22, 236, 28, X["BODY"])
+        sc.rect(2, 64, 236, 26, X["BODY"])
         any_ = bool(trash)
-        push_button(sc, 6, 26, 136, 21, "Dọn sạch Thùng rác", "up" if any_ else "dim")
-        push_button(sc, 146, 26, 75, 21, "Khôi phục", "up" if any_ else "dim")
-        sc.outline(6, 52, 228, 140, X["FIELD_BORDER"])
-        sc.rect(7, 53, 226, 138, X["WHITE"])
-        sc.rect(7, 53, 226, 15, X["BODY"])
-        sc.hline(7, 68, 226, hx("D0D0BF"))
-        sc.hline(7, 69, 226, X["DIM"])
-        sc.rect(104, 56, 1, 10, X["DIM"]); sc.rect(162, 56, 1, 10, X["DIM"])
-        sc.text("JBMono-11", "Tên", 12, 54, X["BLACK"])
-        sc.text("JBMono-11", "Cỡ", 110, 54, X["BLACK"])
-        sc.text("JBMono-11", "Đã xoá", 168, 54, X["BLACK"])
-        for i, (nm, sz, at) in enumerate(trash):
-            y = 70 + 18 * i
+        push_button(sc, 6, 66, 136, 21, "Dọn sạch Thùng rác", "up" if any_ else "dim")
+        push_button(sc, 146, 66, 75, 21, "Khôi phục", "up" if any_ else "dim")
+        sc.outline(6, 92, 228, 102, X["FIELD_BORDER"])
+        sc.rect(7, 93, 226, 100, X["WHITE"])
+        sc.rect(7, 93, 226, 15, X["BODY"])
+        sc.hline(7, 108, 226, hx("D0D0BF"))
+        sc.hline(7, 109, 226, X["DIM"])
+        sc.rect(104, 96, 1, 10, X["DIM"]); sc.rect(162, 96, 1, 10, X["DIM"])
+        sc.text("JBMono-11", "Tên", 12, 95, X["BLACK"])
+        sc.text("JBMono-11", "Cỡ", 110, 95, X["BLACK"])
+        sc.text("JBMono-11", "Đã xoá", 168, 95, X["BLACK"])
+        for i, (nm, sz, at) in enumerate(trash[:4]):
+            y = 110 + 18 * i
             lit = i == sel
             fg = X["WHITE"] if lit else X["BLACK"]
             if lit:
                 sc.rect(7, y, 226, 18, X["SELECT"])
             run_icon(sc, _start_icon("Photo"), 10, y + 2)
-            sc.text("JBMono-11", nm, 30, y + 2, fg)
-            sc.text("JBMono-11", sz, 110, y + 2, fg)
-            sc.text("JBMono-11", at, 168, y + 2, fg)
+            sc.text("JBMono-11", nm, 30, y + 3, fg)
+            sc.text("JBMono-11", sz, 110, y + 3, fg)
+            sc.text("JBMono-11", at, 168, y + 3, fg)
         _ex_status(sc, f"{len(trash)} đối tượng · 61 KB" if trash else "0 đối tượng", "Thùng rác")
     taskbar(sc, windows=["Claude", "Explorer" if place == "computer" else "Pictures" if place == "photos"
                          else ("TrashFull" if trash else "Trash")], top=None, tray_weather=True, badge=0)
 
 
 SCREENS_EX = [
-    ("Máy tính", "XP-Explorer-Computer", lambda s: explorer(s), "XPExplorerComputer"),
-    ("Ảnh của tôi", "XP-Explorer-Photos · p3 chọn", lambda s: explorer(s, "photos", sel=2), "XPExplorerPhotos"),
+    ("Máy tính", "XP-Explorer-Bar · P-.36 menu + Standard Buttons",
+     lambda s: explorer(s, back=True), "XPExplorerBar"),
+    ("Ảnh của tôi", "XP-Explorer-PhotosBar · 3 cột + thanh cuộn",
+     lambda s: explorer(s, "photos", sel=2, back=True), "XPExplorerPhotosBar"),
     ("Xác nhận xoá", "XP-Explorer-Confirm · Có chọn sẵn",
      lambda s: explorer(s, "photos", sel=2, confirm="delete"), "XPExplorerConfirm"),
-    ("Thùng rác", "XP-Explorer-Trash · 2 mục", lambda s: explorer(s, "trash", sel=0), "XPExplorerTrash"),
+    ("Thùng rác", "XP-Explorer-TrashBar · 2 mục", lambda s: explorer(s, "trash", sel=0, back=True),
+     "XPExplorerTrashBar"),
     ("Thùng rác · trống", "XP-Explorer-TrashEmpty", lambda s: explorer(s, "trash", trash=()), "XPExplorerTrashEmpty"),
     ("Desktop · Thùng rác đầy", "XP-Desk-TrashFull",
      lambda s: desktop(s, one_col=True, trash_full=True), "XPDeskTrashFull"),

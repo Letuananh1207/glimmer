@@ -58,6 +58,9 @@ SETS = [
         ("PicPrev", 73, 194, "XP-Photo-Viewer.dc.html"), ("PicNext", 97, 194, "XP-Photo-Viewer.dc.html"),
         ("PicShow", 127, 194, "XP-Photo-Viewer.dc.html"), ("PicDel", 157, 194, "XP-Photo-Viewer.dc.html"),
         ("PicPause", 149, 9, "XP-Photo-Slideshow.dc.html"), ("PicClose", 215, 9, "XP-Photo-Slideshow.dc.html"),
+        # P-2026-11-29.36: Explorer's Standard Buttons (Tiến off = the grey one; on = Quay lại mirrored).
+        ("ExpBack", 6, 44, "XP-Explorer-Bar.dc.html"), ("ExpFwdOff", 94, 44, "XP-Explorer-Bar.dc.html"),
+        ("ExpUp", 116, 44, "XP-Explorer-Bar.dc.html"), ("ExpViews", 144, 44, "XP-Explorer-Bar.dc.html"),
     ]),
 ]
 

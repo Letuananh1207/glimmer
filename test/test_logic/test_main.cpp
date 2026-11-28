@@ -2912,23 +2912,27 @@ void test_xp_programs_on_device() {
     {   // Explorer.
     using namespace ExplorerCore;
     ExplorerCore::View e;
-    TEST_ASSERT_EQUAL(HIT_OPEN_PHOTOS, ExplorerCore::hitAt(e, 100, 130, 8, 0).kind);
+    TEST_ASSERT_EQUAL(HIT_OPEN_PHOTOS, ExplorerCore::hitAt(e, 100, 150, 8, 0).kind);   // P-.36: Ảnh của tôi row
+    TEST_ASSERT_EQUAL(HIT_NONE, ExplorerCore::hitAt(e, 40, 50, 8, 0).kind);           // Quay lại: no history
+    TEST_ASSERT_EQUAL(HIT_NONE, ExplorerCore::hitAt(e, 120, 50, 8, 0).kind);          // Lên: Máy tính is the top
     e.place = PLACE_PHOTOS;
-    TEST_ASSERT_EQUAL(1, ExplorerCore::hitAt(e, 70, 40, 10, 0).value);
+    TEST_ASSERT_EQUAL(HIT_UP, ExplorerCore::hitAt(e, 120, 50, 10, 0).kind);
+    TEST_ASSERT_EQUAL(1, ExplorerCore::hitAt(e, 100, 80, 10, 0).value);                // 3 a row
     e.top = 1;
-    TEST_ASSERT_EQUAL(9, ExplorerCore::hitAt(e, 70, 110, 10, 0).value);
-    TEST_ASSERT_EQUAL(-1, ExplorerCore::hitAt(e, 130, 110, 10, 0).value);
+    TEST_ASSERT_EQUAL(7, ExplorerCore::hitAt(e, 100, 150, 10, 0).value);
+    TEST_ASSERT_EQUAL(-1, ExplorerCore::hitAt(e, 180, 150, 8, 0).value);
     ExplorerCore::View m; m.place = PLACE_PHOTOS;
     m = move(m, 0, 1, 10);
     TEST_ASSERT_EQUAL(0, m.sel);
     m = move(move(m, 0, 1, 10), 0, 1, 10);
-    TEST_ASSERT_EQUAL(8, m.sel);
-    TEST_ASSERT_EQUAL(1, m.top);
+    TEST_ASSERT_EQUAL(6, m.sel);
+    TEST_ASSERT_EQUAL(2, m.top);                                // the selected row is the one shown whole
     ExplorerCore::View tr; tr.place = PLACE_TRASH;
-    TEST_ASSERT_EQUAL(HIT_NONE, ExplorerCore::hitAt(tr, 180, 35, 0, 2).kind);   // Khôi phục needs a row
+    TEST_ASSERT_EQUAL(HIT_NONE, ExplorerCore::hitAt(tr, 180, 75, 0, 2).kind);   // Khôi phục needs a row
     tr.sel = 1;
-    TEST_ASSERT_EQUAL(HIT_RESTORE, ExplorerCore::hitAt(tr, 180, 35, 0, 2).kind);
-    TEST_ASSERT_EQUAL(HIT_EMPTY, ExplorerCore::hitAt(tr, 50, 35, 0, 2).kind);
+    TEST_ASSERT_EQUAL(HIT_RESTORE, ExplorerCore::hitAt(tr, 180, 75, 0, 2).kind);
+    TEST_ASSERT_EQUAL(HIT_EMPTY, ExplorerCore::hitAt(tr, 50, 75, 0, 2).kind);
+    TEST_ASSERT_EQUAL(1, ExplorerCore::hitAt(tr, 50, 130, 0, 2).value);          // rows from y 110
     tr.confirm = CONFIRM_EMPTY;
     TEST_ASSERT_EQUAL(HIT_YES, ExplorerCore::hitAt(tr, 80, 140, 0, 2).kind);
     TEST_ASSERT_EQUAL(HIT_NO, ExplorerCore::hitAt(tr, 150, 140, 0, 2).kind);
@@ -2995,12 +2999,54 @@ void test_explorer_core() {
     objectsText(8, 214 * 1024, true, b, sizeof(b));  TEST_ASSERT_EQUAL_STRING("8 đối tượng · 214 KB", b);
     objectsText(0, 0, true, b, sizeof(b));            TEST_ASSERT_EQUAL_STRING("0 đối tượng", b);
     objectsText(3, 0, false, b, sizeof(b));           TEST_ASSERT_EQUAL_STRING("3 đối tượng", b);
-    int x, y;
-    TEST_ASSERT_TRUE(thumbCell(2, 0, x, y));   TEST_ASSERT_EQUAL(120, x); TEST_ASSERT_EQUAL(28, y);
-    TEST_ASSERT_TRUE(thumbCell(5, 0, x, y));   TEST_ASSERT_EQUAL(63, x);  TEST_ASSERT_EQUAL(100, y);
-    TEST_ASSERT_FALSE(thumbCell(8, 0, x, y));                    // third row: scrolled off
-    TEST_ASSERT_TRUE(thumbCell(8, 1, x, y));   TEST_ASSERT_EQUAL(100, y);
+    int x, y;   // P-2026-11-29.36: 3 a row, cells 70 × 72 from (6, 68)
+    TEST_ASSERT_TRUE(thumbCell(2, 0, x, y));   TEST_ASSERT_EQUAL(146, x); TEST_ASSERT_EQUAL(68, y);
+    TEST_ASSERT_TRUE(thumbCell(4, 0, x, y));   TEST_ASSERT_EQUAL(76, x);  TEST_ASSERT_EQUAL(140, y);
+    TEST_ASSERT_FALSE(thumbCell(6, 0, x, y));                    // third row: scrolled off
+    TEST_ASSERT_TRUE(thumbCell(6, 1, x, y));   TEST_ASSERT_EQUAL(140, y);
     TEST_ASSERT_FALSE(thumbCell(0, 1, x, y));
+    // Scroll bar (222, 64, 16×132): 8 photos = 3 rows, the thumb 50 tall in the track y 80…179.
+    TEST_ASSERT_EQUAL(2, maxTop(8));
+    TEST_ASSERT_EQUAL(0, maxTop(3));
+    TEST_ASSERT_EQUAL(80, scrollThumb(8, 0).y);  TEST_ASSERT_EQUAL(50, scrollThumb(8, 0).h);
+    TEST_ASSERT_EQUAL(130, scrollThumb(8, 2).y);
+    View p; p.place = PLACE_PHOTOS;
+    TEST_ASSERT_EQUAL(HIT_SCROLL, hitAt(p, 227, 70, 8, 0).kind);
+    TEST_ASSERT_EQUAL(-1, hitAt(p, 227, 70, 8, 0).value);
+    TEST_ASSERT_EQUAL(1, hitAt(p, 227, 185, 8, 0).value);
+    TEST_ASSERT_EQUAL(2, hitAt(p, 227, 150, 8, 0).value);       // the track under the thumb: a page
+    TEST_ASSERT_EQUAL(HIT_NONE, hitAt(p, 227, 100, 8, 0).kind);  // the thumb itself
+    p = scroll(p, 2, 8);  TEST_ASSERT_EQUAL(1, p.top);
+    p = scroll(scroll(p, 1, 8), 1, 8);  TEST_ASSERT_EQUAL(2, p.top);   // stops at the last row
+    p = scroll(p, -1, 8); TEST_ASSERT_EQUAL(1, p.top);
+    // XP's Standard Buttons: Quay lại / Tiến remember 4 places each, Lên → Máy tính.
+    View h;
+    h.sel = 3;
+    h = go(h, PLACE_PHOTOS);
+    TEST_ASSERT_EQUAL(PLACE_PHOTOS, h.place);
+    TEST_ASSERT_EQUAL(-1, h.sel);
+    TEST_ASSERT_EQUAL(1, h.nBack);
+    TEST_ASSERT_EQUAL(HIT_BACK, hitAt(h, 40, 50, 8, 0).kind);
+    TEST_ASSERT_EQUAL(HIT_NONE, hitAt(h, 100, 50, 8, 0).kind);  // Tiến: nothing yet
+    h = goBack(h);
+    TEST_ASSERT_EQUAL(PLACE_COMPUTER, h.place);
+    TEST_ASSERT_EQUAL(0, h.nBack);
+    TEST_ASSERT_EQUAL(1, h.nFwd);
+    TEST_ASSERT_EQUAL(HIT_FORWARD, hitAt(h, 100, 50, 8, 0).kind);
+    h = goForward(h);
+    TEST_ASSERT_EQUAL(PLACE_PHOTOS, h.place);
+    TEST_ASSERT_EQUAL(0, h.nFwd);
+    h = goBack(h);
+    h = go(h, PLACE_TRASH);                                      // a new place forgets Tiến
+    TEST_ASSERT_EQUAL(0, h.nFwd);
+    h = goUp(h);
+    TEST_ASSERT_EQUAL(PLACE_COMPUTER, h.place);
+    TEST_ASSERT_EQUAL(2, h.nBack);
+    TEST_ASSERT_EQUAL(PLACE_COMPUTER, goUp(h).place);
+    TEST_ASSERT_EQUAL(2, goUp(h).nBack);                         // Lên at the top: nothing
+    TEST_ASSERT_EQUAL(2, go(h, PLACE_COMPUTER).nBack);           // the same place: nothing
+    for (int i = 0; i < 6; i++) h = go(h, i % 2 ? PLACE_COMPUTER : PLACE_PHOTOS);
+    TEST_ASSERT_EQUAL(kHistory, h.nBack);                        // only the last 4
     deletedText(0, 0, 0, 0, 1, 1, b, sizeof(b));               TEST_ASSERT_EQUAL_STRING("--", b);
     deletedText(1, 5, 5, 14 * 60 + 2, 28, 11, b, sizeof(b));   TEST_ASSERT_EQUAL_STRING("14:02", b);
     deletedText(1, 4, 5, 14 * 60 + 2, 27, 11, b, sizeof(b));   TEST_ASSERT_EQUAL_STRING("27/11", b);

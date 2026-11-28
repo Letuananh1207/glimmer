@@ -23,7 +23,7 @@ extern const NoteCore::View& mainNote();
 
 namespace {
 
-constexpr uint16_t kTrack = 0xF79D, kBtnFace = 0xC69F, kBtnEdge = 0x955C, kArrowInk = 0x4B10, kGrip = 0x7CB9;
+constexpr uint16_t kTrack = 0xF79D;   // #F4F3EE (the bar itself: XP::vScroll)
 // #F4F3EE #C3D3FD #93A9E0 #4D6185 #7F95CF
 
 struct P { char b[32]; explicit P(PGM_P s) { strncpy_P(b, s, sizeof(b)); b[sizeof(b) - 1] = 0; } };
@@ -47,26 +47,9 @@ void menuBar() {
     text(F_("Trợ giúp"), 164, 25, C::BLACK, C::BODY);
 }
 
-// ▲ / ▼ button 16×16 at (222, y).
-void arrowButton(int y, bool up) {
-    tft.fillRect(kBarX, y, 16, 16, kBtnEdge);
-    tft.fillRect(kBarX + 1, y + 1, 14, 14, kBtnFace);
-    for (int r = 0; r < 4; r++) {   // a 7×4 triangle at (227, y + 6)
-        const int w = up ? 1 + 2 * r : 7 - 2 * r;
-        tft.drawFastHLine(kBarX + 8 - (w + 1) / 2, y + 6 + r, w, kArrowInk);
-    }
-}
-
 void scrollBar(int total, int top) {
-    if (!Display::clipHits(kBarX, kBarY, 16, kBarH)) return;
-    tft.fillRect(kBarX, kBarY, 16, kBarH, kTrack);
-    arrowButton(kBarY, true);
-    arrowButton(kBarY + kBarH - 16, false);
     const Thumb t = thumb(total, top);
-    tft.fillRect(kBarX, t.y, 16, t.h, kBtnEdge);
-    tft.fillRect(kBarX + 1, t.y + 1, 14, t.h - 2, kBtnFace);
-    const int mid = t.y + t.h / 2;
-    for (int i = -1; i <= 1; i++) tft.drawFastHLine(kBarX + 4, mid + 3 * i, 8, kGrip);
+    XP::vScroll(kBarX, kBarY, kBarH, t.y, t.h);
 }
 
 void lineFn(int i, const char* s, int len, void* ctx) {

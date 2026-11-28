@@ -185,7 +185,7 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   `delay(10)`, histories 38/38/48 B in RAM, `perf_core.h`), **Display** (Thuộc tính màn hình: `POST /api/display`
   = the app's pending values, OK / Áp dụng = its `POST /api/settings`; setting `wallpaperMode` 0 (Không) =
   #004E98 / 1 Đồi xanh = fallback / 2 your photo; preview = wallpaper at 1/4 via `jpeg_thumb.cpp`),
-  **Explorer** (Máy tính / Ảnh của tôi / Thùng rác, `POST /api/explorer {place, sel, top, confirm, do}`;
+  **Explorer** (Máy tính / Ảnh của tôi / Thùng rác, `POST /api/explorer {place, sel, top, confirm, do}`; P-2026-11-29.36: XP's menu bar (inert) + Standard Buttons y 40–63 — Quay lại / Tiến = `ExplorerCore::go` / `goBack` / `goForward`, 4 places each in `View`, Lên / Backspace = `goUp`, Alt+← →; Ảnh của tôi 3 a row, scroll bar (222, 64, 16×132) = `XP::vScroll`;
   deleting a photo = rename into `/trash/` (≤ 16, `trash.cpp`), the desktop bin shows full; a right click on a file
   selects it and opens its **file menu** (P-2026-11-29.33, `MENU_FILE_PHOTO` 142×86: **Mở** · Đặt làm hình nền (dim) ·
   Xoá → Xác nhận xoá · Thuộc tính (dim); `MENU_FILE_TRASH` 112×93: Khôi phục · Cắt (dim) · Xoá → "Xoá hẳn '<tên>'?"

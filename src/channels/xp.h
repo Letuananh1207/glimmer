@@ -72,6 +72,9 @@ namespace XP {
     // XP's menu bar (P-2026-11-29.36): [labels] in flash, '|' between items, [chars] their character counts;
     // item [open] lit (xpSelect, white), −1 none.
     void menuBar(PGM_P labels, const uint8_t* chars, int n, int open);
+    // XP's vertical scroll bar 16 wide (P-2026-11-29.35 / .36): track (x, y, 16×h), ▲ / ▼ buttons 16×16, the thumb
+    // (x, thumbY, 16×thumbH) with 3 grip lines.
+    void vScroll(int x, int y, int h, int thumbY, int thumbH);
 
     // ── Components (§17 "Thành phần") ──
 

@@ -1219,6 +1219,17 @@ static bool cplKey(const InputCore::Action& a) {
     }
 }
 
+// Explorer opened at [place] (desktop icon, Start, the bin's menu): the window already open goes there (its
+// history keeps the place left, as XP's Quay lại); a new window starts with no history.
+static void explorerAt(uint8_t place) {
+    if (Control::isOpen(g_windows, XPCore::PROG_EXPLORER)) {
+        g_explorerView = ExplorerCore::go(g_explorerView, place);
+    } else {
+        g_explorerView = ExplorerCore::View();
+        g_explorerView.place = place;
+    }
+}
+
 static void explorerOpenPhoto(ExplorerCore::View v) {
     if (mainSetExplorer(v, "open")) mainShowChannel("Photo");
 }
@@ -1293,8 +1304,17 @@ static void insideClick(const InputCore::Action& a) {
         }
         switch (h.kind) {
             case ExplorerCore::HIT_OPEN_PHOTOS:
-                if (a.dbl) { v = ExplorerCore::View(); v.place = ExplorerCore::PLACE_PHOTOS; mainSetExplorer(v, ""); }
+                if (a.dbl) mainSetExplorer(ExplorerCore::go(v, ExplorerCore::PLACE_PHOTOS), "");
                 return;
+            // P-2026-11-29.36: XP's Standard Buttons — one click each.
+            case ExplorerCore::HIT_BACK: mainSetExplorer(ExplorerCore::goBack(v), ""); return;
+            case ExplorerCore::HIT_FORWARD: mainSetExplorer(ExplorerCore::goForward(v), ""); return;
+            case ExplorerCore::HIT_UP: mainSetExplorer(ExplorerCore::goUp(v), ""); return;
+            case ExplorerCore::HIT_SCROLL: {
+                const ExplorerCore::View w = ExplorerCore::scroll(v, h.value, Photos::total());
+                if (w.top != v.top) mainSetExplorer(w, "");
+                return;
+            }
             case ExplorerCore::HIT_ITEM:
                 v.sel = h.value;
                 if (a.dbl && h.value >= 0 && v.place == ExplorerCore::PLACE_PHOTOS) { mainSetExplorer(v, ""); explorerOpenPhoto(v); return; }
@@ -1354,10 +1374,7 @@ static void applyClick(const InputCore::Action& a) {
             break;
         case ACT_OPEN:
             if (a.prog == XPCore::PROG_MINES) minesShow();         // the device's game (stage 4)
-            if (a.prog == XPCore::PROG_EXPLORER && a.arg >= 0) {
-                g_explorerView = ExplorerCore::View();
-                g_explorerView.place = (uint8_t)a.arg;
-            }
+            if (a.prog == XPCore::PROG_EXPLORER && a.arg >= 0) explorerAt((uint8_t)a.arg);
             mainShowChannel(XPCore::progName(a.prog));
             break;
         case ACT_TASKBAR:
@@ -1402,8 +1419,7 @@ static void applyClick(const InputCore::Action& a) {
             Cursor::overlay();
             break;
         case ACT_EMPTY_TRASH:   // P-2026-11-29.34: desktop Thùng rác › Dọn sạch — XP asks first
-            g_explorerView = ExplorerCore::View();
-            g_explorerView.place = ExplorerCore::PLACE_TRASH;
+            explorerAt(ExplorerCore::PLACE_TRASH);
             g_explorerView.confirm = ExplorerCore::CONFIRM_EMPTY;
             g_menu = Control::Menu();
             mainShowChannel("Explorer");
@@ -1607,7 +1623,12 @@ static void insideKey(const InputCore::Action& a) {
             return;
         }
         if (k == KEY_BACKSPACE && v.place != ExplorerCore::PLACE_COMPUTER) {   // XP: up one level
-            mainSetExplorer(ExplorerCore::View(), "");
+            mainSetExplorer(ExplorerCore::goUp(v), "");
+            return;
+        }
+        if ((a.x & MOD_ALT) && (k == KEY_LEFT || k == KEY_RIGHT)) {   // XP: Alt+← Quay lại, Alt+→ Tiến
+            const ExplorerCore::View w = k == KEY_LEFT ? ExplorerCore::goBack(v) : ExplorerCore::goForward(v);
+            if (w.place != v.place) mainSetExplorer(w, "");
             return;
         }
         if (v.place == ExplorerCore::PLACE_TRASH && k == KEY_DELETE && v.sel >= 0) {   // XP: delete it for good?

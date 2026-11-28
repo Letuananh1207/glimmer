@@ -1401,8 +1401,8 @@ void Web::begin(Settings& settings) {
         ExplorerCore::View v = mainExplorerView();
         if (d[F("place")].is<const char*>()) {
             const char* pl = d[F("place")];
-            v.place = !strcmp(pl, "photos") ? ExplorerCore::PLACE_PHOTOS
-                    : !strcmp(pl, "trash")  ? ExplorerCore::PLACE_TRASH : ExplorerCore::PLACE_COMPUTER;
+            v = ExplorerCore::go(v, !strcmp(pl, "photos") ? ExplorerCore::PLACE_PHOTOS   // P-.36: kept for Quay lại
+                                  : !strcmp(pl, "trash")  ? ExplorerCore::PLACE_TRASH : ExplorerCore::PLACE_COMPUTER);
         }
         if (d[F("sel")].is<int>()) { const int x = d[F("sel")]; v.sel = (int8_t)(x < -1 ? -1 : x > 31 ? 31 : x); }
         if (d[F("top")].is<int>()) { const int x = d[F("top")]; v.top = (uint8_t)(x < 0 ? 0 : x > 7 ? 7 : x); }

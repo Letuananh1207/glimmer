@@ -302,6 +302,30 @@ void menuBar(PGM_P labels, const uint8_t* chars, int n, int open) {
     }
 }
 
+namespace {
+constexpr uint16_t kSbTrack = 0xF79D, kSbFace = 0xC69F, kSbEdge = 0x955C, kSbInk = 0x4B10, kSbGrip = 0x7CB9;
+// #F4F3EE #C3D3FD #93A9E0 #4D6185 #7F95CF
+void sbArrow(int x, int y, bool up) {
+    tft.fillRect(x, y, 16, 16, kSbEdge);
+    tft.fillRect(x + 1, y + 1, 14, 14, kSbFace);
+    for (int r = 0; r < 4; r++) {   // a 7×4 triangle at (x + 5, y + 6)
+        const int w = up ? 1 + 2 * r : 7 - 2 * r;
+        tft.drawFastHLine(x + 8 - (w + 1) / 2, y + 6 + r, w, kSbInk);
+    }
+}
+}  // namespace
+
+void vScroll(int x, int y, int h, int thumbY, int thumbH) {
+    if (!Display::clipHits(x, y, 16, h)) return;
+    tft.fillRect(x, y, 16, h, kSbTrack);
+    sbArrow(x, y, true);
+    sbArrow(x, y + h - 16, false);
+    tft.fillRect(x, thumbY, 16, thumbH, kSbEdge);
+    tft.fillRect(x + 1, thumbY + 1, 14, thumbH - 2, kSbFace);
+    const int mid = thumbY + thumbH / 2;
+    for (int i = -1; i <= 1; i++) tft.drawFastHLine(x + 4, mid + 3 * i, 8, kSbGrip);
+}
+
 void folderIcon(int x0, int y0, int scale) {
     for (const FRect& r0 : kFolder16) {
         FRect r;

@@ -1,15 +1,15 @@
 // Explorer — XP "Windows Explorer" for Máy tính / Ảnh của tôi / Thùng rác (P-2026-11-28.32, screen_specs §17
-// XP-Explorer, sources XP-Explorer-Computer|Photos|Confirm|Trash|TrashEmpty.dc.html). A system program: one
-// window, three places (the title = the place); no toolbar / address bar / task pane (no room). The app opens
-// it (Start › Thiết bị = Máy tính, the desktop Thùng rác icon = Thùng rác) and sends the place, the selected
-// item, the scroll row and the confirm box (POST /api/explorer); deleting / restoring / emptying are its
-// commands too ("do"), carried out by trash.cpp.
+// XP-Explorer; P-2026-11-29.36 XP-Explorer-Bar|PhotosBar|TrashBar: XP's menu bar + Standard Buttons). A system
+// program: one window, three places (the title = the place); no address bar / task pane (no room). The device
+// works it (input stage 5): places, selection, scroll, Quay lại / Tiến (4 places each) / Lên, the confirm box.
 //
-//   body        white (2, 22, 236×174); status bar 2 sunken cells x 3–150 / 152–236
-//   Máy tính    Ổ đĩa: drive 32×23, Bộ nhớ (C:) + bar + "trống 412 KB / 1 MB"; Thư mục: Ảnh của tôi
-//               (My Pictures 32×23, "8 tệp · 214 KB"), Hình nền (folder, "wallpaper.jpg")
-//   Ảnh của tôi thumbnails 1/4 (47×47) in 51×51 frames, 4 a row, names under them; selected = xpSelect
-//   Thùng rác   Dọn sạch Thùng rác / Khôi phục (dim when empty) + Details list Tên | Cỡ | Đã xoá
+//   menu bar    Tệp · Sửa · Xem · Công cụ · Trợ giúp (2, 22, 236×18) — no dropdowns yet
+//   toolbar     (2, 40, 236×24) BODY, rule y 63: ◀ Quay lại ▾ · ▶ · Lên | Xem ▾ (grey = nothing to go to)
+//   body        white (2, 64, 236×132); status bar 2 sunken cells x 3–150 / 152–236
+//   Máy tính    Ổ đĩa: drive 32×23, Bộ nhớ (C:) + bar + "trống 412 KB / 1 MB"; Thư mục: Ảnh của tôi, Hình nền
+//   Ảnh của tôi thumbnails 1/4 (47×47) in 51×51 frames, 3 a row (cells 70×72), names under them; the 2nd row shows
+//               in part; scroll bar (222, 64, 16×132); selected = xpSelect
+//   Thùng rác   BODY band: Dọn sạch Thùng rác / Khôi phục (dim when empty) + Details list Tên | Cỡ | Đã xoá
 //   confirm     XP's Confirm File Delete box over the window (Có preselected, Không)
 //
 // Repaint-safe: each thumbnail decodes only when the clip covers it.
@@ -50,6 +50,16 @@ static void runs(const Run* r, int n, const uint16_t* pal, int x0, int y0) {
 }
 #define ICON(NS, N, X, Y) runs(NS::k##N##Runs, NS::k##N##RunCount, NS::k##N##Pal, (X), (Y))
 
+// The same, mirrored left ↔ right (Tiến = Quay lại's arrow turned round).
+template <typename Run>
+static void runsFlip(const Run* r, int n, const uint16_t* pal, int x0, int y0, int w) {
+    for (int k = 0; k < n; k++) {
+        Run q; memcpy_P(&q, &r[k], sizeof(q));
+        tft.fillRect(x0 + w - q.x - q.w, y0 + q.y, q.w, 1, pgm_read_word(&pal[q.c]));
+    }
+}
+#define ICON_FLIP(NS, N, X, Y) runsFlip(NS::k##N##Runs, NS::k##N##RunCount, NS::k##N##Pal, (X), (Y), NS::k##N##W)
+
 static void text(const char* t, int x, int y, uint16_t fg, uint16_t bg, const char* font = "JBMono-11",
                  uint8_t datum = TL_DATUM) {
     Display::useFont(font);
@@ -81,6 +91,34 @@ static void statusCells(const char* left, const char* right) {
     }
 }
 
+// ── menu bar + Standard Buttons (P-2026-11-29.36) ──
+const char kExpMenu[] PROGMEM = "Tệp|Sửa|Xem|Công cụ|Trợ giúp";
+static constexpr uint8_t kExpMenuChars[5] = {3, 3, 3, 7, 8};
+
+static void dropArrow(int x, int y, uint16_t c) {   // ▾ 5×3
+    tft.drawFastHLine(x, y, 5, c);
+    tft.drawFastHLine(x + 1, y + 1, 3, c);
+    tft.drawPixel(x + 2, y + 2, c);
+}
+
+static void toolbar() {
+    if (!Display::clipHits(2, 40, 236, 24)) return;
+    tft.fillRect(2, 40, 236, 23, C::BODY);
+    tft.drawFastHLine(2, 63, 236, kFrame);
+    const bool back = s_view.nBack > 0, fwd = s_view.nFwd > 0;
+    if (back) ICON(XpIcons, ExpBack, 6, 44);
+    else ICON_FLIP(XpIcons, ExpFwdOff, 6, 44);
+    text(F_("Quay lại"), 24, 46, back ? C::BLACK : C::DIM, C::BODY);
+    dropArrow(84, 50, back ? C::BLACK : C::DIM);
+    if (fwd) ICON_FLIP(XpIcons, ExpBack, 94, 44);
+    else ICON(XpIcons, ExpFwdOff, 94, 44);
+    ICON(XpIcons, ExpUp, 116, 44);
+    tft.drawFastVLine(138, 43, 18, kFrame);
+    tft.drawFastVLine(139, 43, 18, C::WHITE);
+    ICON(XpIcons, ExpViews, 144, 44);
+    dropArrow(162, 50, C::BLACK);
+}
+
 // ── Máy tính ──
 static void groupHead(const char* t, int y) {
     text(t, 8, y, C::GROUP_LABEL, C::WHITE, "JBMono-12B");
@@ -94,29 +132,25 @@ static uint32_t photosBytes() {
     return b;
 }
 
-static void placeComputer() {
+static void placeComputer() {   // P-2026-11-29.36: under the toolbar, the folders one line each (as XP's tiles)
     char b[40];
-    if (Display::clipHits(2, 22, 236, 76)) {
-        groupHead(F_("Ổ đĩa"), 26);
-        ICON(XpIcons, Drive, 10, 50);
-        text(F_("Bộ nhớ (C:)"), 48, 47, C::BLACK, C::WHITE);
+    if (Display::clipHits(2, 64, 236, 60)) {
+        groupHead(F_("Ổ đĩa"), 66);
+        ICON(XpIcons, Drive, 10, 86);
+        text(F_("Bộ nhớ (C:)"), 48, 84, C::BLACK, C::WHITE);
         const uint32_t fr = Photos::fsFree(), tot = Photos::fsTotal();
-        tft.drawRect(48, 62, 122, 10, C::FIELD_BORDER);
-        tft.fillRect(49, 63, 120, 8, C::WHITE);
-        tft.fillRect(49, 63, driveUsedW(fr, tot), 8, C::USER_SEL);
+        tft.drawRect(48, 97, 122, 10, C::FIELD_BORDER);
+        tft.fillRect(49, 98, 120, 8, C::WHITE);
+        tft.fillRect(49, 98, driveUsedW(fr, tot), 8, C::USER_SEL);
         driveText(fr, tot, b, sizeof(b));
-        text(b, 48, 75, C::LABEL, C::WHITE);
+        text(b, 48, 110, C::LABEL, C::WHITE);
     }
-    if (Display::clipHits(2, 98, 236, 98)) {
-        groupHead(F_("Thư mục"), 98);
-        ICON(DeskIcons, Photo, 10, 122);
-        text(F_("Ảnh của tôi"), 48, 121, C::BLACK, C::WHITE);
-        snprintf_P(b, sizeof(b), PSTR("%d tệp \xC2\xB7 %lu KB"), Photos::total(),
-                   (unsigned long)((photosBytes() + 1023) / 1024));
-        text(b, 48, 135, C::LABEL, C::WHITE);
-        ICON(XpIcons, Folder, 10, 160);
-        text(F_("Hình nền"), 48, 159, C::BLACK, C::WHITE);
-        text(Wallpaper::present() ? "wallpaper.jpg" : F_("(trống)"), 48, 173, C::LABEL, C::WHITE);
+    if (Display::clipHits(2, 124, 236, 72)) {
+        groupHead(F_("Thư mục"), 126);
+        ICON(DeskIcons, Photo, 10, 146);
+        text(F_("Ảnh của tôi"), 48, 151, C::BLACK, C::WHITE);
+        ICON(XpIcons, Folder, 10, 171);
+        text(F_("Hình nền"), 48, 176, C::BLACK, C::WHITE);
     }
     statusCells(F_("3 đối tượng"), F_("Máy tính"));
 }
@@ -126,21 +160,30 @@ static void thumb(int i) {
     int x, y;
     if (!thumbCell(i, s_view.top, x, y) || !Display::clipHits(x, y, kCellW, kCellH)) return;
     const bool lit = i == s_view.sel;
-    tft.fillRect(x, y, kCellW, kCellH, C::WHITE);
-    tft.drawRect(x + 3, y, 51, 51, lit ? C::SELECT : kFrame);
-    tft.fillRect(x + 4, y + 1, 49, 49, C::WHITE);
-    Photos::drawThumb(i, x + 5, y + 2);
+    // The cell, cut at the scroll area's bottom (y 196): the 2nd row shows in part, the status bar stays.
+    const int h = y + kCellH > 196 ? 196 - y : kCellH;
+    tft.fillRect(x, y, kCellW, h, C::WHITE);
+    tft.drawRect(x + 9, y, 51, 51, lit ? C::SELECT : kFrame);
+    tft.fillRect(x + 10, y + 1, 49, 49, C::WHITE);
+    Photos::drawThumb(i, x + 11, y + 2);
+    if (y + 54 + 13 > 196) return;   // the name falls under the status bar
     char file[16], shown[20];
     Photos::name(i, file, sizeof(file));
     shownName(file, shown, sizeof(shown));
     Display::useFont("JBMono-11");
     XP::fitText(shown, kCellW);
-    if (lit) tft.fillRect(x + 1, y + 53, 55, 14, C::SELECT);
-    text(shown, x + kCellW / 2, y + 53, lit ? C::WHITE : C::BLACK, lit ? C::SELECT : C::WHITE, "JBMono-11", TC_DATUM);
+    if (lit) tft.fillRect(x + 7, y + 53, 55, 14, C::SELECT);
+    text(shown, x + kCellW / 2, y + 54, lit ? C::WHITE : C::BLACK, lit ? C::SELECT : C::WHITE, "JBMono-11", TC_DATUM);
+}
+
+static void photosScroll() {
+    const Thumb t = scrollThumb(Photos::total(), s_view.top);
+    XP::vScroll(222, 64, 132, t.y, t.h);
 }
 
 static void placePhotos() {
     for (int i = 0; i < Photos::total(); i++) thumb(i);
+    photosScroll();
     char b[40];
     objectsText(Photos::total(), photosBytes(), true, b, sizeof(b));
     statusCells(b, F_("Ảnh của tôi"));
@@ -164,32 +207,32 @@ static void trashRow(int i, const Entry& e) {
     ICON(StartIcons, Photo, 10, y + 2);
     char b[20];
     shownName(e.name, b, sizeof(b));
-    text(b, 30, y + 2, fg, bg);
+    text(b, 30, y + 3, fg, bg);
     sizeText(e.size, b, sizeof(b));
-    text(b, 110, y + 2, fg, bg);
+    text(b, 110, y + 3, fg, bg);
     const time_t at = (time_t)e.at, now = time(nullptr);
     struct tm ta, tn;
     localtime_r(&at, &ta);
     localtime_r(&now, &tn);
     const long dayAt = ta.tm_year * 400L + ta.tm_yday, dayNow = tn.tm_year * 400L + tn.tm_yday;
     deletedText(e.at, dayAt, dayNow, ta.tm_hour * 60 + ta.tm_min, ta.tm_mday, ta.tm_mon + 1, b, sizeof(b));
-    text(b, 168, y + 2, fg, bg);
+    text(b, 168, y + 3, fg, bg);
 }
 
-static void placeTrash() {
-    if (Display::clipHits(2, 22, 236, 28)) tft.fillRect(2, 22, 236, 28, C::BODY);
+static void placeTrash() {   // P-2026-11-29.36: the buttons' band under the toolbar, the list (6, 92, 228×102)
+    if (Display::clipHits(2, 64, 236, 26)) tft.fillRect(2, 64, 236, 26, C::BODY);
     trashButtons();
-    if (Display::clipHits(6, 52, 228, 140)) {
-        tft.drawRect(6, 52, 228, 140, C::FIELD_BORDER);
-        tft.fillRect(7, 53, 226, 138, C::WHITE);
-        tft.fillRect(7, 53, 226, 15, C::BODY);
-        tft.drawFastHLine(7, 68, 226, kRule);
-        tft.drawFastHLine(7, 69, 226, C::DIM);
-        tft.fillRect(104, 56, 1, 10, C::DIM);
-        tft.fillRect(162, 56, 1, 10, C::DIM);
-        text(F_("Tên"), 12, 54, C::BLACK, C::BODY);
-        text(F_("Cỡ"), 110, 54, C::BLACK, C::BODY);
-        text(F_("Đã xoá"), 168, 54, C::BLACK, C::BODY);
+    if (Display::clipHits(6, 92, 228, 102)) {
+        tft.drawRect(6, 92, 228, 102, C::FIELD_BORDER);
+        tft.fillRect(7, 93, 226, 100, C::WHITE);
+        tft.fillRect(7, 93, 226, 15, C::BODY);
+        tft.drawFastHLine(7, 108, 226, kRule);
+        tft.drawFastHLine(7, 109, 226, C::DIM);
+        tft.fillRect(104, 96, 1, 10, C::DIM);
+        tft.fillRect(162, 96, 1, 10, C::DIM);
+        text(F_("Tên"), 12, 95, C::BLACK, C::BODY);
+        text(F_("Cỡ"), 110, 95, C::BLACK, C::BODY);
+        text(F_("Đã xoá"), 168, 95, C::BLACK, C::BODY);
     }
     Entry e;
     for (int i = 0; i < Trash::count() && i < kRowsShown; i++)
@@ -253,7 +296,9 @@ void chExplorerDraw(const ChannelCtx&) {
     XPCore::explorerIcon() = placeIcon(s_view.place);
     const XPCore::WinFrame f = XPCore::frameOf("Explorer");
     XP::window(f.title, f.icon, false);
-    if (Display::clipHits(2, 22, 236, 174)) tft.fillRect(2, 22, 236, 174, C::WHITE);
+    XP::menuBar(kExpMenu, kExpMenuChars, 5, -1);
+    toolbar();
+    if (Display::clipHits(2, 64, 236, 132)) tft.fillRect(2, 64, 236, 132, C::WHITE);
     switch (s_view.place) {
         case PLACE_PHOTOS: placePhotos(); break;
         case PLACE_TRASH:  placeTrash(); break;
@@ -266,7 +311,7 @@ void chExplorerDraw(const ChannelCtx&) {
 // items repaint; anything else → the caller repaints the window (false).
 bool chExplorerSet(const View& v) {
     if (v.place != s_view.place || v.top != s_view.top || v.confirm != s_view.confirm
-        || v.place == PLACE_COMPUTER) return false;
+        || v.place == PLACE_COMPUTER || v.nBack != s_view.nBack || v.nFwd != s_view.nFwd) return false;
     const int8_t was = s_view.sel;
     s_view = v;
     if (was == v.sel) return true;
