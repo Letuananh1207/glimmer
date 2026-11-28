@@ -258,12 +258,13 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   (166×127) / window (128×113) menu drawn by `main.cpp` over the screen on
   `POST /api/menu`; the channel's `tick()` is paused while one is open;
   closing (`kind:none`, any `/api/channel`, a card) repaints with `draw()`.
-  The app picks items itself and sends the command — the device never acts
-  on a menu. **Start menu** (`xp_start.{h,cpp}`, P-2026-11-26.20 XP-Start):
+  Since the device is the computer (stage 3+) **the device opens menus on a right click and acts on their items**
+  (`InputCore::menuChoose`); `POST /api/menu` only draws one for an HTTP caller, which then sends the command itself.
+  Kinds: `desktop`, `window`, `taskbar`, `start`, `turnoff`, `alttab`, `file` (+ `menu_place`). **Start menu** (`xp_start.{h,cpp}`, P-2026-11-26.20 XP-Start):
   `kind:"start"` (+ `all` = All Programs open) draws the XP two-column Start
   menu over (0, 0)–(239, 213) with the start button pressed
   (`BarState.startDown`); its 16-px icons are in `src/ui/start_icons.h`
-  (`tools/deskicons.py`). Same rules: the app's sheet picks, the device draws.
+  (`tools/deskicons.py`). The device lights the row under the pointer and acts on a click / Enter.
 - System screens (`display.cpp`, after real XP, P-2026-11-26.9): boot
   (black, flag, logo, 3-block box — `splashStep(ms/200)` / `splashWait`
   repaint only the box), welcome = connecting, log-on = setup AP, "đang cập
@@ -355,8 +356,10 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
 - On the night face only these cards show (and wake a dark panel): `urgent`,
   a user's error card (agent `other`, not `sys:*`), and approvals/questions if
   `agentNightShow`. Others wait (no taskbar on the night face).
-- **App remote** (design 2026-11-26.5 → .7, `control_core.h`, RAM only): the
-  app is the computer, the device its screen. `POST /api/channel {name}`
+- **App remote** (design 2026-11-26.5 → .7, `control_core.h`, RAM only). **Superseded for the app** by "the device is
+  the computer" below (stage 6, 2026-11-29: the app sends only mouse / key datagrams, `POST /api/power`, and brightness /
+  night mode via `/api/settings`; firmware without `input.stage` ≥ 5 → the app locks its controls, R-DK-21). The HTTP
+  commands still answer (scripts, MCP, tests) and are what the device's own input calls: `POST /api/channel {name}`
   opens a window (adopted into the list if the app did not send it),
   `POST /api/windows {open, top, min, sel}` = the app's open windows (whole
   list each time), `POST /api/menu` (`desktop` / `window` / `start`),
@@ -388,7 +391,7 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   Taskbar menu (`MENU_TASKBAR`, P-2026-11-29.33, 177×161, XP's: right click on the taskbar's empty part, opening
   upwards from the click; Thanh công cụ ▸ · Xếp chồng / ngang / dọc · Hiện màn nền · Trình quản lý tác vụ · ✓ Khoá
   thanh tác vụ · Thuộc tính — only Hiện màn nền and Trình quản lý tác vụ work). v1 packets (the app works clicks out)
-  still work.
+  still work. Stage 6 (app): no hit-testing left in the app; the app is mouse, keyboard (Windows, Alt+Tab, Alt+F4, Esc, Tab, Enter, arrows, Ctrl+Alt+Del, Shift+Tab — Tab backwards, one tile back in the Alt+Tab box —, Backspace, Delete) and power button. Stage 7: docs.
 - **Mouse, keyboard, power** (app plan `app/docs/tasks/2026-11-27-app-la-chuot-ban-phim-nguon.md`,
   R-DK-17…21): the app is the mouse / keyboard / power button, the device
   only the screen. **Cursor** (`cursor_core.h` pure + glyphs, `channels/cursor.cpp`):

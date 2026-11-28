@@ -3,7 +3,7 @@
 - Yêu cầu (2026-11-28): "các chức năng này sẽ được mở giống window xp, app chỉ là điều khiển chuột và là bộ nhớ lưu
   trữ" → bạn chọn **hướng 1**: thiết bị tự hiểu cú nhấp / phím và tự mở như máy XP thật.
 - Loại: sửa hành vi (đảo kiến trúc điều khiển) · Cỡ: lớn · firmware + app
-- Trạng thái: đang làm (bạn duyệt 2026-11-28)
+- Trạng thái: xong (2026-11-29)
 - **Thay** kế hoạch `2026-11-28-app-cho-chuong-trinh-xp.md` (app tính click cho 5 chương trình mới) — kế hoạch đó đi
   ngược hướng này, sẽ ghi `bỏ (thay bằng 2026-11-28-thiet-bi-la-may-tinh)` khi bạn duyệt.
 
@@ -105,7 +105,9 @@ Mở rộng gói UDP :4210 hiện có (`'G' 'C' 1 shape seq x y`, 8 byte):
    5 chương trình XP / màn mô phỏng (mirror) cùng test; `ControlViewModel` viết lại gọn (chuột v2, phím, nguồn, độ
    sáng, đêm, thẻ); use case + `DeviceRepository` bỏ lệnh không dùng; firmware chưa có `input.stage` ≥ 5 → khoá + thanh
    báo cập nhật (R-DK-21). `app_request` không cần (Q1: cột phải Start chờ bản vẽ cửa sổ trên thiết bị).
-7. Tài liệu: `CLAUDE.md`, `quy_tac.md`, `docs/AGENTS-GLIMMER.md` nếu đổi API.
+7. [x] (2026-11-29) Tài liệu: `CLAUDE.md` (menu do thiết bị làm, App remote = đường HTTP cũ), `quy_tac.md`
+   (R-DK-24 / 28 / 31 / 33 bỏ chỗ "chờ bản vẽ"), `docs/AGENTS-GLIMMER.md` (UDP chuột / phím, `/api/power`, kiểu menu),
+   `app/README.md` (Điều khiển = UDP; lệnh HTTP app không còn gửi).
 
 ## Rủi ro
 

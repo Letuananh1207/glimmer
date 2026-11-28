@@ -51,8 +51,21 @@ reserve: 65536, side: 188}`; `POST /api/photos` multipart, trường `photo` = J
 (413), `no_space` (507), `not_jpeg` / `progressive` / `bad_size` / `truncated` / `empty` / `field` (400), `fs` (500);
 `DELETE /api/photos?name=p3.jpg` → `{ok, count}` / 404. Upload và xoá cần token (nếu đặt).
 
-Điều khiển (màn Điều khiển, thiết kế 2026-11-26.5; cần token nếu đặt; firmware cũ thiếu → `400 unknown action` /
-404 — R-DK-3 khoá nút khi `/api/state` không có `paused` / `screen_on` / `slide_ms`):
+Điều khiển — **thiết bị là máy tính** (kế hoạch `docs/tasks/2026-11-28-thiet-bi-la-may-tinh.md`, R-DK-30…33): app
+chỉ là chuột, bàn phím, nút nguồn. Gửi qua **UDP** tới cổng `/api/state` `cursor.port` (4210):
+- Chuột: `'G' 'C' 2 nút seqHi seqLo x y` (nút bit 0 trái, bit 1 phải; x, y 0…239), ~30 gói / s khi rê; nhấn / nhả
+  gửi 3 bản cùng seq.
+- Phím: `'G' 'K' 1 seqHi seqLo mods key` (mods 1 Ctrl · 2 Alt · 4 Shift; key 1 Tab · 2 Enter · 3 Esc · 4 ↑ · 5 ↓ · 6 ← ·
+  7 → · 8 F4 · 9 Delete · 10 Backspace · 11 Windows), 3 bản cùng seq. Ví dụ Alt+Tab = (2, 1), Ctrl+Alt+Del = (3, 9),
+  Shift+Tab = (4, 1).
+- Thiết bị tự tính click / phím làm gì (Start, menu chuột phải, cửa sổ, Explorer…) như Windows XP. `/api/state`
+  `input {mouse: 2, stage: 5}` — thiếu hoặc `stage` < 5 → app khoá chuột / phím / nguồn và báo cập nhật firmware
+  (R-DK-21). `menu` = menu đang mở (`desktop` / `window` / `taskbar` / `start` / `turnoff` / `alttab` / `file` +
+  `menu_place`), `power` = `on` / `shutting` / `off` / `booting`.
+- Nguồn: `POST /api/power {"on":bool}` / `{"restart":true}`; độ sáng, chế độ đêm: `POST /api/settings`.
+
+Các lệnh HTTP dưới đây **app không còn gửi** (từ đợt 6, 2026-11-29); thiết bị vẫn trả lời (script, MCP, test). Cần token
+nếu đặt; firmware cũ thiếu → `400 unknown action` / 404:
 - `POST /api/channel {"name":"Claude"}` (thêm `"zoom":"min"` khi app bấm `_`: máy cho thanh tiêu đề bay xuống nút, panel
   P-2026-11-26.16) | `{"action":"next"}` | `{"action":"prev"}` → `{ok, active, paused}`;
   tên lạ → 404, action lạ → 400.
@@ -63,8 +76,8 @@ reserve: 65536, side: 188}`; `POST /api/photos` multipart, trường `photo` = J
   này (4 nút cuối), `sel` = biểu tượng desktop đang chọn. `/api/channel {name}` của một chương trình chưa có trong danh
   sách → máy tự thêm.
 - `POST /api/menu {"kind":"desktop"|"window"|"none","x","y","minimized"}` → `{ok}` (R-DK-11): vẽ / đóng menu chuột phải
-  (góc trên trái, máy giữ trong y ≤ 213); `409` khi màn không có menu (đêm, thẻ). Máy không tự làm theo mục: app chọn
-  mục rồi gửi lệnh. Mọi `/api/channel` đóng menu.
+  (góc trên trái, máy giữ trong y ≤ 213); `409` khi màn không có menu (đêm, thẻ). Menu mở bằng lệnh này thì người gọi
+  chọn mục rồi gửi lệnh; menu thiết bị tự mở (chuột phải) thì thiết bị tự làm theo mục. Mọi `/api/channel` đóng menu.
 - `/api/balloon` **bỏ** từ firmware P-2026-11-26.21 (không còn bong bóng thời tiết); `/api/state.balloon` vẫn báo `false`
   để app biết firmware có biểu tượng thời tiết ở khay (R-DK-13: chạm khay → mở cửa sổ Thời tiết).
 - `POST /api/menu {"kind":"start","all":bool}` (R-DK-15, firmware P-2026-11-26.20): thiết bị vẽ Start menu XP (all = Tất
