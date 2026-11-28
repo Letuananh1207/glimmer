@@ -39,6 +39,7 @@ Map<String, dynamic> _state({
   if (current && mouse) ...{
     'cursor': {'port': 4210, 'x': 120, 'y': 120, 'shape': 1, 'shown': true},
     'power': power,
+    'input': {'mouse': 2, 'stage': 5},
   },
 };
 
@@ -119,23 +120,27 @@ void main() {
     await t.binding.setSurfaceSize(null);
   });
 
-  testWidgets('R-DK-19 R-DK-15 the Windows key opens Start on the device', (t) async {
+  testWidgets('R-DK-31 the Windows key goes to the device as a key datagram (it opens Start itself)', (t) async {
     await pump(t, _state());
-    rig.api.on(_url, 'POST', '/api/menu', {'ok': true});
     await t.tap(find.text(_vi.keyWindows));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-    expect(rig.posts('/api/menu').single.body, {'kind': 'start', 'all': false});
+    final keys = rig.cursor.sent.where((p) => p.datagram[1] == 0x4B).toList();
+    expect(keys, hasLength(3));
+    expect(keys.first.datagram[6], 11);
+    expect(rig.posts('/api/menu'), isEmpty);
+    await t.pump(ControlViewModel.syncAfterInput); // the state read after the key
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
     await t.binding.setSurfaceSize(null);
   });
 
-  testWidgets('R-DK-21 firmware without the mouse: banner, keys send nothing', (t) async {
+  testWidgets('R-DK-21 firmware that does not work the input out: banner, keys send nothing', (t) async {
     await pump(t, _state(mouse: false));
     expect(find.text(_vi.controlOldFwTitle), findsOneWidget);
     expect(find.text(_vi.controlOldFwBody('0.25.0')), findsOneWidget);
     await t.tap(find.text(_vi.keyWindows), warnIfMissed: false);
     await t.tap(find.byType(PowerButton), warnIfMissed: false);
     await _frames(t);
-    expect(rig.posts('/api/menu'), isEmpty);
+    expect(rig.cursor.sent, isEmpty);
     expect(rig.posts('/api/power'), isEmpty);
     await t.binding.setSurfaceSize(null);
   });
@@ -187,9 +192,9 @@ void main() {
 
   testWidgets('R-DK-1 failed command: snackbar with Thử lại', (t) async {
     await pump(t, _state());
-    await t.runAsync(() => vm!.openProgram('Clock'));
+    await t.runAsync(() => vm!.toggleNight()); // /api/settings unanswered
     await _frames(t);
-    expect(find.text(_vi.controlFailed(_vi.devControlCmdOpen(_vi.appClock))), findsOneWidget);
+    expect(find.text(_vi.controlFailed(_vi.controlNight)), findsOneWidget);
     expect(find.text(_vi.commonRetry), findsOneWidget);
     await t.binding.setSurfaceSize(null);
   });

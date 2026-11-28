@@ -87,34 +87,13 @@ abstract class DeviceRepository extends ChangeNotifier {
   /// [zoomMin]: the app's `_` — the window zooms down to its taskbar button (panel P-2026-11-26.16, R-DK-8).
   Future<Result<ChannelAnswer>> channel({String? name, String? action, bool zoomMin = false});
 
-  /// `POST /api/screen {on}`: backlight off / on now (RAM only); [state] takes the answer. Returns `screen_on`.
-  Future<Result<bool>> setScreen(bool on);
-
-  /// R-DK-13: the desktop's tray balloon — show for 10 s / hide now (`POST /api/balloon`); Ok(up after).
-  Future<Result<bool>> setBalloon(bool show);
-
-  /// `POST /api/windows`: the app's open windows (panel P-2026-11-26.14), RAM only on the device.
-  Future<Result<void>> setWindows(Map<String, Object?> body);
-
-  /// `POST /api/menu`: draw / close a context menu over the device screen (R-DK-11), `hover` = the lit item (R-DK-18).
-  Future<Result<void>> setMenu(Map<String, Object?> body);
-
   /// R-DK-17: one mouse-pointer datagram to the device (UDP, port from `/api/state` `cursor`). Best effort: false =
   /// not sent (not connected, firmware without the mouse, no network); a lost one is fixed by the next.
   Future<bool> sendCursor(Uint8List datagram);
 
-  /// R-DK-23: the Dò mìn board to draw (`POST /api/mines {board, face, left, secs, run}`); the app keeps the game.
-  Future<Result<void>> setMines(Map<String, Object?> body);
-
-  /// R-DK-24…28: the view of XP program [program] (`taskmgr`, `display`, `calc`, `explorer`) the app keeps —
-  /// `POST /api/<program>`; the device draws it. Explorer answers 409 when its `do` could not be done.
-  Future<Result<void>> setProgramView(String program, Map<String, Object?> body);
-
   /// R-DK-20: the power button (`POST /api/power {on}`); [state] takes the answer. Ok(power after).
   Future<Result<PowerState>> setPower(bool on);
 
-  /// `POST /api/clock`: the Ngày và Giờ window as touched on the app (R-DK-16), RAM only on the device.
-  Future<Result<void>> setClock(Map<String, Object?> body);
   Future<Result<void>> clearAllCards();
   Future<Result<void>> clearProjects();
 

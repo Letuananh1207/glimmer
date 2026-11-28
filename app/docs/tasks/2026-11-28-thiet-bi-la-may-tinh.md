@@ -101,7 +101,10 @@ Mở rộng gói UDP :4210 hiện có (`'G' 'C' 1 shape seq x y`, 8 byte):
    — + app: R-DK-32 (thôi gửi `/api/clock`, `/api/mines` khi `stage` ≥ 4). 98/98 native, 450 app, RAM +76 B.
 5. [x] (2026-11-29; đã nạp + cài app) Firmware: Trình quản lý tác vụ, Thuộc tính màn hình, Máy tính bỏ túi, Explorer / Thùng rác, Ctrl+Alt+Del.
    — + app R-DK-33. 100/100 native, 451 app. RAM tĩnh +136 B, flash +15 KB (số thực mềm); không việc gì thêm mỗi vòng.
-6. App: `app_request` → màn điện thoại; dọn code tính trúng cũ (sau khi bạn thử máy đạt).
+6. [x] (2026-11-29, bạn chốt: bỏ hẳn đường cũ) App: dọn code tính trúng cũ — xoá touch / start / clock / Dò mìn / phím /
+   5 chương trình XP / màn mô phỏng (mirror) cùng test; `ControlViewModel` viết lại gọn (chuột v2, phím, nguồn, độ
+   sáng, đêm, thẻ); use case + `DeviceRepository` bỏ lệnh không dùng; firmware chưa có `input.stage` ≥ 5 → khoá + thanh
+   báo cập nhật (R-DK-21). `app_request` không cần (Q1: cột phải Start chờ bản vẽ cửa sổ trên thiết bị).
 7. Tài liệu: `CLAUDE.md`, `quy_tac.md`, `docs/AGENTS-GLIMMER.md` nếu đổi API.
 
 ## Rủi ro

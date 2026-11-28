@@ -3,7 +3,6 @@
 import '../models/attention_card.dart';
 import '../models/control.dart';
 import '../models/device_state.dart';
-import '../models/touch.dart';
 import 'skill_rules.dart';
 
 /// Every channel of the firmware, in its rotation order (`kChannels[]`).
@@ -110,68 +109,6 @@ AttentionCard? holdingCard(DeviceState? s, List<AttentionCard> cards) {
   }
   return null;
 }
-
-/// Programs (windows) of the device: the channels that are neither the desktop nor a system screen.
-const programChannels = {
-  'Claude', 'Codex', 'AI', 'Trend', 'Agents', 'Photo', 'Weather', 'Forecast', 'Clock', 'Info', 'Mines', //
-  'TaskMgr', 'Display', 'Calc', 'Explorer', // R-DK-24…29 (panel P-2026-11-28.28…32)
-};
-
-bool isProgram(String channel) => programChannels.contains(channel);
-
-/// R-DK-14: firmware of panel P-2026-11-26.17 (XP-Real windows), told by its settings carrying `weatherPlace`.
-bool xpReal(Map<String, dynamic>? settings) => settings?.containsKey('weatherPlace') == true;
-
-/// R-DK-14: the window (program) a [channel] belongs to: on XP-Real firmware Forecast is the "Dự báo" tab of the
-/// Weather window (one window, one taskbar button); otherwise each program is its own window.
-String windowOf(String channel, {required bool real}) => real && channel == 'Forecast' ? 'Weather' : channel;
-
-/// R-DK-9: programs of the enabled [skillsOn], by group, in the sheet's order. Channels whose `show*` flag is off in
-/// [settings] are left out (the device answers 404 for them); Info only when `showInfo` is on.
-Map<ProgramGroup, List<String>> programsOf(List<String> skillsOn, Map<String, dynamic>? settings) {
-  final on = skillsOn.isEmpty ? const [SkillIds.agent] : skillsOn;
-  bool shown(String c) {
-    final flag = _agentFlag[c] ?? _otherFlag[c];
-    return flag == null || settings == null || settings[flag] != false;
-  }
-
-  return {
-    ProgramGroup.agent: [
-      if (on.contains(SkillIds.agent))
-        for (final c in const ['Claude', 'Codex', 'AI', 'Trend', 'Agents'])
-          if (shown(c)) c,
-    ],
-    ProgramGroup.other: [
-      for (final c in const ['Weather', 'Forecast', 'Clock', 'Photo', 'Mines'])
-        // R-DK-14: XP-Real firmware — Dự báo is a tab of Thời tiết, not a program of its own.
-        if (on.contains(channelSkill(c)) && shown(c) && !(c == 'Forecast' && xpReal(settings))) c,
-    ],
-    ProgramGroup.system: [if (settings?['showInfo'] == true) 'Info'],
-  };
-}
-
-const _otherFlag = {'Weather': 'showWeather', 'Forecast': 'showForecast', 'Clock': 'showClock'};
-
-/// R-DK-24…29: XP windows outside [programsOf] (no Start row / desktop icon) that stay in the window list —
-/// Trình quản lý tác vụ, Thuộc tính màn hình, Explorer (system); Máy tính bỏ túi while Giải trí is on.
-bool keepsWindow(String program, List<String> skillsOn) =>
-    const {'TaskMgr', 'Display', 'Explorer'}.contains(program) ||
-    (program == 'Calc' && skillsOn.contains(SkillIds.fun));
-
-/// Every program of [programsOf], flat.
-Set<String> programSet(List<String> skillsOn, Map<String, dynamic>? settings) => {
-  for (final l in programsOf(skillsOn, settings).values) ...l,
-};
-
-/// R-DK-9: the desktop icon a newly installed skill shows selected (its first program).
-String? deskProgramOf(String skill) => switch (skill) {
-  SkillIds.agent => 'Claude',
-  SkillIds.photo => 'Photo',
-  SkillIds.weather => 'Weather',
-  SkillIds.clock => 'Clock',
-  SkillIds.fun => 'Mines',
-  _ => null,
-};
 
 /// R-DK-7: the device's `autoRotate` must be off (the device shows what the user opened, never rotates).
 bool rotationOn(Map<String, dynamic>? settings) => settings?['autoRotate'] == true;

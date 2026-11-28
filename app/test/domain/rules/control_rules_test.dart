@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:glimmer_app/domain/models/attention_card.dart';
 import 'package:glimmer_app/domain/models/control.dart';
 import 'package:glimmer_app/domain/models/device_state.dart';
-import 'package:glimmer_app/domain/models/touch.dart';
 import 'package:glimmer_app/domain/rules/control_rules.dart';
 
 DeviceState _s(Map<String, dynamic> extra) => DeviceState.fromJson({'fw': '1.0', 'wifi': 'connected', ...extra});
@@ -44,17 +43,6 @@ void main() {
       expect(jumpCandidates('weather', null), ['Weather', 'Forecast']);
     });
 
-    test('R-DK-9 programs follow the enabled skills and the show* flags', () {
-      final all = programsOf(['agent', 'weather', 'clock'], null);
-      expect(all[ProgramGroup.agent], ['Claude', 'Codex', 'AI', 'Trend', 'Agents']);
-      expect(all[ProgramGroup.other], ['Weather', 'Forecast', 'Clock']);
-      expect(all[ProgramGroup.system], isEmpty);
-      final some = programsOf(['agent', 'photo'], {'showCodex': false, 'showInfo': true});
-      expect(some[ProgramGroup.agent], ['Claude', 'AI', 'Trend', 'Agents']);
-      expect(some[ProgramGroup.other], ['Photo']);
-      expect(some[ProgramGroup.system], ['Info']);
-      expect(programSet(['weather'], null), {'Weather', 'Forecast'});
-    });
 
     test('R-DK-7 rotation must be off', () {
       expect(rotationOn({'autoRotate': true}), isTrue);
@@ -69,13 +57,4 @@ void main() {
     expect(holdingCard(_s({'active_channel': 'Claude'}), cards), isNull);
   });
 
-  test('R-DK-29 the XP system windows stay in the window list; Máy tính bỏ túi with Giải trí', () {
-    expect(keepsWindow('TaskMgr', const []), isTrue);
-    expect(keepsWindow('Display', const []), isTrue);
-    expect(keepsWindow('Explorer', const []), isTrue);
-    expect(keepsWindow('Calc', const ['agent']), isFalse);
-    expect(keepsWindow('Calc', const ['agent', 'fun']), isTrue);
-    expect(keepsWindow('Claude', const ['agent']), isFalse, reason: 'skill programs follow programsOf');
-    expect((channelSkill('Calc'), channelSkill('TaskMgr'), channelSkill('Explorer')), ('fun', null, null));
-  });
 }

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/models/control.dart';
 import '../../../domain/models/cursor.dart';
-import '../../../domain/models/start_pick.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_text.dart';
@@ -15,7 +14,6 @@ import 'control_toggles.dart';
 import 'hold_card_panel.dart';
 import 'key_pad.dart';
 import 'power_button.dart';
-import 'program_style.dart';
 import 'trackpad.dart';
 
 /// Điều khiển (tab 1, screen_specs §8, design 2026-11-27.10): the app is the computer's mouse, keyboard and power
@@ -118,41 +116,8 @@ class ControlScreen extends StatelessWidget {
     },
   );
 
-  /// A left click; with Start open on the device it may pick a phone screen or Khởi động lại (R-DK-22).
-  Future<void> _click(BuildContext context, ControlViewModel vm) async {
-    final pick = await vm.clickLeft();
-    if (pick == null || !context.mounted) return;
-    switch (pick.screen) {
-      case AppScreen.details:
-        await _details(vm);
-      case AppScreen.settings:
-        onOpenSettings();
-      case AppScreen.skills:
-        onOpenSkills();
-      case AppScreen.device:
-        onUpdateFirmware();
-      case null:
-        if (pick.kind == StartPickKind.restart) {
-          await _confirmRestart(context, vm);
-        }
-    }
-  }
-
-  Future<void> _confirmRestart(BuildContext context, ControlViewModel vm) async {
-    final l = AppLocalizations.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(l.deviceReboot),
-        content: Text(l.deviceRebootBody),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(l.commonCancel)),
-          TextButton(onPressed: () => Navigator.of(c).pop(true), child: Text(l.deviceReboot)),
-        ],
-      ),
-    );
-    if (ok == true) await vm.restart();
-  }
+  /// R-DK-30: a left click — the device works out what it does (Start, Tắt máy tính included).
+  Future<void> _click(BuildContext context, ControlViewModel vm) => vm.clickLeft();
 
   /// R-DK-6: back from Số liệu → read the device again.
   Future<void> _details(ControlViewModel vm) async {
@@ -210,7 +175,7 @@ class ControlScreen extends StatelessWidget {
       action: l.commonRetry,
       onAction: vm.reload,
     ),
-    ControlMode.normal when !vm.caps.mouse => ControlBanner(
+    ControlMode.normal when !vm.deviceInput => ControlBanner(
       title: l.controlOldFwTitle,
       body: l.controlOldFwBody(vm.firmware),
       color: AppColors.amber,
@@ -224,11 +189,8 @@ class ControlScreen extends StatelessWidget {
 
   /// Command name in the "not done" snackbar.
   static String _commandName(AppLocalizations l, ControlViewModel vm, ControlCommand c) {
-    final app = ProgramStyle.name(l, vm.failedApp);
     return switch (c) {
-      ControlCommand.open => l.devControlCmdOpen(app),
-      ControlCommand.minimize => l.devControlCmdMinimize(app),
-      ControlCommand.close => l.devControlCmdClose(app),
+      ControlCommand.open || ControlCommand.minimize || ControlCommand.close => l.devControlCmdDesktop,
       ControlCommand.desktop => l.devControlCmdDesktop,
       ControlCommand.screenOff => l.powerOff,
       ControlCommand.screenOn => l.powerOn,
