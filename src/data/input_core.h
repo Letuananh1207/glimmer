@@ -140,6 +140,7 @@ enum Act : uint8_t {
     ACT_INSIDE_KEY,    // stage 5: key [arg] (mods in x) for window [prog]
     ACT_FILE,          // P-2026-11-29.33: a file menu's item [arg] (FileCmd) on Explorer's selected file
     ACT_EMPTY_TRASH,   // P-2026-11-29.34: desktop Thùng rác › Dọn sạch — Explorer › Thùng rác with its confirm box
+    ACT_NOTE_OPEN,     // P-2026-11-29.35: Ghi chú › Tệp › Mở... — the Mở box
 };
 enum FileCmd : int8_t { FILE_OPEN, FILE_DELETE, FILE_RESTORE };
 
@@ -164,6 +165,7 @@ enum MenuItemId : uint8_t {
     MI_TOOLBARS, MI_CASCADE, MI_TILE_H, MI_TILE_V, MI_SHOW_DESKTOP, MI_TASKMGR, MI_LOCK, MI_BAR_PROPS,   // taskbar
     MI_FILE_OPEN, MI_FILE_WALLPAPER, MI_FILE_DELETE, MI_FILE_PROPS, MI_FILE_RESTORE, MI_FILE_CUT,        // a file
     MI_ICON_OPEN, MI_ICON_SHORTCUT, MI_ICON_DELETE, MI_ICON_RENAME, MI_ICON_PROPS, MI_BIN_EMPTY,         // an icon
+    MI_NOTE_NEW, MI_NOTE_OPEN, MI_NOTE_SAVE, MI_NOTE_SAVE_AS, MI_NOTE_PRINT, MI_NOTE_EXIT,               // Ghi chú
     MI_SEP = 0xFF,
 };
 // Rows top to bottom (MI_SEP = a separator); returns the count.
@@ -179,6 +181,8 @@ inline int menuRows(XPCore::MenuKind k, uint8_t* out) {
     static const uint8_t kIcon[] = {MI_ICON_OPEN, MI_SEP, MI_ICON_SHORTCUT, MI_ICON_DELETE, MI_ICON_RENAME, MI_SEP,
                                     MI_ICON_PROPS};
     static const uint8_t kBin[] = {MI_ICON_OPEN, MI_BIN_EMPTY, MI_SEP, MI_ICON_PROPS};
+    static const uint8_t kNote[] = {MI_NOTE_NEW, MI_NOTE_OPEN, MI_NOTE_SAVE, MI_NOTE_SAVE_AS, MI_SEP, MI_NOTE_PRINT,
+                                    MI_SEP, MI_NOTE_EXIT};
     const uint8_t* r = kWin;
     int n = (int)sizeof(kWin);
     switch (k) {
@@ -188,6 +192,7 @@ inline int menuRows(XPCore::MenuKind k, uint8_t* out) {
         case XPCore::MENU_FILE_TRASH: r = kTrash; n = (int)sizeof(kTrash); break;
         case XPCore::MENU_ICON_PROG:  r = kIcon;  n = (int)sizeof(kIcon);  break;
         case XPCore::MENU_ICON_TRASH: r = kBin;   n = (int)sizeof(kBin);   break;
+        case XPCore::MENU_NOTE_FILE:  r = kNote;  n = (int)sizeof(kNote);  break;
         default: break;
     }
     for (int i = 0; i < n; i++) out[i] = r[i];
@@ -206,6 +211,7 @@ inline uint8_t menuItem(XPCore::MenuKind k, int i) {
 inline int menuItems(XPCore::MenuKind k) {
     if (k == XPCore::MENU_ICON_PROG) return 5;
     if (k == XPCore::MENU_ICON_TRASH) return 3;
+    if (k == XPCore::MENU_NOTE_FILE) return 6;
     return k == XPCore::MENU_TASKBAR ? 8 : XPCore::fileMenu(k) ? 4 : 6;
 }
 // Lit (usable) items; the others are drawn dim and do nothing (Sắp xếp biểu tượng ▸: its sub-menu is not drawn).
@@ -213,6 +219,7 @@ inline bool menuEnabled(uint8_t id, bool minimized) {
     switch (id) {
         case MI_REFRESH: case MI_PROPS: case MI_CLOSE: case MI_SHOW_DESKTOP: case MI_TASKMGR: return true;
         case MI_FILE_OPEN: case MI_FILE_DELETE: case MI_FILE_RESTORE: case MI_ICON_OPEN: return true;
+        case MI_NOTE_OPEN: case MI_NOTE_EXIT: return true;
         case MI_BIN_EMPTY: return !minimized;   // the Recycle Bin's menu: [minimized] = it is empty
         case MI_RESTORE: return minimized;
         case MI_MIN:     return !minimized;
@@ -256,6 +263,8 @@ inline Action menuChoose(const Scene& s, int i) {
             return s.menuProg == XPCore::kDeskTrash ? act(ACT_OPEN, XPCore::PROG_EXPLORER, kPlaceTrash)
                                                     : act(ACT_OPEN, s.menuProg);
         case MI_BIN_EMPTY:    return act(ACT_EMPTY_TRASH);
+        case MI_NOTE_OPEN:    return act(ACT_NOTE_OPEN, XPCore::PROG_NOTE);
+        case MI_NOTE_EXIT:    return act(ACT_CLOSE, XPCore::PROG_NOTE);
         default:         return Action();
     }
 }
@@ -284,7 +293,7 @@ inline bool deviceWindow(int p) {
     return p == XPCore::PROG_MINES || p == XPCore::PROG_CLOCK || p == XPCore::PROG_TASKMGR
         || p == XPCore::PROG_DISPLAY || p == XPCore::PROG_CALC || p == XPCore::PROG_EXPLORER
         || p == XPCore::PROG_ADDREMOVE || p == XPCore::PROG_CONTROL || p == XPCore::PROG_REGION
-        || p == XPCore::PROG_AGENTCARDS;
+        || p == XPCore::PROG_AGENTCARDS || p == XPCore::PROG_SOL || p == XPCore::PROG_NOTE;
 }
 inline Action inside(const Scene& s, int x, int y, bool right, bool dbl = false) {
     if (y < 22 || y >= kBarY) return Action();
@@ -307,7 +316,8 @@ inline Action inside(const Scene& s, int x, int y, bool right, bool dbl = false)
 // Start open: what a click on (x, y) does.
 inline Action startClick(const Scene& s, int x, int y) {
     using namespace PointerCore;
-    if (folderHit(s.start, s.all, s.folder, x, y) == 0) return act(ACT_OPEN, folderProg(s.folder));
+    const int fi = folderHit(s.start, s.all, s.folder, x, y);
+    if (fi >= 0) return act(ACT_OPEN, folderProg(s.folder, fi));
     if (s.all && folderBox(s.start, s.folder).has(x, y)) return Action();   // the folder menu's frame
     const int sub = subHit(s.start, s.all, x, y);
     if (sub >= 0) {
@@ -496,8 +506,11 @@ inline Action keyAction(const Scene& s, uint8_t k, uint8_t mods, bool altTabUp) 
         if (s.all && s.folder >= 0) {                                   // inside a folder (one item)
             const int sub = folderRowOf(s.start, s.folder);
             switch (k) {
-                case KEY_DOWN: case KEY_UP: case KEY_TAB: return nav(true, sub, s.folder, 0, allRow);
-                case KEY_ENTER: case KEY_RIGHT: return act(ACT_OPEN, folderProg(s.folder));
+                case KEY_DOWN: case KEY_TAB:
+                    return nav(true, sub, s.folder, s.fitem < 0 ? 0 : (s.fitem + 1) % kFolderItems, allRow);
+                case KEY_UP:
+                    return nav(true, sub, s.folder, s.fitem <= 0 ? kFolderItems - 1 : s.fitem - 1, allRow);
+                case KEY_ENTER: case KEY_RIGHT: return act(ACT_OPEN, folderProg(s.folder, s.fitem < 0 ? 0 : s.fitem));
                 case KEY_LEFT: case KEY_ESC: return nav(true, sub, F_NONE, -1, allRow);
                 default: return Action();
             }

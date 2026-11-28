@@ -32,7 +32,8 @@ enum Icon : uint8_t { ICON_NONE, ICON_CLAWD, ICON_PHOTO, ICON_WEATHER, ICON_CLOC
                      // real pixels in their own colours on the title bar (4, 3) and the taskbar (button + 6, 220).
                      ICON_TASKMGR, ICON_DISPLAY, ICON_CALC, ICON_COMPUTER, ICON_PICTURES, ICON_TRASH, ICON_TRASH_FULL,
                      // P-2026-11-29.34: Thêm / gỡ (Start's CD box), Cài đặt (Start's Settings), Vùng (globe).
-                     ICON_ADDREMOVE, ICON_CONTROL, ICON_GLOBE };
+                     ICON_ADDREMOVE, ICON_CONTROL, ICON_GLOBE,
+                     ICON_SOL, ICON_NOTE };   // P-2026-11-29.35: Xếp bài (2 cards), Ghi chú (notebook)
 inline bool colorIcon(Icon i) { return i >= ICON_TASKMGR; }
 // The Explorer window's icon follows the place it shows (Máy tính / Ảnh của tôi / Thùng rác); its channel sets it.
 inline Icon& explorerIcon() { static Icon i = ICON_COMPUTER; return i; }
@@ -48,7 +49,8 @@ inline Btn buttonFor(const char* name) {
     if (!strcmp(name, "Info") || !strcmp(name, "Home")) return BTN_NONE;
     // P-2026-11-28.28–.32: system / Giải trí windows — their own taskbar button (no legacy Btn).
     if (!strcmp(name, "TaskMgr") || !strcmp(name, "Display") || !strcmp(name, "Calc") || !strcmp(name, "Explorer")
-        || !strcmp(name, "AddRemove") || !strcmp(name, "Control") || !strcmp(name, "Region"))
+        || !strcmp(name, "AddRemove") || !strcmp(name, "Control") || !strcmp(name, "Region")
+        || !strcmp(name, "Sol") || !strcmp(name, "Note"))
         return BTN_NONE;
     return BTN_CLAUDE;   // Attention, Agents, Claude, Codex, AI, Trend, Setup
 }
@@ -62,6 +64,8 @@ inline Icon iconFor(const char* name) {
     if (name && !strcmp(name, "Control")) return ICON_CONTROL;
     if (name && !strcmp(name, "Region")) return ICON_GLOBE;
     if (name && !strcmp(name, "AgentCards")) return ICON_CLAWD;
+    if (name && !strcmp(name, "Sol")) return ICON_SOL;    // P-2026-11-29.35
+    if (name && !strcmp(name, "Note")) return ICON_NOTE;
     if (name && (!strcmp(name, "TaskMgr") || !strcmp(name, "Display") || !strcmp(name, "Calc")
                  || !strcmp(name, "Explorer"))) {
         if (!strcmp(name, "TaskMgr")) return ICON_TASKMGR;
@@ -105,6 +109,8 @@ enum Prog : int8_t {
     PROG_CONTROL,                                 // Cài đặt = XP Control Panel, system
     PROG_REGION,                                  // Vùng và ngôn ngữ, system
     PROG_AGENTCARDS,                              // Thẻ agent, system
+    PROG_SOL,                                     // Xếp bài, skill Giải trí `fun` (P-2026-11-29.35)
+    PROG_NOTE,                                    // Ghi chú, skill Giải trí `fun`
     PROG_COUNT
 };
 static_assert(PROG_COUNT <= 32, "Control::Windows::minMask holds one bit per program");
@@ -112,7 +118,7 @@ inline const char* progName(int p) {
     static const char* const kName[PROG_COUNT] = {"Claude", "Codex", "AI", "Trend", "Agents",
                                                   "Photo", "Weather", "Forecast", "Clock", "Info", "Mines",
                                                   "TaskMgr", "Display", "Calc", "Explorer",
-                                                  "AddRemove", "Control", "Region", "AgentCards"};
+                                                  "AddRemove", "Control", "Region", "AgentCards", "Sol", "Note"};
     return p >= 0 && p < PROG_COUNT ? kName[p] : nullptr;
 }
 // kChannels[] name → program (case-insensitive like /api/channel); PROG_NONE
@@ -142,6 +148,8 @@ inline Icon progIcon(int p) {
         case PROG_ADDREMOVE:                return ICON_ADDREMOVE;
         case PROG_CONTROL:                  return ICON_CONTROL;
         case PROG_REGION:                   return ICON_GLOBE;
+        case PROG_SOL:                      return ICON_SOL;
+        case PROG_NOTE:                     return ICON_NOTE;
         case PROG_NONE:                     return ICON_NONE;
         default:                            return ICON_CLAWD;
     }
@@ -257,6 +265,8 @@ inline WinFrame frameOf(const char* name) {
         {"Control", {"Cài đặt", ICON_CONTROL, true}},
         {"Region", {"Vùng và ngôn ngữ", ICON_GLOBE, false}},
         {"AgentCards", {"Thẻ agent", ICON_CLAWD, false}},
+        {"Sol", {"Xếp bài", ICON_SOL, false}},           // P-2026-11-29.35
+        {"Note", {"Ghi chú", ICON_NOTE, false}},
     };
     for (const Row& r : kRows) if (name && !strcmp(r.name, name)) return r.f;
     if (name && !strcmp(name, "Explorer")) {                         // the place it shows
@@ -363,7 +373,7 @@ inline bool installed(const Installed& i, int p) {
         case PROG_PHOTO:   return i.photo;
         case PROG_WEATHER: case PROG_FORECAST: return i.weather;
         case PROG_CLOCK:   return i.clock;
-        case PROG_MINES: case PROG_CALC: return i.fun;
+        case PROG_MINES: case PROG_CALC: case PROG_SOL: case PROG_NOTE: return i.fun;
         default:           return false;
     }
 }
@@ -372,7 +382,7 @@ inline void noteRecent(int8_t recent[kRecentN], int p) {
     if (p == PROG_FORECAST) p = PROG_WEATHER;
     // System windows are not in Start's list; Máy tính bỏ túi is, as every program (P-2026-11-29.33).
     if (p < 0 || p == PROG_CLAUDE || p == PROG_CODEX || p == PROG_INFO || p == PROG_TASKMGR || p == PROG_DISPLAY
-        || p >= PROG_EXPLORER) return;
+        || (p >= PROG_EXPLORER && p <= PROG_AGENTCARDS)) return;
     int k = kRecentN - 1;
     for (int i = 0; i < kRecentN; i++) if (recent[i] == p) { k = i; break; }
     for (; k > 0; k--) recent[k] = recent[k - 1];
@@ -404,11 +414,12 @@ enum MenuKind : uint8_t { MENU_NONE, MENU_DESKTOP, MENU_WINDOW, MENU_START, MENU
                           MENU_FILE_PHOTO,    // P-2026-11-29.33: right click on a photo in Ảnh của tôi
                           MENU_FILE_TRASH,    //   … on a row of Thùng rác
                           MENU_ICON_PROG,     // P-2026-11-29.34: right click on a desktop program icon
-                          MENU_ICON_TRASH };  //   … on the Recycle Bin (Menu.minimized = it is empty)
+                          MENU_ICON_TRASH,    //   … on the Recycle Bin (Menu.minimized = it is empty)
+                          MENU_NOTE_FILE };   // P-2026-11-29.35: Ghi chú's Tệp menu (menu bar, at (2, 39))
 // The context menus drawn by xp_menu.cpp (items, separators, hover).
 inline bool contextMenu(MenuKind k) {
     return k == MENU_DESKTOP || k == MENU_WINDOW || k == MENU_TASKBAR || k == MENU_FILE_PHOTO || k == MENU_FILE_TRASH
-        || k == MENU_ICON_PROG || k == MENU_ICON_TRASH;
+        || k == MENU_ICON_PROG || k == MENU_ICON_TRASH || k == MENU_NOTE_FILE;
 }
 inline bool fileMenu(MenuKind k) { return k == MENU_FILE_PHOTO || k == MENU_FILE_TRASH; }
 constexpr int kMenuItemH = 17, kMenuSepH = 7, kMenuPad = 2;
@@ -416,6 +427,7 @@ constexpr int kMenuDeskW = 166, kMenuWinW = 128;
 constexpr int kMenuBarW = 177;                // P-2026-11-29.33 XP-Menu-Taskbar
 constexpr int kMenuPhotoW = 142, kMenuTrashW = 112;   // P-2026-11-29.33 XP-Menu-File
 constexpr int kMenuIconW = 112, kMenuBinW = 152;      // P-2026-11-29.34 XP-Menu-Icon
+constexpr int kMenuNoteW = 122;                       // P-2026-11-29.35 XP-Note-Menu
 // Desktop: 6 items, 3 separators → 127; window: 6 items, 1 separator → 113.
 // ── Alt+Tab (P-2026-11-28.29, XP-AltTab) ── the open windows, most recently used first: the top one, then
 // the others newest-opened first. Box W = max(12 + 40·cols, 160), H = 8 + 38·rows + 4 + 18 + 8, centred in
@@ -462,6 +474,7 @@ inline int menuW(MenuKind k) {
     if (k == MENU_FILE_TRASH) return kMenuTrashW;
     if (k == MENU_ICON_PROG) return kMenuIconW;
     if (k == MENU_ICON_TRASH) return kMenuBinW;
+    if (k == MENU_NOTE_FILE) return kMenuNoteW;
     return k == MENU_START || k == MENU_TURNOFF ? 240 : k == MENU_DESKTOP ? kMenuDeskW : kMenuWinW;
 }
 inline int menuH(MenuKind k) {
@@ -472,6 +485,7 @@ inline int menuH(MenuKind k) {
     if (k == MENU_FILE_TRASH) return 2 * kMenuPad + 4 * kMenuItemH + 3 * kMenuSepH;  // 93
     if (k == MENU_ICON_PROG) return 2 * kMenuPad + 5 * kMenuItemH + 2 * kMenuSepH;   // 103
     if (k == MENU_ICON_TRASH) return 2 * kMenuPad + 3 * kMenuItemH + 1 * kMenuSepH;  // 62
+    if (k == MENU_NOTE_FILE) return 2 * kMenuPad + 6 * kMenuItemH + 2 * kMenuSepH;   // 120
     return k == MENU_DESKTOP ? 2 * kMenuPad + 6 * kMenuItemH + 3 * kMenuSepH
                              : 2 * kMenuPad + 6 * kMenuItemH + 1 * kMenuSepH;
 }

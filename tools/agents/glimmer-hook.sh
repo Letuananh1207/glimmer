@@ -34,7 +34,7 @@ payload=$(jq -c 'def redact:
   detail:  ((.tool_input.command // .tool_input.file_path // .tool_input.path // "")
             | tostring | redact | .[0:60]),
   message: ((.message // .last_assistant_message // "") | tostring
-            | gsub("\\s+"; " ") | redact | .[0:80])
+            | gsub("\\s+"; " ") | redact | .[0:400])
 }' 2>/dev/null) || exit 0
 [ -n "$payload" ] || exit 0
 

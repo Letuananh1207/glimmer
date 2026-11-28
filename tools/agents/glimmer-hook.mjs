@@ -103,7 +103,7 @@ function payload(ev) {
     cwd: projectRoot(ev.cwd || "").replace(/\\/g, "/"),   // repo root; device takes the last segment
     tool: ev.tool_name || "",
     detail: redact(typeof detail === "string" ? detail : JSON.stringify(detail)).slice(0, 60),
-    message: redact(String(message).replace(/\s+/g, " ")).slice(0, 80),
+    message: redact(String(message).replace(/\s+/g, " ")).slice(0, 400),
   };
 }
 

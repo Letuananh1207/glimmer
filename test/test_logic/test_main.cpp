@@ -28,6 +28,10 @@
 #include "calc_core.h"
 #include "explorer_core.h"
 #include "cpl_core.h"
+#include "sol_core.h"
+#include "note_core.h"
+#include <string>
+#include <vector>
 #include <time.h>
 #include <initializer_list>
 #if defined(_WIN32)   // host tests on Windows (MinGW) lack the POSIX localtime_r
@@ -1633,19 +1637,23 @@ void test_start_recent_and_full_sub_menu() {
     TEST_ASSERT_EQUAL(PROG_AGENTS, progOfSub(L.sub[6]));
     TEST_ASSERT_EQUAL(PROG_NONE, progOfSub(L.sub[1]));            // a folder opens nothing by itself
     TEST_ASSERT_EQUAL(F_GAMES, folderOfSub(L.sub[1]));
-    TEST_ASSERT_EQUAL(PROG_MINES, folderProg(F_GAMES));
-    TEST_ASSERT_EQUAL(PROG_CALC, folderProg(F_ACCESSORIES));
-    // Its menu opens to the left, level with the folder: (5, 22, 140 × 24), the row (6, 24, 138 × 20).
+    // P-2026-11-29.35: 2 programs each, A–Z — Trò chơi = Dò mìn, Xếp bài; Phụ kiện = Ghi chú, Máy tính bỏ túi.
+    TEST_ASSERT_EQUAL(PROG_MINES, folderProg(F_GAMES, 0));
+    TEST_ASSERT_EQUAL(PROG_SOL, folderProg(F_GAMES, 1));
+    TEST_ASSERT_EQUAL(PROG_NOTE, folderProg(F_ACCESSORIES, 0));
+    TEST_ASSERT_EQUAL(PROG_CALC, folderProg(F_ACCESSORIES, 1));
+    // Its menu opens to the left, level with the folder: (5, 22, 140 × 44), rows (6, 24 / 44, 138 × 20).
     const PointerCore::Rect b = folderBox(L, F_GAMES);
     TEST_ASSERT_EQUAL(5, b.x);
     TEST_ASSERT_EQUAL(22, b.y);
     TEST_ASSERT_EQUAL(140, b.w);
-    TEST_ASSERT_EQUAL(24, b.h);
+    TEST_ASSERT_EQUAL(44, b.h);
     TEST_ASSERT_EQUAL(0, folderHit(L, true, F_GAMES, 20, 30));
-    TEST_ASSERT_EQUAL(-1, folderHit(L, true, F_GAMES, 20, 45));    // its bottom border
+    TEST_ASSERT_EQUAL(1, folderHit(L, true, F_GAMES, 20, 50));
+    TEST_ASSERT_EQUAL(-1, folderHit(L, true, F_GAMES, 20, 65));    // its bottom border
     TEST_ASSERT_EQUAL(-1, folderHit(L, true, F_NONE, 20, 30));
     TEST_ASSERT_EQUAL(-1, startHit(L, true, 60, 40, F_GAMES));     // Claude's row under the folder menu
-    TEST_ASSERT_EQUAL(0, startHit(L, true, 60, 60, F_GAMES));      // below it: Claude
+    TEST_ASSERT_EQUAL(1, startHit(L, true, 60, 70, F_GAMES));      // below it: Codex
     TEST_ASSERT_EQUAL(0, startHit(L, true, 60, 40));
     // Giải trí off: no folders.
     startLayout(startIn("agent,photo,weather,clock", true), L);
@@ -1653,6 +1661,188 @@ void test_start_recent_and_full_sub_menu() {
     TEST_ASSERT_EQUAL(164, L.subBox.h);
     TEST_ASSERT_EQUAL(-1, folderRowOf(L, F_ACCESSORIES));
     TEST_ASSERT_EQUAL(0, folderBox(L, F_ACCESSORIES).w);
+}
+
+// P-2026-11-29.35 Xếp bài: the deal, the rules, XP Standard scoring, the clicks, win / stuck.
+static Sol::Game solEmpty() {
+    Sol::Game g;
+    // everything in the stock, other piles empty
+    for (int i = 0; i < 52; i++) g.cards[i] = (uint8_t)i;
+    g.start[Sol::P_STOCK] = 0;
+    for (int p = Sol::P_WASTE; p <= Sol::P_COUNT; p++) g.start[p] = 52;
+    memset(g.down, 0, sizeof(g.down));
+    return g;
+}
+// Move card [c] (wherever it is) onto the end of pile [to].
+static void solPut(Sol::Game& g, uint8_t c, int to) {
+    for (int p = 0; p < Sol::P_COUNT; p++)
+        for (int i = 0; i < Sol::size(g, p); i++)
+            if (Sol::at(g, p, i) == c) {
+                // bring it to the top of its pile, then move one
+                const int n = Sol::size(g, p);
+                for (int k = i; k < n - 1; k++) {
+                    uint8_t& a = g.cards[g.start[p] + k];
+                    uint8_t& b = g.cards[g.start[p] + k + 1];
+                    const uint8_t t = a; a = b; b = t;
+                }
+                Sol::moveRun(g, p, 1, to);
+                return;
+            }
+}
+static int solCX(int k) { return Sol::colX(k) + 10; }
+
+void test_sol_deal_and_rules() {
+    using namespace Sol;
+    Game g;
+    int seed = 7;
+    deal(g, [&seed](int n) { seed = seed * 1103515245 + 12345; return (int)((unsigned)seed % (unsigned)n); });
+    TEST_ASSERT_EQUAL(24, size(g, P_STOCK));
+    for (int c = 0; c < 7; c++) {
+        TEST_ASSERT_EQUAL(c + 1, size(g, P_TAB0 + c));
+        TEST_ASSERT_EQUAL(c, g.down[c]);
+    }
+    bool seen[52] = {};
+    for (int i = 0; i < 52; i++) seen[g.cards[i]] = true;
+    for (int i = 0; i < 52; i++) TEST_ASSERT_TRUE(seen[i]);        // every card once
+    // rules: K on an empty column, 7♥ on 8♠, not on 8♦; A then 2 of the same suit on a foundation
+    Game e = solEmpty();
+    const uint8_t K_S = 12, H7 = 13 + 6, S8 = 7, D8 = 39 + 7, A_C = 26, C2 = 27;
+    TEST_ASSERT_TRUE(fits(e, K_S, P_TAB0, 1));
+    TEST_ASSERT_FALSE(fits(e, H7, P_TAB0, 1));
+    solPut(e, S8, P_TAB0 + 1);
+    TEST_ASSERT_TRUE(fits(e, H7, P_TAB0 + 1, 1));
+    solPut(e, D8, P_TAB0 + 2);
+    TEST_ASSERT_FALSE(fits(e, H7, P_TAB0 + 2, 1));
+    TEST_ASSERT_TRUE(fits(e, A_C, P_FOUND0, 1));
+    TEST_ASSERT_FALSE(fits(e, C2, P_FOUND0, 1));
+    solPut(e, A_C, P_FOUND0);
+    TEST_ASSERT_TRUE(fits(e, C2, P_FOUND0, 1));
+    TEST_ASSERT_FALSE(fits(e, C2, P_FOUND0, 2));                   // one card at a time
+}
+
+void test_sol_clicks_and_score() {
+    using namespace Sol;
+    Game g = solEmpty();
+    // column 0: 8♠ face up; the waste: 7♥ (top); the stock: the rest
+    solPut(g, 7, P_TAB0);
+    solPut(g, 13 + 6, P_WASTE);
+    const int ty = kTopY + 10;
+    // click the waste: selected; click column 0: moved (+5)
+    TEST_ASSERT_TRUE(click(g, solCX(1), ty, false));
+    TEST_ASSERT_EQUAL(P_WASTE, g.selPile);
+    TEST_ASSERT_TRUE(click(g, solCX(0), kTabY + 10, false));
+    TEST_ASSERT_EQUAL(2, size(g, P_TAB0));
+    TEST_ASSERT_EQUAL(5, g.score);
+    TEST_ASSERT_EQUAL(-1, g.selPile);
+    TEST_ASSERT_TRUE(g.started);
+    // an illegal place drops the selection
+    click(g, solCX(0), kTabY + 15, false);                         // select 7♥ (the top of column 0)
+    TEST_ASSERT_EQUAL(P_TAB0, g.selPile);
+    click(g, solCX(5), kTabY + 10, false);                         // empty column: only a K
+    TEST_ASSERT_EQUAL(-1, g.selPile);
+    TEST_ASSERT_EQUAL(2, size(g, P_TAB0));
+    // the stock: one card to the waste; a double click of an A sends it up (+10)
+    const int before = size(g, P_STOCK);
+    click(g, solCX(0), ty, false);
+    TEST_ASSERT_EQUAL(before - 1, size(g, P_STOCK));
+    TEST_ASSERT_EQUAL(1, size(g, P_WASTE));
+    Game a = solEmpty();
+    solPut(a, 0, P_TAB0 + 3);                                       // A♠ alone in column 3
+    TEST_ASSERT_TRUE(click(a, solCX(3), kTabY + 5, true));
+    TEST_ASSERT_EQUAL(1, size(a, P_FOUND0));
+    TEST_ASSERT_EQUAL(10, a.score);
+    // a face-down top turns (+5)
+    Game d = solEmpty();
+    solPut(d, 30, P_TAB0 + 2);
+    d.down[2] = 1;
+    TEST_ASSERT_TRUE(click(d, solCX(2), kTabY + 5, false));
+    TEST_ASSERT_EQUAL(0, d.down[2]);
+    TEST_ASSERT_EQUAL(5, d.score);
+    // the clock: −2 every 10 s
+    a.score = 10;
+    for (int i = 0; i < 10; i++) second(a);
+    TEST_ASSERT_EQUAL(10, a.secs);
+    TEST_ASSERT_EQUAL(8, a.score);
+    // recycling the waste: −100, floored at 0
+    Game r = solEmpty();
+    while (size(r, P_STOCK)) moveRun(r, P_STOCK, 1, P_WASTE);
+    r.score = 30;
+    click(r, solCX(0), ty, false);
+    TEST_ASSERT_EQUAL(52, size(r, P_STOCK));
+    TEST_ASSERT_EQUAL(0, r.score);
+}
+
+void test_sol_win_stuck_geometry() {
+    using namespace Sol;
+    Game w = solEmpty();
+    for (int s2 = 0; s2 < 4; s2++) for (int k = 0; k < 13; k++) solPut(w, (uint8_t)(s2 * 13 + k), P_FOUND0 + s2);
+    TEST_ASSERT_TRUE(won(w));
+    settle(w);
+    TEST_ASSERT_EQUAL(BOX_WIN, w.box);
+    // stuck: 3 kings alone in columns with nothing anywhere else that can move
+    Game st = solEmpty();
+    while (size(st, P_STOCK)) moveRun(st, P_STOCK, 1, P_TAB0);     // all in column 0, face up from index 0
+    st.down[0] = 51;                                               // all face down but the top: a turn is a move
+    TEST_ASSERT_TRUE(anyMove(st));
+    // geometry: a long column steps less so its bottom stays ≤ 195
+    Game c = solEmpty();
+    for (int i = 0; i < 6; i++) solPut(c, (uint8_t)(13 + i), P_TAB0 + 6);
+    c.down[6] = 6;
+    for (int i = 12; i >= 0; i--) solPut(c, (uint8_t)(i), P_TAB0 + 6);
+    TEST_ASSERT_TRUE(upStep(c, 6) < 12);
+    TEST_ASSERT_TRUE(colBottom(c, 6) <= kBottom);
+    const Spot sp = spotAt(c, colX(2) + 5, kTopY + 5);
+    TEST_ASSERT_EQUAL(-1, sp.pile);                                // the gap between waste and foundations
+}
+
+// P-2026-11-29.35 Ghi chú: word wrap at 30 characters (UTF-8), the scroll bar, the Mở box.
+void test_note_wrap_scroll() {
+    using namespace NoteCore;
+    std::vector<std::string> out;
+    auto w = wrap([&out](const char* s2, int n) { out.push_back(std::string(s2, n)); });
+    const char* t = "Claude \xC2\xB7 glimmer \xC2\xB7 14:02\n"
+                    "Th\xC3\xAAm / g\xE1\xBB\xA1 ch\xC6\xB0\xC6\xA1ng tr\xC3\xACnh, C\xC3\xA0i \xC4\x91\xE1\xBA\xB7t, V\xC3\xB9ng\n\n";
+    for (const char* p = t; *p; p++) w.push(*p);
+    w.end();
+    TEST_ASSERT_EQUAL(4, (int)out.size());
+    TEST_ASSERT_EQUAL_STRING("Claude \xC2\xB7 glimmer \xC2\xB7 14:02", out[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("Th\xC3\xAAm / g\xE1\xBB\xA1 ch\xC6\xB0\xC6\xA1ng tr\xC3\xACnh, C\xC3\xA0i", out[1].c_str());   // 27 chars
+    TEST_ASSERT_EQUAL_STRING("\xC4\x91\xE1\xBA\xB7t, V\xC3\xB9ng", out[2].c_str());
+    TEST_ASSERT_EQUAL(0, (int)out[3].size());                      // the blank line between entries
+    // a word longer than a line breaks
+    out.clear();
+    auto w2 = wrap([&out](const char* s2, int n) { out.push_back(std::string(s2, n)); });
+    for (int i = 0; i < 35; i++) w2.push('x');
+    w2.end();
+    TEST_ASSERT_EQUAL(2, (int)out.size());
+    TEST_ASSERT_EQUAL(30, (int)out[0].size());
+    // scroll bar: short notes fill the track; ▲ / ▼ one line, the track one page
+    TEST_ASSERT_EQUAL(kBarH - 32, thumb(10, 0).h);
+    TEST_ASSERT_EQUAL(0, maxTop(10));
+    TEST_ASSERT_EQUAL(27, maxTop(40));
+    TEST_ASSERT_EQUAL(1, scrollClick(230, 205, 0, 40));
+    TEST_ASSERT_EQUAL(0, scrollClick(230, 45, 0, 40));
+    TEST_ASSERT_EQUAL(13, scrollClick(230, 180, 0, 40));
+    TEST_ASSERT_EQUAL(27, clampTop(99, 40));
+    // menu bar and the Mở box
+    TEST_ASSERT_EQUAL(0, menuAt(10, 30));
+    TEST_ASSERT_EQUAL(4, menuAt(170, 30));
+    TEST_ASSERT_EQUAL(1, listRowAt(50, 112));
+    TEST_ASSERT_EQUAL(2, listTop(4, 8));
+    char f[24];
+    fileName("my app!", f, sizeof(f));
+    TEST_ASSERT_EQUAL_STRING("my_app_", f);
+    // Ghi chú's Tệp menu: Mở... (item 1), Thoát (item 5)
+    TEST_ASSERT_EQUAL(122, XPCore::menuW(XPCore::MENU_NOTE_FILE));
+    TEST_ASSERT_EQUAL(120, XPCore::menuH(XPCore::MENU_NOTE_FILE));
+    InputCore::Scene sc;
+    sc.menu = XPCore::MENU_NOTE_FILE;
+    sc.menuX = 2; sc.menuY = 39;
+    TEST_ASSERT_EQUAL(InputCore::ACT_NOTE_OPEN, InputCore::leftClick(sc, 30, 39 + 2 + 17 + 8, false).kind);
+    TEST_ASSERT_EQUAL(InputCore::ACT_NONE, InputCore::leftClick(sc, 30, 39 + 2 + 8, false).kind);   // Mới: dim
+    const InputCore::Action ex = InputCore::leftClick(sc, 30, 39 + 2 + 5 * 17 + 2 * 7 + 8, false);
+    TEST_ASSERT_EQUAL(InputCore::ACT_CLOSE, ex.kind);
+    TEST_ASSERT_EQUAL(XPCore::PROG_NOTE, ex.prog);
 }
 
 // P-2026-11-29.34: Thêm / gỡ chương trình — rows, the opened row, its button, R-SK-1, the pack toggled.
@@ -1903,7 +2093,10 @@ void test_start_folders_click() {
     s.folder = PointerCore::F_ACCESSORIES;
     a = leftClick(s, 40, 10, false);
     TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
-    TEST_ASSERT_EQUAL(XPCore::PROG_CALC, a.prog);
+    TEST_ASSERT_EQUAL(XPCore::PROG_NOTE, a.prog);
+    TEST_ASSERT_EQUAL(XPCore::PROG_CALC, leftClick(s, 40, 30, false).prog);
+    s.folder = PointerCore::F_GAMES;
+    TEST_ASSERT_EQUAL(XPCore::PROG_SOL, leftClick(s, 40, 50, false).prog);
     // A program row of the sub-menu opens it, as before.
     a = leftClick(s, 180, s.start.subRow[2].y + 5, false);
     TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
@@ -2827,6 +3020,10 @@ int main(int, char**) {
     RUN_TEST(test_cpl_addremove);
     RUN_TEST(test_cpl_dialogs);
     RUN_TEST(test_icon_menus);
+    RUN_TEST(test_sol_deal_and_rules);
+    RUN_TEST(test_sol_clicks_and_score);
+    RUN_TEST(test_sol_win_stuck_geometry);
+    RUN_TEST(test_note_wrap_scroll);
     RUN_TEST(test_desk_icons_fun);
     RUN_TEST(test_mines_view);
     RUN_TEST(test_pointer_turnoff_and_hot);

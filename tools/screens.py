@@ -635,7 +635,8 @@ def task_bands(sc, x, w, r0, r1):
 PROG_ICON = {"Photo": "photo", "Weather": "weather", "Forecast": "weather", "Clock": "clock", "Info": "info",
              "Mines": "mines", "TaskMgr": "taskmgr", "Display": "display", "Calc": "calc", "Explorer": "computer",
              "Pictures": "pictures", "Trash": "trash", "TrashFull": "trash_full",
-             "AddRemove": "addremove", "Control": "control", "Region": "globe"}   # P-2026-11-29.34
+             "AddRemove": "addremove", "Control": "control", "Region": "globe",   # P-2026-11-29.34
+             "Sol": "sol", "Note": "note"}                                      # P-2026-11-29.35
 _BTN_PROG = {"claude": "Claude", "photo": "Photo", "weather": "Weather", "clock": "Clock"}
 
 
@@ -732,6 +733,9 @@ MENU_KIND = {   # kind → (w, h, rows, right limit, bottom limit)
     "icon_prog": (112, 103, MENU_ICON_PROG, 240, 214),
     "icon_trash": (152, 62, menu_icon_trash(False), 240, 214),
     "icon_trash_empty": (152, 62, menu_icon_trash(True), 240, 214),
+    "note_file": (122, 120, [("Mới", True, False), ("Mở...", False, False), ("Lưu", True, False),
+                             ("Lưu thành...", True, False), None, ("In...", True, False), None,
+                             ("Thoát", False, False)], 240, 214),   # P-2026-11-29.35
 }
 
 
@@ -1194,7 +1198,8 @@ def _xp_icon(name):
 COLOR_ICON = {"taskmgr": ("xp", "TaskMgr"), "calc": ("xp", "Calc"), "computer": ("xp", "Computer"),
               "trash": ("xp", "TrashSmall"), "trash_full": ("xp", "TrashSmallFull"),
               "display": ("start", "Desktop"), "pictures": ("start", "Photo"),
-              "addremove": ("start", "AddRemove"), "control": ("start", "Settings"), "globe": ("xp", "Globe")}
+              "addremove": ("start", "AddRemove"), "control": ("start", "Settings"), "globe": ("xp", "Globe"),
+              "sol": ("xp", "Sol"), "note": ("xp", "Note")}
 
 
 def color_icon(sc, icon, x, y, scale=1):
@@ -1210,6 +1215,7 @@ START_ROW = {   # program → (icon source, icon name, label, icon dy) — chann
     "Agents": ("mines", "StartAgents", "Agents", 2),
     "Claude": ("start", "SmallClawd", "Claude", 5), "Codex": ("start", "SmallCodex", "Codex", 4),
     "Calc": ("xp", "Calc", "Máy tính bỏ túi", 2),
+    "Sol": ("xp", "Sol", "Xếp bài", 2), "Note": ("xp", "Note", "Ghi chú", 2),
 }
 # P-2026-11-29.33 (xp_start.cpp kFolder): XP's folder 16 — rects (x, y, w, h, colour).
 FOLDER16 = [(0, 2, 7, 1, "9C6A14"), (0, 3, 1, 1, "9C6A14"), (6, 3, 1, 1, "9C6A14"), (0, 4, 16, 1, "9C6A14"),
@@ -1311,17 +1317,19 @@ def start_menu(sc, skills=("agent", "photo", "weather", "clock"), all_open=False
                 sc.rect(145, y, 94, 20, sel)
             run_icon(sc, icon(src, name), 147, y + dy)
             sc.text("JBMono-11", label, 166, y + 4, X["WHITE"] if lit else X["BLACK"]); y += 20
-        if folder in folders:
+        if folder in folders:   # P-2026-11-29.35: 2 programs each, (5, 2 + 20k, 140 × 44)
             k = folders.index(folder)
             by = 2 + 20 * k
-            sc.rect(5, by, 140, 24, X["MENU_BORDER"]); sc.rect(6, by + 1, 138, 22, X["WHITE"])
-            fg = X["WHITE"] if folder_lit else X["BLACK"]
-            if folder_lit:
-                sc.rect(6, by + 2, 138, 20, sel)
-            if folder == "Trò chơi":
-                run_icon(sc, _mines_icon("StartMines"), 8, by + 4); sc.text("JBMono-11", "Dò mìn", 27, by + 6, fg)
-            else:
-                run_icon(sc, _xp_icon("Calc"), 9, by + 4); sc.text("JBMono-11", "Máy tính bỏ túi", 27, by + 6, fg)
+            sc.rect(5, by, 140, 44, X["MENU_BORDER"]); sc.rect(6, by + 1, 138, 42, X["WHITE"])
+            items = ([("mines", "StartMines", 8, "Dò mìn"), ("xp", "Sol", 9, "Xếp bài")] if folder == "Trò chơi"
+                     else [("xp", "Note", 9, "Ghi chú"), ("xp", "Calc", 9, "Máy tính bỏ túi")])
+            for i, (src, name, ix, lab) in enumerate(items):
+                ry = by + 2 + 20 * i
+                lit = folder_lit is True and i == 0 or folder_lit == i + 1
+                if lit:
+                    sc.rect(6, ry, 138, 20, sel)
+                run_icon(sc, _mines_icon(name) if src == "mines" else _xp_icon(name), ix, ry + 2)
+                sc.text("JBMono-11", lab, 27, ry + 4, X["WHITE"] if lit else X["BLACK"])
 
 
 # ── Tắt máy tính (channels/xp_turnoff.cpp, P-2026-11-27.24) ──
@@ -2616,6 +2624,193 @@ def agent_cards(sc, pin=True, lst=True, night=False):
     taskbar(sc, windows=["Claude", "AgentCards"], top=None, tray_weather=True, badge=0)
 
 
+# ── P-2026-11-29.35 (ch_sol.cpp, ch_note.cpp): Xếp bài, Ghi chú ──
+SUITS = ["Spade", "Heart", "Club", "Diamond"]   # sol_core.h order
+RANKS = {1: "A", 11: "J", 12: "Q", 13: "K"}
+
+
+def _mono(sc, name, x0, y0, color):
+    _, runs = _xp_icon(name)
+    for x, y, w, _c in runs:
+        sc.rect(x0 + x, y0 + y, w, 1, color)
+
+
+def _edge(sc, x, y, h, inside):
+    sc.rect(x + 1, y, 28, 1, X["BLACK"]); sc.rect(x, y + 1, 1, h - 1, X["BLACK"]); sc.rect(x + 29, y + 1, 1, h - 1, X["BLACK"])
+    if h >= 40:
+        sc.rect(x + 1, y + 39, 28, 1, X["BLACK"])
+    sc.rect(x + 1, y + 1, 28, 38 if h >= 40 else h - 1, inside)
+
+
+def _back(sc, x, y, h=40):
+    _edge(sc, x, y, h, X["WHITE"])
+    core = 34 if h >= 40 else h - 3
+    if core <= 0:
+        return
+    sc.rect(x + 3, y + 3, 24, core, hx("1C4FBF"))
+    for j in range(core):
+        for i in range((4 - j % 4) % 4, 24, 4):
+            sc.pixel(x + 3 + i, y + 3 + j, hx("5A9BF6"))
+
+
+def _face(sc, x, y, card, sel=False, h=40):
+    rk, st = card
+    red = st in (1, 3)
+    paper = X["BLACK"] if sel else X["WHITE"]
+    ink = (hx("00E0E0") if sel else hx("C1272D")) if red else (X["WHITE"] if sel else X["BLACK"])
+    _edge(sc, x, y, h, paper)
+    sc.text("JBMono-12B", RANKS.get(rk, str(rk)), x + 3, y + 1, ink)
+    _mono(sc, SUITS[st] + "7", x + 21, y + 3, ink)
+    if h >= 40:
+        _mono(sc, SUITS[st] + "14", x + 8, y + 20, ink)
+
+
+def _slot(sc, x, y):
+    sc.rect(x, y, 30, 40, hx("008000")); sc.outline(x, y, 30, 40, hx("00A000"))
+
+
+def solitaire(sc, top, cols, score=0, secs=0, box=None, stock=True, sel=None):
+    """top = [waste card | None, f0, f1, f2, f3]; cols[k] = (downs, [cards up]); sel = (col, index in up)."""
+    window(sc, "Xếp bài", "sol")
+    sc.rect(2, 22, 236, 174, hx("008000"))
+    if stock:
+        _back(sc, 5, 26)
+    else:
+        _slot(sc, 5, 26)
+        sc.hline(26, 41, 8, hx("00C000")); sc.hline(26, 46, 8, hx("00C000"))
+        sc.vline(25, 42, 4, hx("00C000")); sc.vline(34, 42, 4, hx("00C000"))
+    for i, c in enumerate(top):
+        x = 5 + 33 * (1 if i == 0 else 2 + i)
+        if c:
+            _face(sc, x, 26, c)
+        else:
+            _slot(sc, x, 26)
+    for k, (d, up) in enumerate(cols):
+        x = 5 + 33 * k
+        n = d + len(up)
+        if not n:
+            _slot(sc, x, 72)
+            continue
+        ys = [72 + 4 * i if i < d else 72 + 4 * d + 12 * (i - d) for i in range(n)]
+        for i in range(n):
+            h = 40 if i == n - 1 else ys[i + 1] - ys[i]
+            if i < d:
+                _back(sc, x, ys[i], h)
+            else:
+                lit = sel is not None and sel[0] == k and i - d >= sel[1]
+                _face(sc, x, ys[i], up[i - d], lit, h)
+    sc.rect(2, 196, 236, 18, X["BODY"]); sc.hline(2, 196, 236, X["DIM"])
+    sc.text("JBMono-11", f"Điểm: {score} Giờ: {secs // 60}:{secs % 60:02d}", 232, 200, X["BLACK"], "TR")
+    if box:
+        sc.rect(18, 60, 204, 110, X["FRAME"])
+        for i, c in enumerate(("3D95FF", "2B80F5", "1C6BE8", "0F5BDC")):
+            sc.rect(18, 60 + 5 * i, 204, 5, hx(c))
+        sc.rect(20, 80, 200, 88, X["BODY"])
+        sc.text("JBMono-12B", "Xếp bài", 24, 63, X["WHITE"])
+        sc.rect(204, 63, 14, 14, X["CLOSE"])
+        for i in range(8):
+            sc.pixel(207 + i, 66 + i, X["WHITE"]); sc.pixel(214 - i, 66 + i, X["WHITE"])
+        run_icon(sc, _xp_icon("Sol"), 28, 90, 2)
+        sc.text("JBMono-11", "Bạn thắng!" if box == "win" else "Hết nước đi.", 68, 89, X["BLACK"])
+        sc.text("JBMono-11", "Chơi ván mới?", 68, 103, X["BLACK"])
+        push_button(sc, 58, 140, 56, 21, "Có", "hot")
+        push_button(sc, 126, 140, 56, 21, "Không", "up")
+    taskbar(sc, windows=["Claude", "Sol"], top=None, tray_weather=True, badge=0)
+
+
+NOTE_TEXT = ["Claude · glimmer · 14:02", "Đã chốt P-2026-11-29.34:", "Thêm / gỡ chương trình, Cài",
+             "đặt, Vùng, Thẻ agent và menu", "biểu tượng desktop.", "", "Codex · glimmer · 13:40",
+             "Đã áp P-.33 vào firmware: menu", "thanh tác vụ, Phụ kiện / Trò", "chơi trong Start, menu tệp.",
+             "Build xong, RAM 52%.", "", "Claude · glimmer · 12:15"]
+
+
+def _note_arrow(sc, y, up):
+    sc.rect(222, y, 16, 16, hx("93A9E0")); sc.rect(223, y + 1, 14, 14, hx("C3D3FD"))
+    for r in range(4):
+        w = 1 + 2 * r if up else 7 - 2 * r
+        sc.hline(222 + 8 - (w + 1) // 2, y + 6 + r, w, hx("4D6185"))
+
+
+def notepad(sc, file="glimmer", lines=NOTE_TEXT, total=40, top=0, menu_open=False, open_box=False):
+    window(sc, f"{file} - Ghi chú" if file else "Không tên - Ghi chú", "note")
+    sc.rect(2, 22, 236, 17, X["BODY"]); sc.hline(2, 39, 236, X["WHITE"])
+    for lab, x in (("Tệp", 6), ("Sửa", 35), ("Định dạng", 64), ("Xem", 135), ("Trợ giúp", 164)):
+        sc.text("JBMono-11", lab, x, 25, X["BLACK"])
+    sc.rect(2, 40, 220, 174, X["WHITE"])
+    if not file:
+        sc.rect(5, 43, 1, 12, X["BLACK"]); sc.rect(222, 40, 16, 174, hx("F4F3EE"))
+    else:
+        for i, t in enumerate(lines[:13]):
+            if t:
+                sc.text("JBMono-11", t, 5, 43 + 13 * i, X["BLACK"])
+        sc.rect(222, 40, 16, 173, hx("F4F3EE"))
+        _note_arrow(sc, 40, True); _note_arrow(sc, 197, False)
+        track = 173 - 32
+        h = max(10, track * 13 // total) if total > 13 else track
+        y = 56 + ((track - h) * min(top, total - 13) // (total - 13) if total > 13 else 0)
+        sc.rect(222, y, 16, h, hx("93A9E0")); sc.rect(223, y + 1, 14, h - 2, hx("C3D3FD"))
+        for i in (-1, 0, 1):
+            sc.hline(226, y + h // 2 + 3 * i, 8, hx("7F95CF"))
+    if menu_open:
+        sc.rect(2, 22, 29, 17, X["SELECT"]); sc.text("JBMono-11", "Tệp", 6, 25, X["WHITE"])
+        menu(sc, "note_file", 2, 39, hover=1)
+    if open_box:
+        sc.rect(12, 44, 216, 150, X["FRAME"])
+        for i, c in enumerate(("3D95FF", "2B80F5", "1C6BE8", "0F5BDC")):
+            sc.rect(12, 44 + 5 * i, 216, 5, hx(c))
+        sc.rect(14, 64, 212, 128, X["BODY"])
+        sc.text("JBMono-12B", "Mở", 18, 47, X["WHITE"])
+        sc.rect(210, 47, 14, 14, X["CLOSE"])
+        for i in range(8):
+            sc.pixel(213 + i, 50 + i, X["WHITE"]); sc.pixel(220 - i, 50 + i, X["WHITE"])
+        sc.text("JBMono-11", "Tìm trong:", 18, 71, X["BLACK"])
+        sc.outline(92, 68, 128, 18, X["FIELD_BORDER"]); sc.rect(93, 69, 126, 16, X["WHITE"])
+        sc.text("JBMono-11", "Ghi chú", 95, 71, X["BLACK"])
+        sc.rect(204, 70, 14, 14, X["BTN"])
+        for r in range(4):
+            sc.hline(207 + r, 76 + r, 8 - 2 * r, X["WHITE"])
+        sc.outline(18, 90, 204, 56, X["FIELD_BORDER"]); sc.rect(19, 91, 202, 54, X["WHITE"])
+        for r, (nm, t) in enumerate((("glimmer.txt", "14:02"), ("app.txt", "12:40"), ("web.txt", "hôm qua"))):
+            y = 92 + 17 * r
+            lit = r == 0
+            if lit:
+                sc.rect(19, y, 202, 17, X["SELECT"])
+            run_icon(sc, _xp_icon("Note"), 22, y + 1)
+            sc.text("JBMono-11", nm, 42, y + 3, X["WHITE"] if lit else X["BLACK"])
+            sc.text("JBMono-11", t, 216, y + 3, X["WHITE"] if lit else X["BLACK"], "TR")
+        sc.text("JBMono-11", "Tên tệp:", 18, 155, X["BLACK"])
+        sc.outline(78, 152, 142, 18, X["FIELD_BORDER"]); sc.rect(79, 153, 140, 16, X["WHITE"])
+        sc.text("JBMono-11", "glimmer.txt", 81, 155, X["BLACK"])
+        push_button(sc, 104, 172, 56, 21, "Mở", "hot")
+        push_button(sc, 164, 172, 56, 21, "Hủy", "up")
+    taskbar(sc, windows=["Claude", "Note"], top=None, tray_weather=True, badge=0)
+
+
+SOL_PLAY = dict(top=[(7, 1), (2, 1), (1, 0), None, None],
+                cols=[(0, [(13, 0), (12, 1), (11, 2)]), (1, [(12, 2)]), (1, [(9, 3), (8, 2)]),
+                      (2, [(10, 3), (9, 0)]), (0, []), (4, [(6, 2), (5, 1)]), (5, [(4, 0)])],
+                score=35, secs=84, sel=(2, 1))
+SOL_WIN = dict(top=[None, (13, 1), (13, 0), (13, 3), (13, 2)], cols=[(0, [])] * 7, score=645, secs=252,
+               box="win", stock=False)
+
+SCREENS_P35 = [
+    ("Xếp bài", "XP-Sol-Play · 8♣ chọn", lambda s: solitaire(s, **SOL_PLAY), "XPSolPlay"),
+    ("Xếp bài · thắng", "XP-Sol-Win", lambda s: solitaire(s, **SOL_WIN), "XPSolWin"),
+    ("Ghi chú", "XP-Note", lambda s: notepad(s), "XPNote"),
+    ("Ghi chú · menu Tệp", "XP-Note-Menu", lambda s: notepad(s, menu_open=True), "XPNoteMenu"),
+    ("Ghi chú · Mở", "XP-Note-Open", lambda s: notepad(s, open_box=True), "XPNoteOpen"),
+    ("Ghi chú · trống", "XP-Note-Empty", lambda s: notepad(s, file=""), "XPNoteEmpty"),
+    ("Start · Phụ kiện 2 mục", "XP-Start-Acc2",
+     lambda s: (desktop(s, one_col=True, skills=FUN5),
+                start_menu(s, skills=FUN5, all_open=True, show_agents=True, folder="Phụ kiện", folder_lit=1),
+                taskbar(s, windows=[], tray_weather=True, start_down=True)), "XPStartAcc2"),
+    ("Start · Trò chơi 2 mục", "XP-Start-Games2",
+     lambda s: (desktop(s, one_col=True, skills=FUN5),
+                start_menu(s, skills=FUN5, all_open=True, show_agents=True, folder="Trò chơi", folder_lit=2),
+                taskbar(s, windows=[], tray_weather=True, start_down=True)), "XPStartGames2"),
+]
+
+
 SCREENS_P34 = [
     ("Thêm / gỡ", "XP-AddRemove · Thời tiết chọn, Gỡ hot",
      lambda s: (add_remove(s, sel=2, hot=0), cursor(s, "arrow", 214, 126)), "XPAddRemove"),
@@ -2837,6 +3032,7 @@ SCREENS = [
     *SCREENS_EX,                                                         # P-2026-11-28.32
     *SCREENS_P33,                                                        # P-2026-11-29.33
     *SCREENS_P34,                                                        # P-2026-11-29.34
+    *SCREENS_P35,                                                        # P-2026-11-29.35
 ]
 
 

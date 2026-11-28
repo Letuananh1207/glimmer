@@ -44,6 +44,13 @@ SETS = [
         ("TrashSmallFull", 4, 3, "XP-Explorer-Trash.dc.html"),
         ("TrashFull", 24, 152, "XP-Desk-TrashFull.dc.html"),
         ("Globe", 4, 3, "XP-Region.dc.html"),          # P-2026-11-29.34 Vùng và ngôn ngữ
+        # P-2026-11-29.35: Xếp bài / Ghi chú title icons; the suits 7 / 14 px (one colour: drawn in any colour).
+        ("Sol", 4, 3, "XP-Sol-Play.dc.html"),
+        ("Note", 4, 3, "XP-Note.dc.html"),
+        ("Heart7", 59, 29, "XP-Sol-Play.dc.html"), ("Heart14", 46, 46, "XP-Sol-Play.dc.html"),
+        ("Spade7", 158, 29, "XP-Sol-Play.dc.html"), ("Spade14", 145, 46, "XP-Sol-Play.dc.html"),
+        ("Club7", 26, 99, "XP-Sol-Play.dc.html"), ("Club14", 13, 116, "XP-Sol-Play.dc.html"),
+        ("Diamond7", 92, 79, "XP-Sol-Play.dc.html"), ("Diamond14", 79, 96, "XP-Sol-Play.dc.html"),
     ]),
 ]
 
@@ -66,7 +73,14 @@ def icon(html, left, top):
         for x, y, rw in re.findall(r"M(\d+) (\d+)h(\d+)v1h-\d+z", d):
             runs.append((int(x), int(y), int(rw), idx))
     runs.sort(key=lambda r: (r[1], r[0]))
-    return int(w), int(h), pal, runs
+    merged = []   # 1-px pieces of one colour side by side become one run (fewer fillRects)
+    for x, y, rw, i in runs:
+        if merged and merged[-1][1] == y and merged[-1][3] == i and merged[-1][0] + merged[-1][2] == x:
+            px, py, pw, pi = merged[-1]
+            merged[-1] = (px, py, pw + rw, pi)
+        else:
+            merged.append((x, y, rw, i))
+    return int(w), int(h), pal, merged
 
 
 def emit(src, out, ns, code, icons):

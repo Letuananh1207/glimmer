@@ -33,7 +33,7 @@ https://claude.ai/artifact/WzLqGhKvD1MYxqaiRkzq1r, exported to `design/` by a de
   `tools/pio_native_cflags.py` (host gcc defaults to C23, which breaks its `typedef bool`).
 - **LittleFS files**: `/config.json` (settings), `/usage.bin` (history ring),
   `/weather.json` (last-good weather), `/photos/p<N>.jpg` (skill `photo`),
-  `/wallpaper.jpg` (desktop wallpaper), `/trash/*` + `/trash/index.bin` (Thùng rác), `/fonts/*.vlw`,
+  `/wallpaper.jpg` (desktop wallpaper), `/trash/*` + `/trash/index.bin` (Thùng rác), `/notes/*.txt` (Ghi chú), `/fonts/*.vlw`,
   `/web/*`. A filesystem flash replaces all of them.
 
 ## Flashing (OTA over HTTP)
@@ -158,7 +158,7 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
 - **Start lists** (P-2026-11-27.25, P-2026-11-29.33): left column = pinned Claude / Codex + the **3 programs opened
   last** (`XPCore::noteRecent` in `mainShowChannel`, RAM; Máy tính bỏ túi counts too; filled Ảnh, Thời tiết, Đồng hồ,
   Dò mìn, AI, Xu hướng, Agents); All Programs (144, 2, 96 wide) = as XP, folders first when `fun` is on —
-  **Phụ kiện ▸** (Máy tính bỏ túi) and **Trò chơi ▸** (Dò mìn) — then every installed program; **no Thêm / gỡ** there
+  **Phụ kiện ▸** (Ghi chú, Máy tính bỏ túi) and **Trò chơi ▸** (Dò mìn, Xếp bài; P-2026-11-29.35: 2 items, menu 44 tall) — then every installed program; **no Thêm / gỡ** there
   (only in the right column). A folder's menu opens to the **left** (5, 2 + 20k, 140×24) after the pointer rests
   400 ms on its row (XP's MenuShowDelay) or at once on a click; `Control::Menu.folder` / `fitem`; closing it
   repaints only its box. Keys (as XP): → / Enter on Tất cả chương trình opens it (first row lit), ↑ ↓ walk its rows,
@@ -190,7 +190,14 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   (`pinApprovals`, `showAgents`, `agentNightShow`) with OK / Hủy / Áp dụng as Display. Right click on a desktop icon
   selects it + `MENU_ICON_PROG` (112: **Mở** · Tạo lối tắt / Xoá / Đổi tên / Thuộc tính dim) / `MENU_ICON_TRASH` (152:
   **Mở** · Dọn sạch Thùng rác → Explorer › Thùng rác with its confirm, dim when empty = `Menu.minimized`); `/api/state`
-  `menu: "icon"`. `Control::Windows::minMask` is 32-bit (PROG_COUNT 19). Start › Số liệu still does nothing.
+  `menu: "icon"`. `Control::Windows::minMask` is 32-bit (PROG_COUNT ≤ 32). Start › Số liệu still does nothing.
+  **P-2026-11-29.35** (skill `fun`): **Xếp bài** (`ch_sol.cpp`, pure `sol_core.h`, `g_sol` ~90 B: all 52 cards in one array
+  pile after pile; draw one, click to pick / click to place, double click → foundation, XP Standard score + clock, the
+  device spots a win / no move left → Có / Không box; a new deal when the window opens while not running — the app has
+  no F2) and **Ghi chú** (`ch_note.cpp`, `note_core.h`, view only: `/hook` Stop with a message → `Notes::add` writes
+  `/notes/<project>.txt` (newest first, ≤ 4 KB, ≤ 8 files; the hook sends ≤ 400 chars since P-.35 — reinstall the hooks);
+  streamed + wrapped at 30 chars on every paint, never whole in RAM; Tệp menu = `MENU_NOTE_FILE` (Mở... → the Mở box,
+  Thoát), scroll ▲ ▼ / track / ↑ ↓).
 - `draw(ctx)` — full repaint on activation, may `Display::clear()`.
 - `tick(ctx)` — 5 Hz while active. **Never** `Display::clear()` /
   `tft.fillScreen()`. File-static caches with sentinels (`-1`, `-2.f`) +

@@ -48,6 +48,9 @@
 #include "calc_core.h"
 #include "explorer_core.h"
 #include "cpl_core.h"
+#include "sol_core.h"
+#include "note_core.h"
+#include "notes.h"
 #include "trash.h"
 #include "xp_alttab.h"
 #include "cursor.h"
@@ -108,6 +111,13 @@ extern void chAddRemoveDraw  (const ChannelCtx&); extern void chControlDraw (con
 extern void chRegionDraw     (const ChannelCtx&); extern void chCardsDraw   (const ChannelCtx&);
 extern bool chCplSet         (int p, const Settings* set);
 extern bool chCplPointer     (int p, int x, int y);
+// Xếp bài, Ghi chú (P-2026-11-29.35, skill Giải trí).
+extern bool chSolEnabled     (const ChannelCtx&); extern void chSolDraw     (const ChannelCtx&);
+extern void chSolTick        (const ChannelCtx&);
+extern bool chSolSet         ();
+extern bool chSolPointer     (int x, int y);
+extern bool chNoteEnabled    (const ChannelCtx&); extern void chNoteDraw    (const ChannelCtx&);
+extern void chNoteSet        ();
 extern void chPhotoShowIndex (int i);
 extern bool chAttentionNeedsYou();
 extern bool chAttentionWakesScreen();
@@ -137,6 +147,8 @@ static const Channel kChannels[] = {
     { "Control",  chCplEnabled,      chControlDraw,  nullptr        },
     { "Region",   chCplEnabled,      chRegionDraw,   nullptr        },
     { "AgentCards",chCplEnabled,     chCardsDraw,    nullptr        },
+    { "Sol",      chSolEnabled,      chSolDraw,      chSolTick,      "fun" },     // Xếp bài (P-2026-11-29.35)
+    { "Note",     chNoteEnabled,     chNoteDraw,     nullptr,        "fun" },     // Ghi chú
 };
 static constexpr int kChannelCount = sizeof(kChannels) / sizeof(kChannels[0]);
 
@@ -176,6 +188,8 @@ static DisplayCore::View g_displayView;
 static CalcCore::View   g_calcView;
 static ExplorerCore::View g_explorerView; // Explorer as the app touched it (P-2026-11-28.32)       // Máy tính bỏ túi as the app sent it (P-2026-11-28.31)   // Display Properties as the app touched it (P-2026-11-28.30)
 static Cpl::State       g_cpl;            // Thêm / gỡ, Cài đặt, Vùng, Thẻ agent (P-2026-11-29.34)
+static Sol::Game        g_sol;            // Xếp bài's game (P-2026-11-29.35, ~90 B)
+static NoteCore::View   g_note;           // Ghi chú: the note shown, its scroll, the Mở box
 static Perf::History    g_perf;
 static uint32_t         g_perfSeq = 0, g_heapTotal = 0, g_idleUs = 0;
 static volatile uint32_t g_ntpLast = 0;
@@ -221,6 +235,18 @@ const DisplayCore::View& mainDisplayView() { return g_displayView; }
 const CalcCore::View& mainCalcView() { return g_calcView; }
 const ExplorerCore::View& mainExplorerView() { return g_explorerView; }
 const Cpl::State& mainCpl() { return g_cpl; }
+Sol::Game& mainSol() { return g_sol; }
+const NoteCore::View& mainNote() { return g_note; }
+
+// A new Xếp bài deal (the device's RNG).
+static void solDeal() { Sol::deal(g_sol, [](int n) { return (int)(RANDOM_REG32 % (uint32_t)n); }); }
+
+// Ghi chú opens on the newest note (none → a blank "Không tên").
+static void noteFresh() {
+    g_note = NoteCore::View();
+    Notes::Info one;
+    if (Notes::list(&one, 1)) strncpy(g_note.file, one.name, sizeof(g_note.file) - 1);
+}
 const Perf::History& mainPerf() { return g_perf; }
 uint32_t mainPerfSeq() { return g_perfSeq; }
 uint32_t mainHeapTotal() { return g_heapTotal; }
@@ -567,6 +593,9 @@ bool mainShowChannel(const char* name) {
                 g_clockView = ClockCore::View();      // the Clock window opens on today, as XP
             if (strcmp(kChannels[g_activeIdx[g_activePtr]].name, "Display") && !strcasecmp(name, "Display"))
                 g_displayView = DisplayCore::View();  // Display Properties opens on the saved values, as XP
+            // P-2026-11-29.35: a program not running starts fresh (XP) — a new deal, the newest note.
+            if (!strcasecmp(name, "Sol") && !Control::isOpen(g_windows, XPCore::PROG_SOL)) solDeal();
+            if (!strcasecmp(name, "Note") && !Control::isOpen(g_windows, XPCore::PROG_NOTE)) noteFresh();
             if (strcasecmp(kChannels[g_activeIdx[g_activePtr]].name, name)) {   // P-2026-11-29.34: fresh, as XP
                 if (!strcasecmp(name, "AddRemove")) g_cpl.ar = Cpl::AddRemove();
                 if (!strcasecmp(name, "Control")) g_cpl.ctl = -1;
@@ -896,6 +925,116 @@ static void cplRemoveConfirmed() {
     else cplChanged(XPCore::PROG_ADDREMOVE);
 }
 
+// ── P-2026-11-29.35: Xếp bài, Ghi chú ──
+
+static bool onScreen(int p) {
+    return g_activeCount && XPCore::progOf(kChannels[g_activeIdx[g_activePtr]].name) == p
+        && g_menu.kind == XPCore::MENU_NONE && !g_contentDue;
+}
+static void solChanged() {
+    if (!onScreen(XPCore::PROG_SOL)) return;
+    if (!chSolSet()) drawActive();
+    Cursor::overlay();
+}
+static void noteChanged() {
+    if (!onScreen(XPCore::PROG_NOTE)) return;
+    chNoteSet();
+    Cursor::overlay();
+}
+static int noteTotal() {
+    return g_note.file[0] ? Notes::lines(g_note.file, 0, 0, nullptr, nullptr) : 0;
+}
+// The Mở box: the note [sel] opens (top of it).
+static void noteOpenSel() {
+    Notes::Info all[Notes::kMaxFiles];
+    const int n = Notes::list(all, Notes::kMaxFiles);
+    g_note.open = false;
+    if (g_note.sel >= 0 && g_note.sel < n) {
+        strncpy(g_note.file, all[g_note.sel].name, sizeof(g_note.file) - 1);
+        g_note.file[sizeof(g_note.file) - 1] = 0;
+        g_note.top = 0;
+    }
+    drawActive();   // the title changes
+    Cursor::overlay();
+}
+
+static bool solNoteClick(const InputCore::Action& a) {
+    if (a.prog == XPCore::PROG_SOL) {
+        if (g_sol.box) {
+            if (a.x >= 58 && a.x < 114 && a.y >= 140 && a.y < 161) { solDeal(); drawActive(); Cursor::overlay(); }
+            else if (a.x >= 126 && a.x < 182 && a.y >= 140 && a.y < 161) { Sol::boxNo(g_sol); solChanged(); }
+            return true;
+        }
+        if (Sol::click(g_sol, a.x, a.y, a.dbl)) solChanged();
+        return true;
+    }
+    if (a.prog != XPCore::PROG_NOTE) return false;
+    if (g_note.open) {
+        const int row = NoteCore::listRowAt(a.x, a.y);
+        if (row >= 0) {
+            Notes::Info all[Notes::kMaxFiles];
+            const int n = Notes::list(all, Notes::kMaxFiles);
+            const int i = NoteCore::listTop(g_note.sel, n) + row;
+            if (i < n) {
+                g_note.sel = (int8_t)i;
+                if (a.dbl) { noteOpenSel(); return true; }
+                noteChanged();
+            }
+        } else if (NoteCore::inOpenBtn(a.x, a.y)) {
+            noteOpenSel();
+        } else if (NoteCore::inCancelBtn(a.x, a.y) || (a.x >= 210 && a.x < 224 && a.y >= 47 && a.y < 61)) {
+            g_note.open = false;
+            drawActive();
+            Cursor::overlay();
+        }
+        return true;
+    }
+    if (NoteCore::menuAt(a.x, a.y) == 0) {   // Tệp
+        Control::Menu m;
+        m.kind = XPCore::MENU_NOTE_FILE;
+        m.x = 2;
+        m.y = 39;
+        m.prog = XPCore::PROG_NOTE;
+        mainSetMenu(m);
+        return true;
+    }
+    if (g_note.file[0]) {
+        const int top = NoteCore::scrollClick(a.x, a.y, g_note.top, noteTotal());
+        if (top != g_note.top) { g_note.top = (int16_t)top; noteChanged(); }
+    }
+    return true;
+}
+
+static bool solNoteKey(const InputCore::Action& a) {
+    using namespace InputCore;
+    const int k = a.arg;
+    if (a.prog == XPCore::PROG_SOL) {
+        if (g_sol.box) {
+            if (k == KEY_ENTER) { solDeal(); drawActive(); Cursor::overlay(); }
+            else if (k == KEY_ESC) { Sol::boxNo(g_sol); solChanged(); }
+        } else if (k == KEY_ESC && g_sol.selPile >= 0) {
+            Sol::unselect(g_sol);
+            solChanged();
+        }
+        return true;
+    }
+    if (a.prog != XPCore::PROG_NOTE) return false;
+    if (g_note.open) {
+        Notes::Info all[Notes::kMaxFiles];
+        const int n = Notes::list(all, Notes::kMaxFiles);
+        if (k == KEY_DOWN && g_note.sel + 1 < n) { g_note.sel++; noteChanged(); }
+        else if (k == KEY_UP && g_note.sel > 0) { g_note.sel--; noteChanged(); }
+        else if (k == KEY_ENTER) noteOpenSel();
+        else if (k == KEY_ESC) { g_note.open = false; drawActive(); Cursor::overlay(); }
+        return true;
+    }
+    if ((k == KEY_DOWN || k == KEY_UP) && g_note.file[0]) {
+        const int top = NoteCore::clampTop(g_note.top + (k == KEY_DOWN ? 1 : -1), noteTotal());
+        if (top != g_note.top) { g_note.top = (int16_t)top; noteChanged(); }
+    }
+    return true;
+}
+
 static bool cplClick(const InputCore::Action& a) {
     using namespace Cpl;
     const char* on = g_settings.skillsOn.c_str();
@@ -990,7 +1129,7 @@ static void minesShow() { mainSetMines(Mines::viewOf(g_minesGame, millis())); }
 
 // Stage 4: a click inside Ngày và Giờ / Dò mìn (was the app's clock_rules / mines_rules).
 static void insideClick(const InputCore::Action& a) {
-    if (cplClick(a)) return;
+    if (cplClick(a) || solNoteClick(a)) return;
     if (a.prog == XPCore::PROG_MINES) {
         auto rnd = [](int n) { return (int)(RANDOM_REG32 % (uint32_t)n); };
         if (a.arg == 0 && Mines::faceAt(a.x, a.y)) g_minesGame = Mines::Game();
@@ -1148,6 +1287,13 @@ static void applyClick(const InputCore::Action& a) {
             Control::closeWindow(g_windows, a.prog);
             mainShowChannel(g_windows.top >= 0 ? XPCore::progName(g_windows.top) : "Home");
             break;
+        case ACT_NOTE_OPEN:     // P-2026-11-29.35: Ghi chú › Tệp › Mở... — the box, the note shown picked
+            g_menu = Control::Menu();
+            g_note.open = true;
+            g_note.sel = 0;
+            drawActive();
+            Cursor::overlay();
+            break;
         case ACT_EMPTY_TRASH:   // P-2026-11-29.34: desktop Thùng rác › Dọn sạch — XP asks first
             g_explorerView = ExplorerCore::View();
             g_explorerView.place = ExplorerCore::PLACE_TRASH;
@@ -1273,7 +1419,7 @@ static void applyClick(const InputCore::Action& a) {
 // Stage 5: a key inside Trình quản lý tác vụ / Thuộc tính màn hình / Máy tính bỏ túi / Explorer, as XP.
 static void insideKey(const InputCore::Action& a) {
     using namespace InputCore;
-    if (cplKey(a)) return;
+    if (cplKey(a) || solNoteKey(a)) return;
     const int k = a.arg;
     if (a.prog == XPCore::PROG_DISPLAY) {
         if (k == KEY_ESC) closeShown(XPCore::PROG_DISPLAY);
@@ -1460,6 +1606,7 @@ static void pointerTick() {
         const int cp = XPCore::progOf(name);
         if ((cp == XPCore::PROG_ADDREMOVE || cp == XPCore::PROG_REGION || cp == XPCore::PROG_AGENTCARDS)
             && chCplPointer(cp, px, py)) Cursor::overlay();
+        if (cp == XPCore::PROG_SOL && chSolPointer(px, py)) Cursor::overlay();
     }
     if (hot != XP::hot()) {
         const PointerCore::Rect was = PointerCore::hotRect(XP::hot()), now = PointerCore::hotRect(hot);

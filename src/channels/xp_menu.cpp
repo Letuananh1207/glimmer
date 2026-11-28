@@ -32,6 +32,12 @@ const char kCut[] PROGMEM = "Cắt";
 const char kShortcut[] PROGMEM = "Tạo lối tắt";       // P-2026-11-29.34 XP-Menu-Icon
 const char kRename[] PROGMEM = "Đổi tên";
 const char kEmptyBin[] PROGMEM = "Dọn sạch Thùng rác";
+const char kOpenDots[] PROGMEM = "Mở...";
+const char kSave[] PROGMEM = "Lưu";
+const char kSaveAs[] PROGMEM = "Lưu thành...";
+const char kPrint[] PROGMEM = "In...";
+const char kExit[] PROGMEM = "Thoát";
+const char kFileMenu[] PROGMEM = "Tệp";
 const char kMove[] PROGMEM = "Di chuyển";
 const char kSize[] PROGMEM = "Kích thước";
 const char kMinL[] PROGMEM = "Thu nhỏ";
@@ -168,6 +174,19 @@ const Row kIconProg[] PROGMEM = {
     {kProps, true, false, false, G_NONE},
 };
 
+// P-2026-11-29.35 (XP-Note-Menu): Ghi chú › Tệp — Mới (dim) · Mở... · Lưu / Lưu thành... (dim) · — · In... (dim) · — ·
+// Thoát.
+const Row kNoteFile[] PROGMEM = {
+    {kNew, true, false, false, G_NONE},
+    {kOpenDots, false, false, false, G_NONE},
+    {kSave, true, false, false, G_NONE},
+    {kSaveAs, true, false, false, G_NONE},
+    {nullptr, false, false, false, G_NONE},
+    {kPrint, true, false, false, G_NONE},
+    {nullptr, false, false, false, G_NONE},
+    {kExit, false, false, false, G_NONE},
+};
+
 }  // namespace
 
 namespace XPMenu {
@@ -193,6 +212,16 @@ void draw(const Control::Menu& m) {
     }
     if (m.kind == MENU_FILE_TRASH) {
         rows(kFileTrash, sizeof(kFileTrash) / sizeof(kFileTrash[0]), x, y, w, m.hover);
+        return;
+    }
+    if (m.kind == MENU_NOTE_FILE) {   // the menu bar's Tệp lit while it is open (XP)
+        tft.fillRect(2, 22, 29, 17, SELECT);
+        char t[8]; strncpy_P(t, kFileMenu, sizeof(t)); t[sizeof(t) - 1] = 0;
+        Display::useFont("JBMono-11");
+        tft.setTextDatum(TL_DATUM);
+        tft.setTextColor(WHITE, SELECT);
+        tft.drawString(t, 6, 25);
+        rows(kNoteFile, sizeof(kNoteFile) / sizeof(kNoteFile[0]), x, y, w, m.hover);
         return;
     }
     if (m.kind == MENU_ICON_PROG) {

@@ -44,6 +44,8 @@ const char kMines[] PROGMEM = "Dò mìn";
 const char kCalc[] PROGMEM = "Máy tính bỏ túi";     // P-2026-11-29.33
 const char kAccessories[] PROGMEM = "Phụ kiện";
 const char kGames[] PROGMEM = "Trò chơi";
+const char kSol[] PROGMEM = "Xếp bài";         // P-2026-11-29.35
+const char kNote[] PROGMEM = "Ghi chú";
 const char kAll[] PROGMEM = "Tất cả chương trình";
 const char kDesktop[] PROGMEM = "Desktop";
 const char kStats[] PROGMEM = "Số liệu";
@@ -136,6 +138,8 @@ void paintItem(const StartLayout& L, int i, bool lit) {
         case S_TREND:
         case S_AGENTS:
         case S_CALC:
+        case S_SOL:
+        case S_NOTE:
         case S_ALL: {
             const uint16_t bg = lit ? SELECT : WHITE;
             tft.fillRect(r.x, r.y, r.w, r.h, bg);
@@ -158,6 +162,8 @@ void paintItem(const StartLayout& L, int i, bool lit) {
                 case S_TREND:   ICON(MinesIcons, StartTrend, 6, y + 2);  text(kTrend, "JBMono-11", 28, y + 4, fg, bg);  break;
                 case S_AGENTS:  ICON(MinesIcons, StartAgents, 6, y + 2); text(kAgents, "JBMono-11", 28, y + 4, fg, bg); break;
                 case S_CALC:    XP::drawColorIcon(XPCore::ICON_CALC, 6, y + 2); text(kCalc, "JBMono-11", 28, y + 4, fg, bg); break;
+                case S_SOL:     XP::drawColorIcon(XPCore::ICON_SOL, 6, y + 2);  text(kSol, "JBMono-11", 28, y + 4, fg, bg);  break;
+                case S_NOTE:    XP::drawColorIcon(XPCore::ICON_NOTE, 6, y + 2); text(kNote, "JBMono-11", 28, y + 4, fg, bg); break;
                 default:
                     text(kAll, "JBMono-12B", 4, 170, fg, bg);
                     ICON(StartIcons, AllArrow, 138, 171);
@@ -218,28 +224,27 @@ bool litSub(const StartLayout& L, const Control::Menu& m, int i) {
     return i >= 0 && i < L.subN && (i == m.sub || (m.folder >= 0 && folderOfSub(L.sub[i]) == m.folder));
 }
 
-// The open folder's one row (6, 4 + 20k, 138 × 20): icon (9, row + 2), label (27, row + 4).
-void paintFolderItem(const StartLayout& L, int f, bool lit) {
-    const Rect r = folderItem(L, f);
+// Row [i] of the open folder (6, 4 + 20k + 20i, 138 × 20): icon (9, row + 2), label (27, row + 4).
+void paintFolderItem(const StartLayout& L, int f, int i, bool lit) {
+    const Rect r = folderItem(L, f, i);
     if (!r.w || !Display::clipHits(r.x, r.y, r.w, r.h)) return;
     const uint16_t bg = lit ? SELECT : WHITE, fg = lit ? WHITE : BLACK;
     tft.fillRect(r.x, r.y, r.w, r.h, bg);
-    if (f == F_GAMES) {
-        ICON(MinesIcons, StartMines, 8, r.y + 2);
-        text(kMines, "JBMono-11", 27, r.y + 4, fg, bg);
-    } else {
-        XP::drawColorIcon(XPCore::ICON_CALC, 9, r.y + 2);
-        text(kCalc, "JBMono-11", 27, r.y + 4, fg, bg);
+    switch (folderProg(f, i)) {
+        case XPCore::PROG_MINES: ICON(MinesIcons, StartMines, 8, r.y + 2); text(kMines, "JBMono-11", 27, r.y + 4, fg, bg); break;
+        case XPCore::PROG_SOL:  XP::drawColorIcon(XPCore::ICON_SOL, 9, r.y + 2); text(kSol, "JBMono-11", 27, r.y + 4, fg, bg); break;
+        case XPCore::PROG_NOTE: XP::drawColorIcon(XPCore::ICON_NOTE, 9, r.y + 2); text(kNote, "JBMono-11", 27, r.y + 4, fg, bg); break;
+        default:                XP::drawColorIcon(XPCore::ICON_CALC, 9, r.y + 2); text(kCalc, "JBMono-11", 27, r.y + 4, fg, bg); break;
     }
 }
 
-// The open folder's menu, to the left of its row: (5, 2 + 20k, 140 × 24), border xpMenuBorder.
+// The open folder's menu, to the left of its row: (5, 2 + 20k, 140 × 44), border xpMenuBorder.
 void folderMenu(const StartLayout& L, const Control::Menu& m) {
     const Rect b = folderBox(L, m.folder);
     if (!b.w || !Display::clipHits(b.x, b.y, b.w, b.h)) return;
     tft.fillRect(b.x, b.y, b.w, b.h, MENU_BORDER);
     tft.fillRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, WHITE);
-    paintFolderItem(L, m.folder, m.fitem == 0);
+    for (int i = 0; i < kFolderItems; i++) paintFolderItem(L, m.folder, i, m.fitem == i);
 }
 
 bool litItem(const StartLayout& L, const Control::Menu& m, int i) {
@@ -326,7 +331,10 @@ void relight(const Control::Menu& was, const Control::Menu& now, const char* ski
     }
     // A folder opened / a left-column row under it repainted: its menu again; else only its row.
     if (folderUp && (was.folder != now.folder || was.hover != now.hover)) folderMenu(L, now);
-    else if (folderUp && was.fitem != now.fitem) paintFolderItem(L, now.folder, now.fitem == 0);
+    else if (folderUp && was.fitem != now.fitem) {
+        paintFolderItem(L, now.folder, was.fitem, false);
+        paintFolderItem(L, now.folder, now.fitem, true);
+    }
 }
 
 // The open folder's menu box (empty = none): main.cpp repaints under it when it closes.

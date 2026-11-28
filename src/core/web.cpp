@@ -98,6 +98,7 @@ extern void        mainSetCalc(const CalcCore::View& v);
 extern const CalcCore::View& mainCalcView();
 #include "explorer_core.h"
 #include "trash.h"
+#include "notes.h"
 extern bool        mainSetExplorer(const ExplorerCore::View& v, const char* what);
 extern const ExplorerCore::View& mainExplorerView();
 extern const Perf::View& mainTaskMgrView();
@@ -237,6 +238,7 @@ static void handleApiState() {
                      : k == XPCore::MENU_START ? "start" : k == XPCore::MENU_TURNOFF ? "turnoff"
                      : k == XPCore::MENU_ALTTAB ? "alttab" : k == XPCore::MENU_TASKBAR ? "taskbar" : "none";
         if (k == XPCore::MENU_ICON_PROG || k == XPCore::MENU_ICON_TRASH) d[F("menu")] = F("icon");   // P-.34
+        if (k == XPCore::MENU_NOTE_FILE) d[F("menu")] = F("note");                                      // P-.35
         if (XPCore::fileMenu(k)) {   // P-2026-11-29.33: Explorer's file menu, and where
             d[F("menu")] = F("file");
             d[F("menu_place")] = k == XPCore::MENU_FILE_PHOTO ? F("photos") : F("trash");
@@ -739,6 +741,14 @@ static void handleHook() {
     e.message = d[F("message")] | "";
     Attention::Agent agent = Attention::agentFrom(server.arg("agent").c_str());
     AttentionQueue::noteHook(agent, e);     // project board: every event, even ones the queue ignores
+    // P-2026-11-29.35: Ghi chú keeps the agent's last message of each turn, per project.
+    if (!strcmp(e.event, "Stop") && *e.message) {
+        char proj[24];
+        Attention::basename(e.cwd, proj, sizeof(proj));
+        if (!proj[0]) Attention::copyStr(proj, sizeof(proj), Attention::agentName(agent));
+        Notes::add(agent == Attention::AGENT_CODEX ? "Codex" : agent == Attention::AGENT_CLAUDE ? "Claude" : "Agent",
+                   proj, e.message);
+    }
     Attention::Item it, extra;
     switch (Attention::fromHook(agent, e, mainAgentDoneCards(), mainApprovalTtlS(),
                                 AttentionQueue::now(), it, &extra)) {

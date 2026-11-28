@@ -32,6 +32,7 @@ inline Rect rect(int x, int y, int w, int h) {
 enum StartItem : uint8_t {
     S_CLAUDE, S_CODEX,                                                     // left column: pinned
     S_PHOTO, S_WEATHER, S_CLOCK, S_MINES, S_AI, S_TREND, S_AGENTS, S_CALC, //   most frequently used (3)
+    S_SOL, S_NOTE,                                                         //   (P-2026-11-29.35)
     S_ALL,
     S_DESKTOP, S_STATS, S_SETTINGS, S_ADDREMOVE, S_DEVICE,                 // right column
     S_RESTART, S_TURNOFF,                                                  // bottom band
@@ -73,6 +74,8 @@ inline StartItem startItemOf(int prog) {
         case XPCore::PROG_AI:      return S_AI;
         case XPCore::PROG_TREND:   return S_TREND;
         case XPCore::PROG_CALC:    return S_CALC;
+        case XPCore::PROG_SOL:     return S_SOL;
+        case XPCore::PROG_NOTE:    return S_NOTE;
         default:                   return S_AGENTS;
     }
 }
@@ -85,6 +88,7 @@ inline int progOfItem(int item) {
         case S_CLOCK: return XPCore::PROG_CLOCK;     case S_MINES: return XPCore::PROG_MINES;
         case S_AI: return XPCore::PROG_AI;           case S_TREND: return XPCore::PROG_TREND;
         case S_AGENTS: return XPCore::PROG_AGENTS;   case S_CALC: return XPCore::PROG_CALC;
+        case S_SOL: return XPCore::PROG_SOL;         case S_NOTE: return XPCore::PROG_NOTE;
         default: return XPCore::PROG_NONE;
     }
 }
@@ -94,12 +98,16 @@ inline int progOfSub(int sub) {
         XPCore::PROG_TREND, XPCore::PROG_AGENTS, XPCore::PROG_PHOTO, XPCore::PROG_WEATHER, XPCore::PROG_CLOCK};
     return sub >= 0 && sub < SUB_COUNT ? kProg[sub] : XPCore::PROG_NONE;
 }
-// The folder a sub-menu row is (F_NONE = a program), and the one program in a folder.
+// The folder a sub-menu row is (F_NONE = a program), and its programs (P-2026-11-29.35: 2 each, A–Z as XP):
+// Phụ kiện = Ghi chú, Máy tính bỏ túi; Trò chơi = Dò mìn, Xếp bài.
 inline int folderOfSub(int sub) {
     return sub == SUB_ACCESSORIES ? F_ACCESSORIES : sub == SUB_GAMES ? F_GAMES : F_NONE;
 }
-inline int folderProg(int f) {
-    return f == F_ACCESSORIES ? XPCore::PROG_CALC : f == F_GAMES ? XPCore::PROG_MINES : XPCore::PROG_NONE;
+constexpr int kFolderItems = 2;
+inline int folderProg(int f, int i = 0) {
+    if (f == F_ACCESSORIES) return i == 0 ? XPCore::PROG_NOTE : i == 1 ? XPCore::PROG_CALC : XPCore::PROG_NONE;
+    if (f == F_GAMES) return i == 0 ? XPCore::PROG_MINES : i == 1 ? XPCore::PROG_SOL : XPCore::PROG_NONE;
+    return XPCore::PROG_NONE;
 }
 
 // Rows (source XP-Start-All-Full / XP-Start-Recent / XP-Hover-Start): pinned rows 28 tall from y 36,
@@ -142,14 +150,14 @@ inline int folderRowOf(const StartLayout& L, int f) {
     return -1;
 }
 // Folder [f]'s menu opens to the LEFT (no room on the right), its first row level with the folder's:
-// frame (5, 2 + 20k, 140 × 24), its one row (6, 4 + 20k, 138 × 20). Empty rect = not open.
+// frame (5, 2 + 20k, 140 × 4 + 20n), row i (6, 4 + 20k + 20i, 138 × 20). Empty rect = not open.
 inline Rect folderBox(const StartLayout& L, int f) {
     const int k = folderRowOf(L, f);
-    return k < 0 ? Rect() : rect(5, 2 + 20 * k, 140, 24);
+    return k < 0 ? Rect() : rect(5, 2 + 20 * k, 140, 4 + 20 * kFolderItems);
 }
-inline Rect folderItem(const StartLayout& L, int f) {
+inline Rect folderItem(const StartLayout& L, int f, int i = 0) {
     const int k = folderRowOf(L, f);
-    return k < 0 ? Rect() : rect(6, 4 + 20 * k, 138, 20);
+    return k < 0 || i < 0 || i >= kFolderItems ? Rect() : rect(6, 4 + 20 * k + 20 * i, 138, 20);
 }
 
 // The item under (x, y): its index in hover order, -1 = none. With All Programs open the sub-menu lies
@@ -166,9 +174,10 @@ inline int subHit(const StartLayout& L, bool all, int x, int y) {
     for (int i = 0; i < L.subN; i++) if (L.subRow[i].has(x, y)) return i;
     return -1;
 }
-// The open folder's row under (x, y): 0, else -1.
+// The open folder's row under (x, y), else -1.
 inline int folderHit(const StartLayout& L, bool all, int folder, int x, int y) {
-    return all && folderItem(L, folder).has(x, y) ? 0 : -1;
+    for (int i = 0; all && i < kFolderItems; i++) if (folderItem(L, folder, i).has(x, y)) return i;
+    return -1;
 }
 
 inline int startIndexOf(const StartLayout& L, StartItem it) {

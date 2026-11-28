@@ -1,6 +1,6 @@
 # Phiếu màn thiết bị: Trò chơi thêm (Trò chơi ▸), Notepad (Phụ kiện ▸)
 
-- Trạng thái: đã vẽ (P-2026-11-29.35) — chờ áp
+- Trạng thái: đã áp (P-2026-11-29.35)
 - Đã vẽ: P-2026-11-29.35
 - Ngày: 2026-11-29 · Nguồn: yêu cầu người dùng "làm tiếp chương trình XP còn thiếu" (bạn chọn: Trò chơi thêm, Notepad);
   người dùng 2026-11-28: tính năng mới phải dùng trọn, giống hệt Windows XP
