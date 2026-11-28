@@ -422,6 +422,13 @@ inline int nextUsable(const Scene& s, int i, int d) {
 // What key [k] with [mods] does on [s] ([shownProg] = the window on screen, [altTabUp] = the box is up).
 inline Action keyAction(const Scene& s, uint8_t k, uint8_t mods, bool altTabUp) {
     using namespace PointerCore;
+    // Shift+Tab = Tab backwards (XP, app design 2026-11-29.15): the Alt+Tab box up → one tile back (Alt+Shift+Tab — the
+    // app's key is one press with Alt still "held"); elsewhere the item before (box of Tắt máy tính: the button left).
+    if (k == KEY_TAB && (mods & MOD_SHIFT) && !(mods & MOD_ALT)) {
+        if (altTabUp) return act(ACT_ALTTAB, XPCore::PROG_NONE, -1);
+        k = s.menu == XPCore::MENU_TURNOFF ? KEY_LEFT : KEY_UP;
+        mods = 0;
+    }
     if (k == KEY_TAB && (mods & MOD_ALT)) return act(ACT_ALTTAB, XPCore::PROG_NONE, (mods & MOD_SHIFT) ? -1 : 1);
     if (altTabUp) return k == KEY_ESC ? act(ACT_ALTTAB_CANCEL) : Action();
     if (k == KEY_DELETE && (mods & MOD_CTRL) && (mods & MOD_ALT)) return act(ACT_OPEN, XPCore::PROG_TASKMGR);

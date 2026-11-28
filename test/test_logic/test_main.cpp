@@ -1654,6 +1654,27 @@ void test_start_recent_and_full_sub_menu() {
     TEST_ASSERT_EQUAL(0, folderBox(L, F_ACCESSORIES).w);
 }
 
+// App design 2026-11-29.15: Shift+Tab = Tab backwards; with the Alt+Tab box up, one tile back.
+void test_shift_tab() {
+    using namespace InputCore;
+    Scene s;
+    Action a = keyAction(s, KEY_TAB, MOD_SHIFT, true);
+    TEST_ASSERT_EQUAL(ACT_ALTTAB, a.kind);
+    TEST_ASSERT_EQUAL(-1, a.arg);
+    s.menu = XPCore::MENU_DESKTOP;
+    s.hover = 5;
+    TEST_ASSERT_EQUAL(1, keyAction(s, KEY_TAB, MOD_SHIFT, false).arg);      // Thuộc tính → Làm mới (dim skipped)
+    s.hover = 1;
+    TEST_ASSERT_EQUAL(5, keyAction(s, KEY_TAB, 0, false).arg);              // Tab: down
+    s.menu = XPCore::MENU_TURNOFF;
+    s.hover = 1;
+    TEST_ASSERT_EQUAL(0, keyAction(s, KEY_TAB, MOD_SHIFT, false).arg);      // Tắt → Chờ
+    s.menu = XPCore::MENU_START;
+    PointerCore::startLayout(startIn("agent"), s.start);
+    s.hover = 2;
+    TEST_ASSERT_EQUAL(1, keyAction(s, KEY_TAB, MOD_SHIFT, false).arg);
+}
+
 // P-2026-11-29.33 XP-Menu-File: right click on a file in Explorer; the photo / Thùng rác menus.
 void test_file_menus() {
     using namespace InputCore;
@@ -2640,6 +2661,7 @@ int main(int, char**) {
     RUN_TEST(test_start_recent_and_full_sub_menu);
     RUN_TEST(test_start_folders_click);
     RUN_TEST(test_file_menus);
+    RUN_TEST(test_shift_tab);
     RUN_TEST(test_desk_icons_fun);
     RUN_TEST(test_mines_view);
     RUN_TEST(test_pointer_turnoff_and_hot);

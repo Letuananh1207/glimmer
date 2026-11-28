@@ -6,8 +6,8 @@ import '../../../l10n/app_localizations.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_text.dart';
 
-/// `Trackpad` (§8, design 2026-11-27.10, R-DK-17/18): lề 6 16 0, cao [height] (280; 190 dưới thẻ agent, 220 dưới thanh
-/// báo), viền 1 `line` không viền dưới, bo 20 20 0 0, gradient `trackpadTop` → `trackpadBottom`, bóng trong; icon chuột
+/// `Trackpad` (§8, design 2026-11-27.10, R-DK-17/18): lề 6 16 0, cao [height] (220 từ design 2026-11-29.15; 130 dưới
+/// thẻ agent, 160 dưới thanh báo), viền 1 `line` không viền dưới, bo 20 20 0 0, gradient `trackpadTop` → `trackpadBottom`, bóng trong; icon chuột
 /// 40 ink 18 % ở giữa. Rê một ngón → [onMove] (dp, thời gian), chạm nhẹ → [onTap] (click trái). Đang rê: viền mint 55 %,
 /// vệt ngón mint 35 % rộng 10, quầng mint 22 % ở đầu ngón. Không vẽ con trỏ trên app. [onPowerOn] ≠ null (máy tắt):
 /// giữa bàn rê nút tròn 120 "Bật máy" coral. [enabled] false: mờ 35 %, không nhận chạm.

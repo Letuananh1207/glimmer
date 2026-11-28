@@ -24,6 +24,7 @@ Map<String, dynamic> _state({
   bool night = false,
   bool mouse = true,
   String power = 'on',
+  bool programs = true,
 }) => {
   'fw': current ? '0.25.0' : '0.24.0',
   'wifi': wifi,
@@ -40,6 +41,10 @@ Map<String, dynamic> _state({
     'cursor': {'port': 4210, 'x': 120, 'y': 120, 'shape': 1, 'shown': true},
     'power': power,
     'input': {'mouse': 2, 'stage': 5},
+  },
+  if (current && mouse && programs) ...{
+    'taskmgr': {'tab': 0, 'sel': -1},
+    'explorer': {'place': 0, 'sel': -1, 'trash': 0},
   },
 };
 
@@ -133,6 +138,34 @@ void main() {
     await t.binding.setSurfaceSize(null);
   });
 
+  testWidgets('R-DK-19 row 4: Ctrl+Alt+Del / Shift+Tab / Backspace / Delete go down as keys', (t) async {
+    await pump(t, _state());
+    await t.tap(find.text(_vi.keyCtrlAltDel));
+    await t.tap(find.text(_vi.keyShiftTab));
+    await t.tap(find.bySemanticsLabel(_vi.keyBackspaceA11y));
+    await t.tap(find.text(_vi.keyDelete));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    final keys = rig.cursor.sent.where((p) => p.datagram[1] == 0x4B).map((p) => (p.datagram[5], p.datagram[6]));
+    expect(keys.toSet(), {(3, 9), (4, 1), (0, 10), (0, 9)});
+    await t.pump(ControlViewModel.syncAfterInput);
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await t.binding.setSurfaceSize(null);
+  });
+
+  testWidgets('R-DK-19 firmware without Trình quản lý tác vụ / Explorer: Ctrl+Alt+Del, Backspace, Delete locked', (t) async {
+    await pump(t, _state(programs: false));
+    await t.tap(find.text(_vi.keyCtrlAltDel), warnIfMissed: false);
+    await t.tap(find.text(_vi.keyDelete), warnIfMissed: false);
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    expect(rig.cursor.sent.where((p) => p.datagram[1] == 0x4B), isEmpty);
+    await t.tap(find.text(_vi.keyShiftTab));                   // still works in menus
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    expect(rig.cursor.sent.where((p) => p.datagram[1] == 0x4B), hasLength(3));
+    await t.pump(ControlViewModel.syncAfterInput);
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await t.binding.setSurfaceSize(null);
+  });
+
   testWidgets('R-DK-21 firmware that does not work the input out: banner, keys send nothing', (t) async {
     await pump(t, _state(mouse: false));
     expect(find.text(_vi.controlOldFwTitle), findsOneWidget);
@@ -168,7 +201,7 @@ void main() {
     expect(find.text(_vi.controlCardLabel), findsOneWidget);
     expect(find.text(_vi.controlDismissCard), findsOneWidget);
     expect(find.text(_vi.stateApproval), findsNothing, reason: 'the app never approves');
-    expect(t.getSize(find.byType(Trackpad)).height, 190 + 6, reason: 'shorter under the card (+ top margin)');
+    expect(t.getSize(find.byType(Trackpad)).height, 130 + 6, reason: 'shorter under the card (+ top margin), design .15');
     await t.binding.setSurfaceSize(null);
   });
 

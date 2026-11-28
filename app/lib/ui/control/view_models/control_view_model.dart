@@ -129,6 +129,13 @@ class ControlViewModel extends ChangeNotifier with SafeNotifier {
   /// Pointer and keys do something: the computer on, the screen lit, not the night face.
   bool get pointerUsable => mouseReady && power.running && !_screenOff && !_nightFace;
 
+  /// R-DK-19 (design 2026-11-29.15): Ctrl+Alt+Del, Backspace, Delete work — the firmware has Trình quản lý tác vụ and
+  /// Explorer (`taskmgr`, `explorer` in `/api/state`).
+  bool get programKeys {
+    final p = _device.state?.xpPrograms;
+    return p != null && p.taskMgr && p.explorer;
+  }
+
   // ── the device's state ──
 
   void _onDevice() {
@@ -200,7 +207,7 @@ class ControlViewModel extends ChangeNotifier with SafeNotifier {
 
   /// R-DK-31: a key of the KeyPad.
   Future<void> pressKey(ControlKey key) async {
-    if (!pointerUsable) return;
+    if (!pointerUsable || (key.needsPrograms && !programKeys)) return;
     await _control.key(key);
     _syncSoon();
   }

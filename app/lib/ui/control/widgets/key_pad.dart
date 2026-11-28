@@ -7,28 +7,38 @@ import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_text.dart';
 import 'trackpad.dart';
 
-/// `KeyPad` (§8, design 2026-11-27.10, R-DK-19): lề 12 16 0, 3 hàng cách 8. Phím cao 52 bo 10, mặt gradient
+/// `KeyPad` (§8, design 2026-11-27.10, R-DK-19): lề 12 16 0, 4 hàng cách 8. Phím cao 52 bo 10, mặt gradient
 /// `keyFaceTop` → `keyFaceBottom`, gờ dưới 3 `keyEdge` + viền sáng trên 1 px trắng 6 %, chữ 13/700 ink; đang bấm:
 /// `keyPressed` + bóng trong. Hàng 1: Windows (cờ 4 màu 16) · Alt+Tab · Alt+F4 (rộng 1.2) · Esc. Hàng 2: Tab · Enter
-/// (rộng 1.6) · Chữ (mờ 35 %, "sắp có"). Hàng 3: ← ↑ ↓ →. Tổ hợp là phím có sẵn, một chạm. [held] vẽ phím đó lõm.
+/// (rộng 1.6) · Chữ (mờ 35 %, "sắp có"). Hàng 3: ← ↑ ↓ →. Hàng 4 (design 2026-11-29.15): Ctrl+Alt+Del (1.45) ·
+/// Shift+Tab (1.2) · ⌫ Backspace (0.75, icon 22, không chữ) · Delete (1); [programKeys] false (firmware không có
+/// Trình quản lý tác vụ / Explorer) → Ctrl+Alt+Del, Backspace, Delete mờ 35 %, không bấm được. Tổ hợp là phím có sẵn,
+/// một chạm. [held] vẽ phím đó lõm.
 class KeyPad extends StatelessWidget {
-  const KeyPad({super.key, required this.enabled, required this.onKey, this.held});
+  const KeyPad({super.key, required this.enabled, required this.onKey, this.held, this.programKeys = true});
 
   final bool enabled;
   final ValueChanged<ControlKey> onKey;
   final ControlKey? held;
+  final bool programKeys;
 
   static const _rowGap = AppSpace.s;
-  static const _wide = 1.2, _enter = 1.6;
+  static const _wide = 1.2, _enter = 1.6, _ctrlAltDel = 1.45, _backspace = 0.75;
   static const _tabIcon = 20.0, _arrowIcon = 22.0, _textIcon = 18.0;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    Widget key(ControlKey k, String a11y, {double flex = 1, String? text, Widget? icon}) => Expanded(
-      flex: (flex * 10).round(),
-      child: _KeyCap(a11y: a11y, text: text, icon: icon, held: held == k, onTap: () => onKey(k)),
-    );
+    Widget key(ControlKey k, String a11y, {double flex = 1, String? text, Widget? icon}) {
+      final cap = _KeyCap(a11y: a11y, text: text, icon: icon, held: held == k, onTap: () => onKey(k));
+      final off = k.needsPrograms && !programKeys;
+      return Expanded(
+        flex: (flex * 100).round(),
+        child: off
+            ? Opacity(opacity: Trackpad.dimOpacity, child: IgnorePointer(child: cap))
+            : cap,
+      );
+    }
     Widget row(List<Widget> keys) => Row(
       children: [
         for (final (i, k) in keys.indexed) ...[if (i > 0) const SizedBox(width: _rowGap), k],
@@ -66,7 +76,7 @@ class KeyPad extends StatelessWidget {
                     icon: const Icon(Icons.keyboard_return, size: _tabIcon, color: AppColors.ink),
                   ),
                   Expanded(
-                    flex: 10,
+                    flex: 100,
                     child: _TextKeySoon(label: l.keyText, soon: l.keyTextSoon, iconSize: _textIcon),
                   ),
                 ]),
@@ -92,6 +102,18 @@ class KeyPad extends StatelessWidget {
                     l.keyRight,
                     icon: const Icon(Icons.arrow_forward, size: _arrowIcon, color: AppColors.ink),
                   ),
+                ]),
+                const SizedBox(height: _rowGap),
+                row([
+                  key(ControlKey.ctrlAltDel, l.keyCtrlAltDelA11y, flex: _ctrlAltDel, text: l.keyCtrlAltDel),
+                  key(ControlKey.shiftTab, l.keyShiftTabA11y, flex: _wide, text: l.keyShiftTab),
+                  key(
+                    ControlKey.backspace,
+                    l.keyBackspaceA11y,
+                    flex: _backspace,
+                    icon: const Icon(Icons.backspace_outlined, size: _arrowIcon, color: AppColors.ink),
+                  ),
+                  key(ControlKey.delete, l.keyDeleteA11y, text: l.keyDelete),
                 ]),
               ],
             ),

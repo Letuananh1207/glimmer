@@ -3357,6 +3357,54 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'hôm nay'**
   String get devWifiUsedToday;
+
+  /// Phím hàng 4 (rộng 1.45)
+  ///
+  /// In vi, this message translates to:
+  /// **'Ctrl+Alt+Del'**
+  String get keyCtrlAltDel;
+
+  /// Nhãn đọc màn hình
+  ///
+  /// In vi, this message translates to:
+  /// **'Ctrl+Alt+Del — mở Trình quản lý tác vụ'**
+  String get keyCtrlAltDelA11y;
+
+  /// Phím hàng 4 (rộng 1.2)
+  ///
+  /// In vi, this message translates to:
+  /// **'Shift+Tab'**
+  String get keyShiftTab;
+
+  /// Nhãn đọc màn hình
+  ///
+  /// In vi, this message translates to:
+  /// **'Shift+Tab — lùi một ô'**
+  String get keyShiftTabA11y;
+
+  /// Phím hàng 4 (rộng 0.75), chỉ icon backspace 22; chữ chỉ dùng khi cần
+  ///
+  /// In vi, this message translates to:
+  /// **'Backspace'**
+  String get keyBackspace;
+
+  /// Nhãn đọc màn hình
+  ///
+  /// In vi, this message translates to:
+  /// **'Backspace — lên một cấp'**
+  String get keyBackspaceA11y;
+
+  /// Phím hàng 4 (rộng 1)
+  ///
+  /// In vi, this message translates to:
+  /// **'Delete'**
+  String get keyDelete;
+
+  /// Nhãn đọc màn hình
+  ///
+  /// In vi, this message translates to:
+  /// **'Delete — xoá'**
+  String get keyDeleteA11y;
 }
 
 class _AppLocalizationsDelegate

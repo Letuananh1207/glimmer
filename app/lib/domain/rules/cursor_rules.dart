@@ -43,6 +43,10 @@ Uint8List keyPacket(int seq, ControlKey key) {
   ControlKey.altF4 => (2, 8),
   ControlKey.altTab => (2, 1),
   ControlKey.windows => (0, 11),
+  ControlKey.ctrlAltDel => (3, 9),
+  ControlKey.shiftTab => (4, 1),
+  ControlKey.backspace => (0, 10),
+  ControlKey.delete => (0, 9),
 };
 
 /// R-DK-30: a button change goes out this many times with one seq (UDP may drop one; the device takes it once).

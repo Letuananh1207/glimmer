@@ -1163,7 +1163,10 @@ static void inputTick() {
         applyClick(InputCore::leftClick(inputScene(), x, y, dbl));
     }
     for (int i = 0; i < nk; i++) {
-        const bool altTab = ks[i].key == InputCore::KEY_TAB && (ks[i].mods & InputCore::MOD_ALT);
+        // Alt+Tab, or Shift+Tab while the box is up (= Alt+Shift+Tab: one tile back, the box stays).
+        const bool altTab = ks[i].key == InputCore::KEY_TAB
+                            && ((ks[i].mods & InputCore::MOD_ALT)
+                                || ((ks[i].mods & InputCore::MOD_SHIFT) && g_menu.kind == XPCore::MENU_ALTTAB));
         // Another key while the box is up: Alt was let go first (Esc cancels instead).
         if (g_menu.kind == XPCore::MENU_ALTTAB && !altTab && ks[i].key != InputCore::KEY_ESC) altTabCommit();
         applyClick(InputCore::keyAction(inputScene(), ks[i].key, ks[i].mods, g_menu.kind == XPCore::MENU_ALTTAB));

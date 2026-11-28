@@ -32,8 +32,28 @@ class Cursor {
   String toString() => 'Cursor($x, $y, ${shape.name})';
 }
 
-/// The control keys (R-DK-19). Typing text comes later.
-enum ControlKey { windows, altTab, altF4, up, down, left, right, enter, escape, tab }
+/// The control keys (R-DK-19). Typing text comes later. Design 2026-11-29.15 added XP's Ctrl+Alt+Del, Shift+Tab,
+/// Backspace, Delete.
+enum ControlKey {
+  windows,
+  altTab,
+  altF4,
+  up,
+  down,
+  left,
+  right,
+  enter,
+  escape,
+  tab,
+  ctrlAltDel,
+  shiftTab,
+  backspace,
+  delete;
+
+  /// R-DK-19: keys for Trình quản lý tác vụ / Explorer — locked when the firmware has neither (`taskmgr` /
+  /// `explorer` in `/api/state`).
+  bool get needsPrograms => this == ctrlAltDel || this == backspace || this == delete;
+}
 
 /// The "computer" (R-DK-20), from `/api/state` `power`.
 enum PowerState {

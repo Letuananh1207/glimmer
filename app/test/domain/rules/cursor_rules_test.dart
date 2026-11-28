@@ -53,5 +53,10 @@ void main() {
     expect(keyPacket(5, ControlKey.altF4), [0x47, 0x4B, 1, 0, 5, 2, 8]);
     expect(keyPacket(6, ControlKey.windows), [0x47, 0x4B, 1, 0, 6, 0, 11]);
     expect(keyPacket(7, ControlKey.altTab), [0x47, 0x4B, 1, 0, 7, 2, 1]);
+    // Design 2026-11-29.15: Ctrl+Alt+Del = Ctrl|Alt + Delete, Shift+Tab = Shift + Tab, Backspace 10, Delete 9.
+    expect(keyPacket(8, ControlKey.ctrlAltDel), [0x47, 0x4B, 1, 0, 8, 3, 9]);
+    expect(keyPacket(9, ControlKey.shiftTab), [0x47, 0x4B, 1, 0, 9, 4, 1]);
+    expect(keyPacket(10, ControlKey.backspace), [0x47, 0x4B, 1, 0, 10, 0, 10]);
+    expect(keyPacket(11, ControlKey.delete), [0x47, 0x4B, 1, 0, 11, 0, 9]);
   });
 }

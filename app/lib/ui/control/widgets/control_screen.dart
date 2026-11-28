@@ -41,7 +41,8 @@ class ControlScreen extends StatelessWidget {
 
   static const _snackSide = 12.0;
   static const _bottomPad = 16.0;
-  static const _padH = 190.0, _padBanner = 220.0;
+  /// Bàn rê (design 2026-11-29.15: −60 cho hàng phím 4, màn vẫn 844): 220; dưới thẻ agent 130, dưới thanh báo 160.
+  static const _pad = 220.0, _padH = 130.0, _padBanner = 160.0;
   static const _nightWash = 0.16;
 
   @override
@@ -88,7 +89,7 @@ class ControlScreen extends StatelessWidget {
                   onDismiss: vm.sending || !vm.caps.dismissCard ? null : vm.dismissCard,
                 ),
               Trackpad(
-                height: card != null ? _padH : (banner != null ? _padBanner : AppSize.trackpad),
+                height: card != null ? _padH : (banner != null ? _padBanner : _pad),
                 enabled: pointer,
                 onMove: vm.movePointer,
                 onTap: () => unawaited(_click(context, vm)),
@@ -100,7 +101,7 @@ class ControlScreen extends StatelessWidget {
                 onLeft: () => unawaited(_click(context, vm)),
                 onRight: () => unawaited(vm.clickRight()),
               ),
-              KeyPad(enabled: pointer, onKey: (k) => unawaited(vm.pressKey(k))),
+              KeyPad(enabled: pointer, programKeys: vm.programKeys, onKey: (k) => unawaited(vm.pressKey(k))),
               _bottomRow(context, l, vm, enabled: rowOn && settled),
             ],
           ),

@@ -1932,4 +1932,28 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get devWifiUsedToday => 'hôm nay';
+
+  @override
+  String get keyCtrlAltDel => 'Ctrl+Alt+Del';
+
+  @override
+  String get keyCtrlAltDelA11y => 'Ctrl+Alt+Del — mở Trình quản lý tác vụ';
+
+  @override
+  String get keyShiftTab => 'Shift+Tab';
+
+  @override
+  String get keyShiftTabA11y => 'Shift+Tab — lùi một ô';
+
+  @override
+  String get keyBackspace => 'Backspace';
+
+  @override
+  String get keyBackspaceA11y => 'Backspace — lên một cấp';
+
+  @override
+  String get keyDelete => 'Delete';
+
+  @override
+  String get keyDeleteA11y => 'Delete — xoá';
 }
