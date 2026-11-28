@@ -5,6 +5,31 @@ màn và việc cần làm — không ghi đường dẫn file hay cách code. P
 
 ---
 
+## P-2026-11-29.36 — Soát lại theo Windows XP thật: Ảnh, thanh menu, Explorer, Start, Đăng xuất
+
+- **Ảnh** (`source/XP-Photo-Viewer.dc.html`, `XP-Photo-Slideshow.dc.html`; `screen_specs.md` §17 mục XP-Fix): cửa sổ =
+  *Windows Picture and Fax Viewer* — **không tự chuyển ảnh**; thanh nút dưới Ảnh trước · Ảnh sau | Trình chiếu | Xoá; ảnh
+  hiện 164 hàng giữa. **Trình chiếu** = chế độ riêng toàn màn đen, tự chuyển, thanh nút nhỏ góc trên phải khi chuột động.
+- **Thanh menu XP** cho Máy tính bỏ túi (`Sửa · Xem · Trợ giúp`), Xếp bài (`Trò chơi · Trợ giúp`, Trò chơi › Ván mới),
+  Trình quản lý tác vụ (`Tệp · Tùy chọn · Xem · Cửa sổ · Trợ giúp`) — nội dung dời 18 px (`XP-Calc-Menu`, `XP-Sol-Menu`,
+  `XP-TaskMgr-Menu`, `XP-TaskMgr-PerfMenu`). Dò mìn chưa (vẽ lại sau).
+- **Explorer** (`XP-Explorer-Bar`, `XP-Explorer-PhotosBar`, `XP-Explorer-TrashBar`): menu + thanh Standard Buttons
+  (Quay lại ▾ · Tiến · Lên · Xem ▾); Ảnh của tôi 3 cột + cuộn.
+- **Start** (`XP-Start-XP`, `XP-Start-Final`): dòng phụ ghim `Anthropic` / `OpenAI`; hay dùng biểu tượng 32, 2 hàng; cột phải
+  **Ảnh** · **Máy tính** · Cài đặt; dải dưới trái `Đăng xuất`.
+- **Đăng xuất** (`XP-LogOff`, `XP-Welcome`): hộp *Log Off Windows* (Chuyển · Đăng xuất · Hủy) → màn chào XP với ô Clawd.
+- **Desktop** (`XP-Desk-BinCorner`): Thùng rác ở góc dưới phải.
+- Đổi luật: Ảnh không tự chuyển trong cửa sổ (slideshow chỉ trong Trình chiếu); Start bỏ Desktop / Số liệu / Thêm-gỡ ở cột
+  phải, thêm Ảnh / Máy tính; hay dùng còn 2; Đăng xuất thay Khởi động lại (vẫn trong Tắt máy tính); Thùng rác rời cột trái.
+- Cần firmware: thanh menu dùng chung + menu thả; thanh nút Explorer (lịch sử Quay lại / Tiến); chế độ Trình chiếu toàn màn;
+  hộp Đăng xuất + màn chào có ô người dùng; biểu tượng 32 hay dùng; màu `#003399`, `#F0A030`, `#B8661E`, `#D6D0C5`.
+
+**Việc cần làm trong code:**
+- Kênh Photo: thanh nút + nút hot; bỏ tự chuyển; Trình chiếu toàn màn (Esc / đóng về cửa sổ).
+- Máy tính bỏ túi, Xếp bài, Trình quản lý tác vụ, Explorer: thanh menu và bố cục mới; Explorer Quay lại / Tiến / Lên.
+- Start: bố cục mới; Đăng xuất → hộp → màn chào → nhấp ô → desktop.
+- Desktop: Thùng rác góc dưới phải.
+
 ## P-2026-11-29.35 — Xếp bài và Ghi chú kiểu Windows XP
 
 - **Kênh mới Xếp bài** (`source/XP-Sol-New|Play|Win|Stuck.dc.html`; `screen_specs.md` §17 mục XP-Sol; ảnh `XPSolNew.png`,

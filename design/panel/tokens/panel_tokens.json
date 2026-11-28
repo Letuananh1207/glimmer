@@ -1687,7 +1687,15 @@
         "overlap": "vẽ đè lên biểu tượng desktop; ẩn thì vẽ lại hình nền + biểu tượng dưới hộp",
         "removed": "P-2026-11-26.21 — bỏ: không hiện bong bóng; chạm biểu tượng khay → mở cửa sổ Thời tiết (tab Hiện tại)"
       },
-      "taskbar": "nút = cửa sổ đang mở (không nút nào lõm khi desktop đang hiện)"
+      "taskbar": "nút = cửa sổ đang mở (không nút nào lõm khi desktop đang hiện)",
+      "binCorner": {
+        "icon": [
+          190,
+          158
+        ],
+        "labelCenterX": 206,
+        "labelY": 182
+      }
     },
     "clawdWork": {
       "source": "GIF Clawd (cleverhack.com/clawd-claude-code-gif), 47 khung đọc theo ô",
@@ -3018,6 +3026,40 @@
       "startPressed": {
         "xpStartHi": "xpStartDark",
         "xpStart": "xpGreen"
+      },
+      "p36": {
+        "pinnedSub": {
+          "Claude": "Anthropic",
+          "Codex": "OpenAI"
+        },
+        "recent": {
+          "icon": 32,
+          "rows": 2,
+          "rowH": 30,
+          "y0": 99
+        },
+        "right": [
+          [
+            "Ảnh",
+            "bold"
+          ],
+          [
+            "Máy tính",
+            "bold"
+          ],
+          "-",
+          [
+            "Cài đặt",
+            ""
+          ]
+        ],
+        "bottomLeft": {
+          "text": "Đăng xuất",
+          "icon": {
+            "fill": "#F0A030",
+            "edge": "#B8661E"
+          }
+        }
       }
     },
     "pointer": {
@@ -3971,7 +4013,40 @@
           168
         ]
       },
-      "trashFullIcon": "bitmap 32×23 = P-.19 + 3 tờ giấy (viền #8A8A8A) — source/XP-Desk-TrashFull.dc.html"
+      "trashFullIcon": "bitmap 32×23 = P-.19 + 3 tờ giấy (viền #8A8A8A) — source/XP-Desk-TrashFull.dc.html",
+      "toolbar": {
+        "rect": [
+          2,
+          40,
+          236,
+          24
+        ],
+        "items": {
+          "back": [
+            6,
+            44
+          ],
+          "forward": [
+            94,
+            44
+          ],
+          "up": [
+            116,
+            44
+          ],
+          "views": [
+            144,
+            44
+          ]
+        },
+        "menu": [
+          "Tệp",
+          "Sửa",
+          "Xem",
+          "Công cụ",
+          "Trợ giúp"
+        ]
+      }
     },
     "addRemove": {
       "xp": "Add or Remove Programs",
@@ -4192,6 +4267,94 @@
           ""
         ]
       ]
+    },
+    "menuBar": {
+      "rect": [
+        2,
+        22,
+        236,
+        18
+      ],
+      "fill": "xpBody",
+      "line": "white y39",
+      "item": "7*len+8",
+      "text": [
+        4,
+        2
+      ],
+      "open": "xpSelect"
+    },
+    "photoViewer": {
+      "xp": "Windows Picture and Fax Viewer",
+      "title": "<tệp> - Xem ảnh",
+      "photo": {
+        "at": [
+          26,
+          24
+        ],
+        "rows": [
+          12,
+          175
+        ]
+      },
+      "toolbar": {
+        "y": 191,
+        "x0": 70,
+        "btn": 22,
+        "step": 24,
+        "items": [
+          "prev",
+          "next",
+          "|",
+          "slideshow",
+          "|",
+          "delete"
+        ],
+        "hot": {
+          "hi": "#FFFFFF",
+          "lo": "#ACA899",
+          "face": "#F4F3EE"
+        }
+      },
+      "slideshow": {
+        "bg": "#000000",
+        "photo": [
+          26,
+          26
+        ],
+        "bar": [
+          122,
+          4,
+          114,
+          26
+        ],
+        "items": [
+          "prev",
+          "pause",
+          "next",
+          "delete",
+          "close"
+        ],
+        "hideAfterMs": 3000
+      }
+    },
+    "logOff": {
+      "xp": "Log Off Windows",
+      "box": [
+        30,
+        62,
+        180,
+        96
+      ],
+      "band": "#003399",
+      "mid": "xpWelcome",
+      "title": "Đăng xuất Windows",
+      "buttons": [
+        "Chuyển",
+        "Đăng xuất",
+        "Hủy"
+      ],
+      "welcome": "log-on layout (P-.9) + tile Clawd, 'Để bắt đầu, nhấp tên bạn'"
     }
   }
 }

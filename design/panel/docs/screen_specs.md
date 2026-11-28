@@ -1844,6 +1844,8 @@ Nguồn `source/Photo-Empty.dc.html` · ảnh `screens/@2x/PhotoEmpty.png`
 
 ## 17. Kiểu XP (Luna) — giao diện toàn máy
 
+> **P-2026-11-29.36 — soát lại theo XP thật:** Ảnh = Picture Viewer (không tự chuyển) + Trình chiếu; thanh menu cho Máy tính bỏ túi / Xếp bài / Trình quản lý tác vụ; Explorer có thanh nút; Start (ghim, hay dùng 32 px, cột phải, Đăng xuất); Thùng rác góc dưới phải — xem mục XP-Fix.
+
 > **P-2026-11-29.35 — Xếp bài, Ghi chú, Phụ kiện / Trò chơi 2 mục:** xem mục XP-Sol, XP-Note.
 
 > **P-2026-11-29.34 — Thêm / gỡ chương trình, Cài đặt, Vùng, Thẻ agent, menu biểu tượng desktop:** xem mục XP-AddRemove.
@@ -2942,6 +2944,69 @@ Nguồn `source/XP-Sol-New|Play|Win|Stuck.dc.html`, `XP-Note|XP-Note-Menu|XP-Not
 
 **Start › Tất cả chương trình** (`XPStartAcc2`, `XPStartGames2`): menu con thư mục 2 mục, (5, 2 + 20k, 140 × 44):
 `Phụ kiện` → `Ghi chú`, `Máy tính bỏ túi`; `Trò chơi` → `Dò mìn`, `Xếp bài` (theo bảng chữ cái như XP).
+
+### XP-Fix — soát lại theo XP thật (P-2026-11-29.36)
+
+> **P-2026-11-29.36 — Ảnh như Picture Viewer, thanh menu, Explorer có thanh nút, Start như XP, Đăng xuất.** Người dùng
+> soát 2026-11-29: "Start: Claude / Codex chiếm chỗ riêng; Ảnh tự bật qua lại; thiếu nút". Thay các phần tương ứng của
+> P-.17/.20/.25/.27/.28/.31/.32/.35 (mục cũ giữ làm lịch sử).
+
+Nguồn / ảnh: `XP-Photo-Viewer`, `XP-Photo-Slideshow`, `XP-Start-XP`, `XP-Start-Final`, `XP-Desk-BinCorner`, `XP-Calc-Menu`,
+`XP-Sol-Menu`, `XP-TaskMgr-Menu`, `XP-TaskMgr-PerfMenu`, `XP-Explorer-Bar`, `XP-Explorer-PhotosBar`, `XP-Explorer-TrashBar`,
+`XP-LogOff`, `XP-Welcome` (`source/<tên>.dc.html`, `screens/@2x/<tên bỏ gạch>.png`).
+
+**Thanh menu XP** (dùng chung): (2, 22, 236×18) xpBody + vạch white y 39; mục `JBMono-11` black TL (x+4, 24), rộng
+`7 × số ký tự + 8`, từ x 2; mục mở xpSelect chữ white; menu thả xuống kiểu P-.33 ngay dưới (y 39).
+
+**Ảnh = Windows Picture and Fax Viewer** (`XPPhotoViewer`) — cửa sổ **không tự chuyển ảnh**:
+- Tiêu đề `<tệp> - Xem ảnh` (vd. `p3.jpg - Xem ảnh` 112). Thân white (2, 22, 236×192).
+- Ảnh: 164 hàng giữa của ảnh 188 (hàng 12…175) tại (26, 24) — máy không co ảnh; vạch `#D6D0C5` y 189.
+- Thanh nút (y 191, nút phẳng 22×22 bước 24, từ x 70): `Ảnh trước` · `Ảnh sau` | `Trình chiếu` | `Xoá` (vạch ngăn
+  xpDim + white 6 px). Biểu tượng 16: tròn xanh lá (`#1E5E1E` / `#5CC15C` / `#3A9E3A`) + mũi tên white; màn hình nhỏ;
+  X đỏ xpIconError. Nút dưới con trỏ: nổi (viền white trên-trái, `#ACA899` dưới-phải, mặt `#F4F3EE`).
+- `Xoá` → hộp Xác nhận xoá tệp (P-.32). Ảnh trước / sau = ảnh kế trong kho (app / máy), xin ảnh như P-.27.
+
+**Trình chiếu** (`XPPhotoSlideshow`; XP *Slide Show*): màn đen 240×240, không thanh tác vụ, không con trỏ khi đứng yên;
+ảnh 188 tại (26, 26); tự chuyển mỗi `channelSec`. Chuột động → thanh nhỏ (122, 4, 114×26) viền `#ACA899` nền xpBody,
+5 nút phẳng: trước · dừng / chạy · sau · xoá · đóng (Esc cũng đóng, về cửa sổ xem). Ẩn sau 3 s không động.
+
+**Start** (`XPStartXP` → `XPStartFinal`):
+- Ghim giữ (XP có vùng ghim Internet / E-mail); dòng phụ = tên hãng như XP: `Anthropic` (63), `OpenAI` (42) thay `mức dùng`.
+- Hay dùng: biểu tượng **32** như XP mặc định, **2 hàng** cao 30 từ y 99 (biểu tượng (4, hàng+2), chữ TL (42, hàng+7)).
+- Cột phải: **`Ảnh`** (→ Explorer › Ảnh của tôi) · **`Máy tính`** (→ Explorer › Máy tính) đậm 12B · — · `Cài đặt`. Bỏ
+  `Desktop`, `Số liệu` (không có ở XP), `Thêm / gỡ` (trong Cài đặt).
+- Dải dưới trái: `Đăng xuất` (chìa khoá trắng trên ô cam `#F0A030` viền `#B8661E`) thay `Khởi động lại`.
+
+**Đăng xuất** (`XPLogOff`; XP *Log Off Windows*): nền chấm đen (x+y chẵn) như Tắt máy tính; hộp (30, 62, 180×96): dải
+`#003399` + `Đăng xuất Windows` 12B white (38, 67); dải giữa (30, 86, 180×46) xpWelcome viền trên xpWelcomeLine: `Chuyển`
+(biểu tượng 2 người ×2 tại (52, 90), nhãn (38, 120)) · `Đăng xuất` (chìa khoá ×2 tại (148, 90), nhãn (135, 120)); `Hủy`
+(150, 134, 52×21). `Đăng xuất` → đóng mọi cửa sổ → **màn chào** (`XPWelcome`, bố cục log-on cũ P-.9): `Để bắt đầu,` /
+`nhấp tên bạn` (84) bên trái, ô người dùng Clawd + `Clawd` bên phải; nhấp ô → desktop; dưới trái `Tắt máy tính` → hộp Tắt
+máy tính. `Chuyển` = như Đăng xuất (máy một người dùng).
+
+**Desktop** (`XPDeskBinCorner`): Thùng rác ở **góc dưới phải** như XP mặc định — biểu tượng (190, 158), nhãn căn giữa
+x 206, y 182 (bóng +1, +1); cột trái còn Claude · Codex · Ảnh.
+
+**Máy tính bỏ túi + menu** (`XPCalcMenu`): menu `Sửa · Xem · Trợ giúp`; hiển thị (8, 44, 224×22) chữ TR (227, 47); hàng 1
+y 70 cao 22; lưới gốc (8, 96) bước 38 × 28, nút 34×24.
+
+**Xếp bài + menu** (`XPSolMenu`): menu `Trò chơi · Trợ giúp`; Trò chơi: **`Ván mới`** · — · `Rút bài` / `Tùy chọn...` (mờ) ·
+— · `Thoát` (rộng 112); hàng trên y 44, bàn y 90.
+
+**Trình quản lý tác vụ + menu** (`XPTaskMgrMenu`, `XPTaskMgrPerfMenu`): menu `Tệp · Tùy chọn · Xem · Cửa sổ · Trợ giúp`; tab
+y 44–59, trang (6, 59, 228×134). Ứng dụng: ListView (10, 64, 220×94), dòng từ y 82, nút y 166. Hiệu năng: groupbox CPU /
+lịch sử y 68 cao 40 (đo / đồ thị cao 30, đo 4 nấc), Bộ nhớ / lịch sử y 116; `Trống / Lớn (KB)` (10, 162, 130×30) một dòng
+`21412 / 15200` căn giữa; `Đã chạy` (144, 162, 86×30).
+
+**Explorer + thanh nút** (`XPExplorerBar`, `XPExplorerPhotosBar`, `XPExplorerTrashBar`): menu `Tệp · Sửa · Xem · Công cụ ·
+Trợ giúp` (bỏ Yêu thích); thanh Standard Buttons (2, 40, 236×24) xpBody, vạch xpDim y 63: `Quay lại` (biểu tượng (6, 44) +
+chữ (24, 45), ▾ (84, 50)) · Tiến (94, 44; xám khi không có) · Lên (116, 44; thư mục + mũi tên xanh) · vạch (138) · Xem
+(144, 44) ▾. Nội dung từ y 64:
+- Máy tính: `Ổ đĩa` y 66 (ổ (10, 86), chữ (48, 83), thanh (48, 97, 122×10), `trống` (48, 109)); `Thư mục` y 126 (Ảnh của
+  tôi (10, 146) chữ (48, 150); Hình nền (10, 171) chữ (48, 175)).
+- Ảnh của tôi: 3 cột ô 70 từ (6, 68), khung 51 tại (ô+9, y), tên căn giữa ô; vùng (0, 64, 222×132) cuộn; thanh cuộn XP
+  (222, 64, 16×132).
+- Thùng rác: dải nút (2, 64, 236×26); ListView (6, 92, 228×102).
 
 ### XP-Pointer — con trỏ, mục sáng, nút hot, tắt máy (app là chuột / bàn phím / nút nguồn)
 
