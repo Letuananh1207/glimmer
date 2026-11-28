@@ -141,6 +141,12 @@ inline int nextPath(const Source& s, char* buf, size_t n) {
     return r > 0 && (size_t)r < n ? r : -1;
 }
 
+// The photo before the one on screen (Picture Viewer's Ảnh trước, panel P-2026-11-29.36): "/p/<key>/prev?before=12".
+inline int prevPath(const Source& s, char* buf, size_t n) {
+    const int r = snprintf(buf, n, "/p/%s/prev?before=%lu", s.key, (unsigned long)(s.remote ? s.curId : 0));
+    return r > 0 && (size_t)r < n ? r : -1;
+}
+
 // A header value as an unsigned number (X-Photo-Id / -Index / -Count); [bad] when missing or not a number.
 inline uint32_t headerNumber(const char* v, uint32_t bad = 0) {
     if (!v || !*v) return bad;

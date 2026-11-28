@@ -51,6 +51,13 @@ SETS = [
         ("Spade7", 158, 29, "XP-Sol-Play.dc.html"), ("Spade14", 145, 46, "XP-Sol-Play.dc.html"),
         ("Club7", 26, 99, "XP-Sol-Play.dc.html"), ("Club14", 13, 116, "XP-Sol-Play.dc.html"),
         ("Diamond7", 92, 79, "XP-Sol-Play.dc.html"), ("Diamond14", 79, 96, "XP-Sol-Play.dc.html"),
+        # P-2026-11-29.36: Start's Đăng xuất key, the Log Off box's Chuyển / Đăng xuất 32.
+        ("LogOff16", 8, 194, "XP-Start-Final.dc.html"),
+        ("Users32", 52, 90, "XP-LogOff.dc.html"), ("Key32", 148, 90, "XP-LogOff.dc.html"),
+        # P-2026-11-29.36: Picture Viewer's buttons, the slide show's bar.
+        ("PicPrev", 73, 194, "XP-Photo-Viewer.dc.html"), ("PicNext", 97, 194, "XP-Photo-Viewer.dc.html"),
+        ("PicShow", 127, 194, "XP-Photo-Viewer.dc.html"), ("PicDel", 157, 194, "XP-Photo-Viewer.dc.html"),
+        ("PicPause", 149, 9, "XP-Photo-Slideshow.dc.html"), ("PicClose", 215, 9, "XP-Photo-Slideshow.dc.html"),
     ]),
 ]
 

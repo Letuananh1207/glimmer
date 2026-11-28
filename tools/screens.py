@@ -632,7 +632,7 @@ def task_bands(sc, x, w, r0, r1):
 
 
 # main.cpp barState / XPCore::fillBar (P-2026-11-26.14): one button per open window.
-PROG_ICON = {"Photo": "photo", "Weather": "weather", "Forecast": "weather", "Clock": "clock", "Info": "info",
+PROG_ICON = {"Photo": "pictures", "Weather": "weather", "Forecast": "weather", "Clock": "clock", "Info": "info",
              "Mines": "mines", "TaskMgr": "taskmgr", "Display": "display", "Calc": "calc", "Explorer": "computer",
              "Pictures": "pictures", "Trash": "trash", "TrashFull": "trash_full",
              "AddRemove": "addremove", "Control": "control", "Region": "globe",   # P-2026-11-29.34
@@ -1082,13 +1082,15 @@ def desk_icons(skills, one_col=True):
     """XPCore::deskIcons — P-2026-11-26.17: one column x 40, no Weather / Clock (older designs: one_col=False).
     P-2026-11-27.25: Dò mìn before the trash, or column 2 (120, 8) when column 1 has 4 already."""
     col0 = (["Claude", "Codex"] if "agent" in skills else []) + (["Photo"] if "photo" in skills else [])
-    if "fun" in skills and len(col0) + 2 <= 4:
+    if "fun" in skills and len(col0) + 1 <= 4:
         col0.append("Mines")
-    col0.append(None)
+    out = [(p, 40, 8 + 48 * i) for i, p in enumerate(col0)]
     if "fun" in skills and "Mines" not in col0:
-        return [(p, 40, 8 + 48 * i) for i, p in enumerate(col0)] + [("Mines", 120, 8)]
-    col1 = [] if one_col else (["Weather"] if "weather" in skills else []) + (["Clock"] if "clock" in skills else [])
-    return [(p, 40, 8 + 48 * i) for i, p in enumerate(col0)] + [(p, 120, 8 + 48 * i) for i, p in enumerate(col1)]
+        out.append(("Mines", 120, 8))
+    if not one_col:
+        col1 = (["Weather"] if "weather" in skills else []) + (["Clock"] if "clock" in skills else [])
+        out += [(p, 120, 8 + 48 * i) for i, p in enumerate(col1)]
+    return out + [(None, 206, 158)]   # P-2026-11-29.36: the trash in the bottom-right corner
 
 
 def balloon_xp(sc, line1, line2):
@@ -1261,38 +1263,41 @@ def start_menu(sc, skills=("agent", "photo", "weather", "clock"), all_open=False
     y = 38
     if "agent" in skills:
         run_icon(sc, si("PinClawd"), 3, 39)
-        sc.text("JBMono-12B", "Claude", 42, 37, X["BLACK"]); sc.text("JBMono-11", "mức dùng", 42, 51, X["MUTED"])
+        sc.text("JBMono-12B", "Claude", 42, 37, X["BLACK"]); sc.text("JBMono-11", "Anthropic", 42, 51, X["MUTED"])
         run_icon(sc, DESK_XP["Codex"], 5, 65)
-        sc.text("JBMono-12B", "Codex", 42, 66, X["BLACK"]); sc.text("JBMono-11", "mức dùng", 42, 80, X["MUTED"])
+        sc.text("JBMono-12B", "Codex", 42, 66, X["BLACK"]); sc.text("JBMono-11", "OpenAI", 42, 80, X["MUTED"])
         sc.hline(6, 95, 140, X["ROW_LINE"])
         y = 99
     rows = []
     for p in [r for r in recent if r not in ("Claude", "Codex")] + START_FILL:
-        if len(rows) < 3 and inst(p) and p not in rows:
+        if len(rows) < 2 and inst(p) and p not in rows:   # P-2026-11-29.36: 2 rows, 32-px icons
             rows.append(p)
     for p in rows:
         src, name, label, dy = START_ROW[p]
         lit = hover == label
         if lit:
-            sc.rect(2, y, 149, 20, sel)
-        run_icon(sc, icon(src, name), 6, y + dy)
-        sc.text("JBMono-11", label, 28, y + 4, X["WHITE"] if lit else X["BLACK"]); y += 20
+            sc.rect(2, y, 149, 30, sel)
+        if p == "Photo":
+            run_icon(sc, DESK_XP["Photo"], 4, y + 2)
+        elif p == "Weather":
+            wx_icon(sc, 0, 4, y - 1, True)
+        else:
+            run_icon(sc, icon(src, name), 4, y - 1, 2)
+        sc.text("JBMono-11", label, 42, y + 8, X["WHITE"] if lit else X["BLACK"]); y += 30
     sc.hline(6, 163, 140, X["ROW_LINE"])
     if all_open:
         sc.rect(2, 167, 149, 20, X["SELECT"])
     sc.text("JBMono-12B", "Tất cả chương trình", 4, 170, X["WHITE"] if all_open else X["BLACK"])
     run_icon(sc, si("AllArrow"), 138, 171)
     navy = X["TITLE_SHADOW"]
-    run_icon(sc, si("Desktop"), 156, 40); sc.text("JBMono-12B", "Desktop", 175, 41, navy)
-    run_icon(sc, si("Stats"), 156, 61); sc.text("JBMono-12B", "Số liệu", 175, 62, navy)
+    run_icon(sc, si("Photo"), 156, 40); sc.text("JBMono-12B", "Ảnh", 175, 41, navy)            # P-2026-11-29.36
+    run_icon(sc, _xp_icon("Computer"), 156, 61); sc.text("JBMono-12B", "Máy tính", 175, 62, navy)
     sc.hline(157, 83, 78, X["DIVIDER"])
     run_icon(sc, si("Settings"), 156, 90); sc.text("JBMono-11", "Cài đặt", 175, 91, navy)
-    run_icon(sc, si("AddRemove"), 156, 111); sc.text("JBMono-11", "Thêm / gỡ", 175, 112, navy)
-    run_icon(sc, si("Device"), 156, 132); sc.text("JBMono-11", "Thiết bị", 175, 133, navy)
     for b, c in enumerate(("4285F4", "2B72E8", "1C64DC", "1758D0", "134CC2")):
         sc.rect(0, 190 + 5 * b, 240, 4 if b == 4 else 5, hx(c))
     sc.hline(0, 190, 240, X["TASK_HI"])
-    run_icon(sc, si("Restart"), 8, 194); sc.text("JBMono-11", "Khởi động lại", 27, 196, X["WHITE"])
+    run_icon(sc, _xp_icon("LogOff16"), 8, 194); sc.text("JBMono-11", "Đăng xuất", 27, 196, X["WHITE"])
     run_icon(sc, si("Power"), 165, 194); sc.text("JBMono-11", "Tắt máy", 184, 196, X["WHITE"])
     if all_open:   # P-2026-11-29.33: folders first (Giải trí on), every installed program; (144, 2, 96 wide)
         folders = ["Phụ kiện", "Trò chơi"] if "fun" in skills else []
@@ -2793,6 +2798,90 @@ SOL_PLAY = dict(top=[(7, 1), (2, 1), (1, 0), None, None],
 SOL_WIN = dict(top=[None, (13, 1), (13, 0), (13, 3), (13, 2)], cols=[(0, [])] * 7, score=645, secs=252,
                box="win", stock=False)
 
+# ── P-2026-11-29.36 đợt A: Đăng xuất, màn chào (xp_turnoff.cpp drawLogOff, display.cpp drawLogOn) ──
+def log_off(sc):
+    for y in range(214):
+        for x in range(y & 1, 240, 2):
+            sc.pixel(x, y, X["BLACK"])
+    sc.rect(30, 62, 180, 96, X["WELCOME_BAND"])
+    sc.rect(30, 86, 180, 46, X["WELCOME"]); sc.hline(30, 86, 180, X["WELCOME_LINE"])
+    sc.text("JBMono-12B", "Đăng xuất Windows", 38, 67, X["WHITE"])
+    run_icon(sc, _xp_icon("Users32"), 52, 90); run_icon(sc, _xp_icon("Key32"), 148, 90)
+    sc.text("JBMono-11", "Chuyển", 38, 121, X["WHITE"]); sc.text("JBMono-11", "Đăng xuất", 135, 121, X["WHITE"])
+    push_button(sc, 150, 134, 52, 21, "Hủy", "up")
+
+
+def welcome_user(sc):
+    welcome_chrome(sc)
+    draw_flag(sc, 70, 74, 2)
+    italic(sc, "kWindowBits", 63, 12, 12, 102)
+    sc.text("JBMono-11", "xp", 81, 103, X["WELCOME_ORANGE"])
+    sc.text("JBMono-11", "Để bắt đầu,", 14, 126, X["WHITE"]); sc.text("JBMono-11", "nhấp tên bạn", 14, 140, X["WHITE"])
+    sc.vline(116, 40, 30, hx("7D9BE8")); sc.vline(116, 70, 100, hx("B9CBF5")); sc.vline(116, 170, 30, hx("7D9BE8"))
+    sc.rect(124, 86, 112, 50, X["USER_SEL"]); sc.hline(124, 86, 112, X["USER_SEL_HI"])
+    sc.rect(130, 92, 24, 24, X["WHITE"]); sc.rect(132, 94, 20, 20, hx("F2C27A"))
+    draw_icon(sc, "clawd", 133, 99, 1, CLAWD_ORANGE)
+    sc.text("JBMono-12B", "Clawd", 158, 92, X["WHITE"])
+    sc.rect(8, 218, 14, 14, X["WHITE"]); sc.rect(9, 219, 12, 12, X["CLOSE"])
+    sc.rect(14, 221, 2, 5, X["WHITE"]); sc.rect(11, 223, 1, 5, X["WHITE"]); sc.rect(18, 223, 1, 5, X["WHITE"])
+    sc.rect(12, 228, 6, 1, X["WHITE"])
+    sc.text("JBMono-11", "Tắt máy tính", 28, 219, X["WHITE"])
+
+
+def _photo_img(k=1):
+    try:
+        return Image.open(ROOT / "data" / "photos" / f"s{k}.jpg").convert("RGB")
+    except OSError:
+        return sample_photo()
+
+
+def _flat_btn(sc, x, y, name, hot=False):
+    sc.rect(x, y, 22, 22, X["WHITE"])
+    if hot:
+        sc.rect(x + 1, y + 1, 21, 21, X["MENU_BORDER"]); sc.rect(x + 1, y + 1, 20, 20, hx("F4F3EE"))
+    run_icon(sc, _xp_icon(name), x + 3, y + 3)
+
+
+def photo_viewer(sc, k=1, hot=None):
+    """ch_photo.cpp (P-2026-11-29.36): Windows Picture and Fax Viewer."""
+    window(sc, f"p{k}.jpg - Xem ảnh", "pictures")
+    sc.rect(2, 22, 236, 192, X["WHITE"])
+    sc.img.paste(_photo_img(k).crop((0, 12, 188, 176)), (26, 24))
+    sc.hline(2, 189, 236, hx("D6D0C5"))
+    for i, (x, n) in enumerate(((70, "PicPrev"), (94, "PicNext"), (124, "PicShow"), (154, "PicDel"))):
+        _flat_btn(sc, x, 191, n, hot == i)
+    for x in (120, 150):
+        sc.vline(x, 193, 18, X["MENU_BORDER"]); sc.vline(x + 1, 193, 18, X["WHITE"])
+    taskbar(sc, windows=["Claude", "Photo"], top="Photo", tray_weather=True, badge=0)
+
+
+def slideshow(sc, k=1, bar=True, hot=1):
+    sc.rect(0, 0, 240, 240, X["BLACK"])
+    sc.img.paste(_photo_img(k), (26, 26))
+    if bar:
+        sc.rect(122, 4, 114, 26, X["MENU_BORDER"]); sc.rect(123, 5, 112, 24, X["BODY"])
+        for i, n in enumerate(("PicPrev", "PicPause", "PicNext", "PicDel", "PicClose")):
+            x = 124 + 22 * i
+            if hot == i:
+                sc.rect(x, 6, 22, 22, X["WHITE"]); sc.rect(x + 1, 7, 21, 21, X["MENU_BORDER"]); sc.rect(x + 1, 7, 20, 20, hx("F4F3EE"))
+            run_icon(sc, _xp_icon(n), x + 3, 9)
+
+
+SCREENS_P36A = [
+    ("Start · XP", "XP-Start-Final · Ảnh, Thời tiết",
+     lambda s: (desktop(s, one_col=True), start_menu(s, recent=("Photo", "Weather"), skills=("agent", "photo", "weather", "clock")),
+                taskbar(s, windows=[], tray_weather=True, start_down=True)), "XPStartFinal"),
+    ("Desktop · Thùng rác góc", "XP-Desk-BinCorner", lambda s: desktop(s, one_col=True), "XPDeskBinCorner"),
+    ("Đăng xuất", "XP-LogOff", lambda s: (desktop(s, one_col=True), taskbar(s, windows=[], tray_weather=True, badge=0),
+                                         log_off(s), cursor(s, "hand", 160, 100)), "XPLogOff"),
+    ("Màn chào", "XP-Welcome", lambda s: (welcome_user(s), cursor(s, "arrow", 150, 112)), "XPWelcome"),
+    ("Xem ảnh", "XP-Photo-Viewer · chuột trên Ảnh sau",
+     lambda s: (photo_viewer(s, 3, hot=1), cursor(s, "arrow", 122, 205)), "XPPhotoViewer"),
+    ("Trình chiếu", "XP-Photo-Slideshow · thanh nút", lambda s: (slideshow(s, 3), cursor(s, "arrow", 156, 22)),
+     "XPPhotoSlideshow"),
+]
+
+
 SCREENS_P35 = [
     ("Xếp bài", "XP-Sol-Play · 8♣ chọn", lambda s: solitaire(s, **SOL_PLAY), "XPSolPlay"),
     ("Xếp bài · thắng", "XP-Sol-Win", lambda s: solitaire(s, **SOL_WIN), "XPSolWin"),
@@ -3033,6 +3122,7 @@ SCREENS = [
     *SCREENS_P33,                                                        # P-2026-11-29.33
     *SCREENS_P34,                                                        # P-2026-11-29.34
     *SCREENS_P35,                                                        # P-2026-11-29.35
+    *SCREENS_P36A,                                                       # P-2026-11-29.36 đợt A
 ]
 
 

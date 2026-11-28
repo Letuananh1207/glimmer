@@ -1110,15 +1110,16 @@ void test_desk_icons_follow_skills() {
     TEST_ASSERT_EQUAL(4, n);
     TEST_ASSERT_EQUAL(PROG_CLAUDE, ic[0].prog); TEST_ASSERT_EQUAL(40, ic[0].cx); TEST_ASSERT_EQUAL(8, ic[0].y);
     TEST_ASSERT_EQUAL(PROG_PHOTO, ic[2].prog);  TEST_ASSERT_EQUAL(104, ic[2].y);
-    TEST_ASSERT_EQUAL(kDeskTrash, ic[3].prog);  TEST_ASSERT_EQUAL(152, ic[3].y);
-    for (int i = 0; i < n; i++) TEST_ASSERT_EQUAL(40, ic[i].cx);
+    // P-2026-11-29.36 XP-Desk-BinCorner: the trash in the bottom-right corner, icon (190, 158).
+    TEST_ASSERT_EQUAL(kDeskTrash, ic[3].prog);  TEST_ASSERT_EQUAL(158, ic[3].y);  TEST_ASSERT_EQUAL(206, ic[3].cx);
+    for (int i = 0; i < n - 1; i++) TEST_ASSERT_EQUAL(40, ic[i].cx);
     // Forecast is the Weather window's tab: one program.
     TEST_ASSERT_EQUAL(PROG_WEATHER, progOf("Forecast"));
     TEST_ASSERT_EQUAL_STRING("Thời tiết", frameOf("Forecast").title);
-    n = deskIcons("agent", ic);                      // XPDeskAgent: trash at y 104
+    n = deskIcons("agent", ic);                      // the trash stays in its corner
     TEST_ASSERT_EQUAL(3, n);
     TEST_ASSERT_EQUAL(kDeskTrash, ic[2].prog);
-    TEST_ASSERT_EQUAL(104, ic[2].y);
+    TEST_ASSERT_EQUAL(158, ic[2].y);
 }
 
 // P-2026-11-26.14 XP-Menu: sizes from the sources, kept inside y ≤ 213.
@@ -1568,18 +1569,21 @@ void test_pointer_start_menu() {
     using namespace PointerCore;
     StartLayout L;
     startLayout(startIn("agent,weather,clock"), L);
-    // Claude, Codex, 3 most used (Thời tiết, Đồng hồ, AI hôm nay — filled), All, 5 right, 2 bottom.
-    TEST_ASSERT_EQUAL(13, L.n);
+    // P-2026-11-29.36: Claude, Codex, 2 most used (Thời tiết, Đồng hồ — filled) 30 tall, All, Ảnh · Máy tính ·
+    // Cài đặt, Đăng xuất · Tắt máy.
+    TEST_ASSERT_EQUAL(10, L.n);
     TEST_ASSERT_EQUAL(S_WEATHER, L.item[2]);
-    TEST_ASSERT_EQUAL(S_AI, L.item[4]);
+    TEST_ASSERT_EQUAL(S_CLOCK, L.item[3]);
     TEST_ASSERT_EQUAL(99, L.row[2].y);                           // first row under the pinned two
+    TEST_ASSERT_EQUAL(129, L.row[3].y);
+    TEST_ASSERT_EQUAL(30, L.row[2].h);
     TEST_ASSERT_EQUAL(2, startHit(L, false, 28, 105));           // "Thời tiết"
     TEST_ASSERT_EQUAL(0, startHit(L, false, 60, 40));            // pinned Claude
     TEST_ASSERT_EQUAL(-1, startHit(L, false, 60, 96));           // the separator under the pins
     TEST_ASSERT_EQUAL(startIndexOf(L, S_SETTINGS), startHit(L, false, 180, 95));
     TEST_ASSERT_EQUAL(-1, startHit(L, false, 180, 82));          // right-column separator
     TEST_ASSERT_EQUAL(startIndexOf(L, S_TURNOFF), startHit(L, false, 190, 200));
-    TEST_ASSERT_EQUAL(startIndexOf(L, S_RESTART), startHit(L, false, 30, 200));
+    TEST_ASSERT_EQUAL(startIndexOf(L, S_LOGOFF), startHit(L, false, 30, 200));
     // All Programs (P-2026-11-29.33): Claude, Codex, AI, Xu hướng, Thời tiết, Đồng hồ — no Thêm / gỡ, no folders
     // (Giải trí off); (144, 2, 96 × 4 + 20n).
     TEST_ASSERT_EQUAL(6, L.subN);
@@ -1661,6 +1665,50 @@ void test_start_recent_and_full_sub_menu() {
     TEST_ASSERT_EQUAL(164, L.subBox.h);
     TEST_ASSERT_EQUAL(-1, folderRowOf(L, F_ACCESSORIES));
     TEST_ASSERT_EQUAL(0, folderBox(L, F_ACCESSORIES).w);
+}
+
+// P-2026-11-29.36 XP-Photo-Viewer / -Slideshow: the window's buttons, the slide show's bar and keys.
+void test_photo_viewer() {
+    using namespace PhotoView;
+    TEST_ASSERT_EQUAL(B_PREV, viewerButton(75, 200));
+    TEST_ASSERT_EQUAL(B_NEXT, viewerButton(100, 200));
+    TEST_ASSERT_EQUAL(B_SHOW, viewerButton(130, 200));
+    TEST_ASSERT_EQUAL(B_DEL, viewerButton(160, 200));
+    TEST_ASSERT_EQUAL(B_NONE, viewerButton(120, 200));                // the separator
+    TEST_ASSERT_EQUAL(B_NONE, viewerButton(100, 150));                // the photo
+    TEST_ASSERT_EQUAL(S_PREV, showButton(130, 10));
+    TEST_ASSERT_EQUAL(S_CLOSE, showButton(230, 20));
+    TEST_ASSERT_EQUAL(S_NONE, showButton(100, 10));
+    InputCore::Scene s;
+    s.slideshow = true;
+    InputCore::Action a = InputCore::leftClick(s, 150, 10, false);
+    TEST_ASSERT_EQUAL(InputCore::ACT_SLIDE, a.kind);
+    TEST_ASSERT_EQUAL(S_PAUSE, a.arg);
+    TEST_ASSERT_EQUAL(S_NEXT, InputCore::leftClick(s, 100, 120, false).arg);   // a click on the photo: the next
+    TEST_ASSERT_EQUAL(S_CLOSE, InputCore::keyAction(s, InputCore::KEY_ESC, 0, false).arg);
+    TEST_ASSERT_EQUAL(S_PREV, InputCore::keyAction(s, InputCore::KEY_LEFT, 0, false).arg);
+    TEST_ASSERT_TRUE(InputCore::deviceWindow(XPCore::PROG_PHOTO));
+}
+
+// P-2026-11-29.36 XP-LogOff / XP-Welcome: the Log Off box, the welcome screen.
+void test_logoff_logon() {
+    using namespace InputCore;
+    Scene s;
+    s.menu = XPCore::MENU_LOGOFF;
+    TEST_ASSERT_EQUAL(ACT_LOGOFF, leftClick(s, 160, 100, false).kind);        // Đăng xuất
+    TEST_ASSERT_EQUAL(ACT_LOGOFF, leftClick(s, 60, 100, false).kind);         // Chuyển (one user)
+    TEST_ASSERT_EQUAL(ACT_MENU_CLOSE, leftClick(s, 170, 140, false).kind);    // Hủy
+    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(s, 10, 10, false).kind);            // modal
+    TEST_ASSERT_EQUAL(ACT_LOGOFF, keyAction(s, KEY_ENTER, 0, false).kind);
+    TEST_ASSERT_EQUAL(ACT_MENU_CLOSE, keyAction(s, KEY_ESC, 0, false).kind);
+    TEST_ASSERT_EQUAL(CursorCore::SHAPE_HAND, shapeAt(s, 170, 140));
+    Scene w;
+    w.logon = true;
+    TEST_ASSERT_EQUAL(ACT_LOGON, leftClick(w, 180, 110, false).kind);        // the user tile
+    TEST_ASSERT_EQUAL(ACT_TURNOFF_BOX, leftClick(w, 40, 225, false).kind);   // Tắt máy tính
+    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(w, 40, 60, false).kind);
+    TEST_ASSERT_EQUAL(ACT_LOGON, keyAction(w, KEY_ENTER, 0, false).kind);
+    TEST_ASSERT_EQUAL(ACT_NONE, keyAction(w, KEY_WIN, 0, false).kind);       // no Start there
 }
 
 // P-2026-11-29.35 Xếp bài: the deal, the rules, XP Standard scoring, the clicks, win / stuck.
@@ -2156,10 +2204,11 @@ void test_desk_icons_fun() {
     DeskIcon ic[kDeskMax];
     int n = deskIcons("agent,photo,fun", ic);
     TEST_ASSERT_EQUAL(5, n);
-    TEST_ASSERT_EQUAL(kDeskTrash, ic[3].prog);                   // trash last of column 1
-    TEST_ASSERT_EQUAL(PROG_MINES, ic[4].prog);
-    TEST_ASSERT_EQUAL(120, ic[4].cx);
-    TEST_ASSERT_EQUAL(8, ic[4].y);
+    TEST_ASSERT_EQUAL(PROG_MINES, ic[3].prog);                   // P-2026-11-29.36: column 1 has room (no trash)
+    TEST_ASSERT_EQUAL(40, ic[3].cx);
+    TEST_ASSERT_EQUAL(152, ic[3].y);
+    TEST_ASSERT_EQUAL(kDeskTrash, ic[4].prog);                   // the corner
+    TEST_ASSERT_EQUAL(206, ic[4].cx);
     n = deskIcons("photo,fun", ic);
     TEST_ASSERT_EQUAL(3, n);
     TEST_ASSERT_EQUAL(PROG_MINES, ic[1].prog);
@@ -2423,12 +2472,12 @@ void test_input_desktop_and_taskbar() {
     a = leftClick(s, 40, 20, true);
     TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
     TEST_ASSERT_EQUAL(XPCore::PROG_CLAUDE, a.prog);
-    const int binY = s.icons[s.nIcons - 1].y + 10;
-    a = leftClick(s, 40, binY, true);
+    const int binY = s.icons[s.nIcons - 1].y + 10, binX = s.icons[s.nIcons - 1].cx;
+    a = leftClick(s, binX, binY, true);
     TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
     TEST_ASSERT_EQUAL(XPCore::PROG_EXPLORER, a.prog);
     TEST_ASSERT_EQUAL(kPlaceTrash, a.arg);
-    TEST_ASSERT_EQUAL(XPCore::kDeskTrash, leftClick(s, 40, binY, false).prog);
+    TEST_ASSERT_EQUAL(XPCore::kDeskTrash, leftClick(s, binX, binY, false).prog);
     a = leftClick(s, 200, 100, false);
     TEST_ASSERT_EQUAL(ACT_SELECT, a.kind);
     TEST_ASSERT_EQUAL(XPCore::PROG_NONE, a.prog);
@@ -2463,17 +2512,19 @@ void test_input_caption_start_turnoff() {
     TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
     TEST_ASSERT_EQUAL(XPCore::PROG_CLAUDE, a.prog);
     TEST_ASSERT_EQUAL(ACT_START_ALL, leftClick(s, 60, 175, false).kind);
-    TEST_ASSERT_EQUAL(ACT_SHOW_DESKTOP, leftClick(s, 190, 45, false).kind);
-    a = leftClick(s, 190, 140, false);
+    // P-2026-11-29.36: Ảnh → Explorer › Ảnh của tôi, Máy tính → Explorer › Máy tính, Cài đặt, Đăng xuất → its box.
+    a = leftClick(s, 190, 45, false);
     TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
+    TEST_ASSERT_EQUAL(XPCore::PROG_EXPLORER, a.prog);
+    TEST_ASSERT_EQUAL(kPlacePhotos, a.arg);
+    a = leftClick(s, 190, 65, false);
     TEST_ASSERT_EQUAL(XPCore::PROG_EXPLORER, a.prog);
     TEST_ASSERT_EQUAL(kPlaceComputer, a.arg);
     a = leftClick(s, 190, 95, false);                             // Cài đặt (P-2026-11-29.34)
     TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
     TEST_ASSERT_EQUAL(XPCore::PROG_CONTROL, a.prog);
-    TEST_ASSERT_EQUAL(XPCore::PROG_ADDREMOVE, leftClick(s, 190, 115, false).prog);   // Thêm / gỡ
-    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(s, 190, 65, false).kind);                  // Số liệu: not drawn yet
-    TEST_ASSERT_EQUAL(ACT_TURNOFF_BOX, leftClick(s, 30, 200, false).kind);
+    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(s, 190, 140, false).kind);                 // nothing there now
+    TEST_ASSERT_EQUAL(ACT_LOGOFF_BOX, leftClick(s, 30, 200, false).kind);
     TEST_ASSERT_EQUAL(ACT_TURNOFF_BOX, leftClick(s, 200, 200, false).kind);
     TEST_ASSERT_EQUAL(ACT_START, leftClick(s, 20, 225, false).kind);
     TEST_ASSERT_EQUAL(ACT_START_CLOSE, leftClick(s, 150, 230, false).kind);
@@ -3020,6 +3071,8 @@ int main(int, char**) {
     RUN_TEST(test_cpl_addremove);
     RUN_TEST(test_cpl_dialogs);
     RUN_TEST(test_icon_menus);
+    RUN_TEST(test_logoff_logon);
+    RUN_TEST(test_photo_viewer);
     RUN_TEST(test_sol_deal_and_rules);
     RUN_TEST(test_sol_clicks_and_score);
     RUN_TEST(test_sol_win_stuck_geometry);

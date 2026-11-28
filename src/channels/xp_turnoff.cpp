@@ -4,6 +4,8 @@
 #include "display.h"
 #include "theme.h"
 #include "pointer_core.h"
+#include "xp.h"
+#include "xp_icons.h"
 
 using namespace Theme::XP;
 using namespace PointerCore;
@@ -119,6 +121,53 @@ void relight(int8_t was, int8_t now) {
     if (was == now) return;
     paint(was, false);
     paint(now, true);
+}
+
+void relightLogOff(int8_t was, int8_t now) {
+    if ((was == LO_CANCEL) == (now == LO_CANCEL)) return;
+    char t[8];
+    strncpy_P(t, kCancel, sizeof(t)); t[sizeof(t) - 1] = 0;
+    XP::pushButton(150, 134, 52, 21, t, now == LO_CANCEL ? XP::BTN_HOT : XP::BTN_UP);
+}
+
+// P-2026-11-29.36 (XP-LogOff): XP's Log Off Windows.
+template <typename Run>
+static void logOffIcon(const Run* r, int n, const uint16_t* pal, int x0, int y0) {
+    for (int k = 0; k < n; k++) {
+        Run q;
+        memcpy_P(&q, &r[k], sizeof(q));
+        tft.fillRect(x0 + q.x, y0 + q.y, q.w, 1, pgm_read_word(&pal[q.c]));
+    }
+}
+
+void drawLogOff(int8_t lit) {
+    int cx, cy, cw, ch;
+    Display::clipRect(cx, cy, cw, ch);
+    if (cy < 214) {   // the shade, not over the taskbar
+        const int bottom = cy + ch < 214 ? cy + ch : 214;
+        for (int y = cy; y < bottom; y++)
+            for (int x = cx + ((cx + y) & 1); x < cx + cw; x += 2) tft.drawPixel(x, y, BLACK);
+    }
+    if (!Display::clipHits(30, 62, 180, 96)) return;
+    tft.fillRect(30, 62, 180, 96, WELCOME_BAND);                 // #003399
+    tft.fillRect(30, 86, 180, 46, WELCOME);
+    tft.drawFastHLine(30, 86, 180, WELCOME_LINE);
+    char t[24];
+    strncpy_P(t, PSTR("Đăng xuất Windows"), sizeof(t)); t[sizeof(t) - 1] = 0;
+    Display::useFont("JBMono-12B");
+    tft.setTextDatum(TL_DATUM);
+    tft.setTextColor(WHITE, WELCOME_BAND);
+    tft.drawString(t, 38, 67);
+    logOffIcon(XpIcons::kUsers32Runs, XpIcons::kUsers32RunCount, XpIcons::kUsers32Pal, 52, 90);
+    logOffIcon(XpIcons::kKey32Runs, XpIcons::kKey32RunCount, XpIcons::kKey32Pal, 148, 90);
+    Display::useFont("JBMono-11");
+    tft.setTextColor(WHITE, WELCOME);
+    strncpy_P(t, PSTR("Chuyển"), sizeof(t)); t[sizeof(t) - 1] = 0;
+    tft.drawString(t, 38, 121);
+    strncpy_P(t, PSTR("Đăng xuất"), sizeof(t)); t[sizeof(t) - 1] = 0;
+    tft.drawString(t, 135, 121);
+    strncpy_P(t, kCancel, sizeof(t)); t[sizeof(t) - 1] = 0;
+    XP::pushButton(150, 134, 52, 21, t, lit == LO_CANCEL ? XP::BTN_HOT : XP::BTN_UP);
 }
 
 }  // namespace XPTurnOff

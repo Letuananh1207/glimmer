@@ -144,7 +144,12 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   shows what the app opened until it opens something else; agent cards still
   interrupt, then the top window (else the desktop) comes back
   (`recomputeActive()`). Boot lands on the desktop as soon as it can show.
-  A Photo window still steps its photos every `channelSec` (XP slideshow).
+  P-2026-11-29.36: the Photo window = XP's Picture and Fax Viewer and does NOT step by itself (Ảnh trước / Ảnh sau /
+  Trình chiếu / Xoá buttons, ← →, Delete); only its **slide show** (system channel `Slideshow`, black, no taskbar, a bar
+  + the pointer while the mouse moves, gone after 3 s) steps every `channelSec`. Ảnh trước asks the app
+  `/p/<key>/prev?before=<id>` (an older app: 404 → stays). Start / desktop (P-.36): see Start lists; the Recycle Bin sits
+  in the bottom-right corner (206, 158); Start › Đăng xuất → `MENU_LOGOFF` box → logged off = the `LogOn` channel (XP's
+  welcome, `Display::drawLogOn`; its user tile → the desktop, Tắt máy tính → the turn-off box).
 - **Skills** (`src/data/skill_core.h`; R-SK-1/2, design 2026-11-25.3): several
   on at once, at least one — `Settings::skillsOn` CSV in `Skill::kAll` order
   (`agent`, `photo`, `weather`, `clock`); `skills_on` in config.json (missing →
@@ -155,11 +160,12 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   Forecast = `weather`, Clock = `clock`, Photo = `photo`, Mines + Calc = `fun` (Giải trí, default off). New pack = id in
   `Skill::kAll` + program(s) in `XPCore::Prog` + desktop icon (`XPCore::deskIcons`) + Start rows
   (`PointerCore::startLayout`, `XPCore::installed`) + tag its channels. App rules `R-SK-*`.
-- **Start lists** (P-2026-11-27.25, P-2026-11-29.33): left column = pinned Claude / Codex + the **3 programs opened
-  last** (`XPCore::noteRecent` in `mainShowChannel`, RAM; Máy tính bỏ túi counts too; filled Ảnh, Thời tiết, Đồng hồ,
+- **Start lists** (P-2026-11-27.25, P-2026-11-29.33, P-2026-11-29.36): left column = pinned Claude / Codex (makers
+  Anthropic / OpenAI under them) + the **2 programs opened last** (32-px icons, rows 30 tall; RAM keeps 3); right column
+  Ảnh · Máy tính · — · Cài đặt; bottom Đăng xuất · Tắt máy (`XPCore::noteRecent` in `mainShowChannel`, RAM; Máy tính bỏ túi counts too; filled Ảnh, Thời tiết, Đồng hồ,
   Dò mìn, AI, Xu hướng, Agents); All Programs (144, 2, 96 wide) = as XP, folders first when `fun` is on —
   **Phụ kiện ▸** (Ghi chú, Máy tính bỏ túi) and **Trò chơi ▸** (Dò mìn, Xếp bài; P-2026-11-29.35: 2 items, menu 44 tall) — then every installed program; **no Thêm / gỡ** there
-  (only in the right column). A folder's menu opens to the **left** (5, 2 + 20k, 140×24) after the pointer rests
+  (it opens from Cài đặt). A folder's menu opens to the **left** (5, 2 + 20k, 140×24) after the pointer rests
   400 ms on its row (XP's MenuShowDelay) or at once on a click; `Control::Menu.folder` / `fitem`; closing it
   repaints only its box. Keys (as XP): → / Enter on Tất cả chương trình opens it (first row lit), ↑ ↓ walk its rows,
   → / Enter on a folder opens it, ← / Esc close one level (`ACT_START_NAV`). Icons: `tools/minesicons.py` → `src/ui/mines_icons.h` (cut from the P-.25 artboards).

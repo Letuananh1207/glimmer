@@ -12,6 +12,15 @@ LibraryPhoto _p(int id, {String? cached}) => LibraryPhoto(
 );
 
 void main() {
+  test('R-AK-2 the photo before X: in order, wraps to the last, a deleted X goes back from where it was', () {
+    final lib = libraryOrder([_p(3), _p(5), _p(9)]);
+    expect(prevBefore(lib, 5)!.photo.id, 3);
+    expect((prevBefore(lib, 3)!.photo.id, prevBefore(lib, 3)!.index), (9, 3));
+    expect(prevBefore(lib, 6)!.photo.id, 5);
+    expect(prevBefore(lib, 0)!.photo.id, 9);
+    expect(prevBefore(const [], 5), isNull);
+  });
+
   test('R-AK-2 the photo after X: in order, wraps, a deleted X goes on from the next bigger id', () {
     final lib = libraryOrder([_p(9), _p(3), _p(5)]);
     expect(lib.map((p) => p.id), [3, 5, 9]);

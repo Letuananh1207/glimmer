@@ -41,7 +41,8 @@ inline Icon& explorerIcon() { static Icon i = ICON_COMPUTER; return i; }
 // Which button a channel presses (by kChannels[] name). Attention cards are
 // Claude windows (their button lights orange instead when the card needs you).
 inline Btn buttonFor(const char* name) {
-    if (!name || !strcmp(name, "Night")) return BTN_NO_BAR;
+    if (!name || !strcmp(name, "Night") || !strcmp(name, "LogOn") || !strcmp(name, "Slideshow"))
+        return BTN_NO_BAR;   // LogOn: XP's welcome; Slideshow: the Picture Viewer's slide show (P-.36)
     if (!strcmp(name, "Weather") || !strcmp(name, "Forecast")) return BTN_WEATHER;
     if (!strcmp(name, "Clock")) return BTN_CLOCK;
     if (!strcmp(name, "Photo")) return BTN_PHOTO;
@@ -136,7 +137,7 @@ inline Prog progOf(const char* name) {
 // Taskbar icon of a window: Clawd for agent programs, the skill icon, "i" on Info.
 inline Icon progIcon(int p) {
     switch (p) {
-        case PROG_PHOTO:                    return ICON_PHOTO;
+        case PROG_PHOTO:                    return ICON_PICTURES;   // P-2026-11-29.36: Picture Viewer
         case PROG_WEATHER: case PROG_FORECAST: return ICON_WEATHER;
         case PROG_CLOCK:                    return ICON_CLOCK;
         case PROG_INFO:                     return ICON_INFO;
@@ -254,7 +255,7 @@ inline WinFrame frameOf(const char* name) {
     static const Row kRows[] = {
         {"Claude", {"Claude", ICON_CLAWD, false}},      {"Codex", {"Codex", ICON_CLAWD, false}},
         {"AI", {"AI hôm nay", ICON_CLAWD, true}},       {"Trend", {"Xu hướng", ICON_CLAWD, true}},
-        {"Agents", {"Tác tử", ICON_CLAWD, true}},       {"Photo", {"Ảnh", ICON_PHOTO, false}},
+        {"Agents", {"Tác tử", ICON_CLAWD, true}},       {"Photo", {"Xem ảnh", ICON_PICTURES, false}},
         {"Weather", {"Thời tiết", ICON_WEATHER, false}}, {"Forecast", {"Thời tiết", ICON_WEATHER, false}},
         {"Clock", {"Ngày và Giờ", ICON_CLOCK, false}},       {"Info", {"Thông tin", ICON_INFO, false}},
         {"Setup", {"Cài đặt", ICON_CLAWD, false}},      {"Mines", {"Dò mìn", ICON_MINES, false}},
@@ -342,12 +343,12 @@ inline int deskIcons(const char* skillsOn, DeskIcon* out) {
     if (Skill::inList(skillsOn, "agent")) { col1[n1++] = PROG_CLAUDE; col1[n1++] = PROG_CODEX; }
     if (Skill::inList(skillsOn, "photo")) col1[n1++] = PROG_PHOTO;
     const bool fun = Skill::inList(skillsOn, "fun");
-    const bool funCol1 = fun && n1 + 2 <= kDeskPerCol;      // room for Dò mìn and the trash
+    const bool funCol1 = fun && n1 + 1 <= kDeskPerCol;      // room for Dò mìn
     if (funCol1) col1[n1++] = PROG_MINES;
-    col1[n1++] = kDeskTrash;
     int n = 0;
     for (int i = 0; i < n1; i++) out[n++] = {col1[i], 40, (int16_t)(8 + 48 * i)};
     if (fun && !funCol1) out[n++] = {PROG_MINES, 120, 8};
+    out[n++] = {kDeskTrash, 206, 158};                       // P-2026-11-29.36: XP's bottom-right corner
     return n;
 }
 
@@ -355,6 +356,7 @@ inline int deskIcons(const char* skillsOn, DeskIcon* out) {
 // last, newest first, not the pinned Claude / Codex (nor Info, not in Start);
 // RAM only. Shown: those installed, then filled in the order below.
 constexpr int kRecentN = 3;
+constexpr int kRecentShown = 2;   // P-2026-11-29.36: Start shows 2 (32-px icons, as XP)
 struct Installed { bool agent, photo, weather, clock, fun, agents; };
 inline Installed installedOf(const char* skillsOn, bool showAgents) {
     Installed i;
@@ -415,7 +417,8 @@ enum MenuKind : uint8_t { MENU_NONE, MENU_DESKTOP, MENU_WINDOW, MENU_START, MENU
                           MENU_FILE_TRASH,    //   … on a row of Thùng rác
                           MENU_ICON_PROG,     // P-2026-11-29.34: right click on a desktop program icon
                           MENU_ICON_TRASH,    //   … on the Recycle Bin (Menu.minimized = it is empty)
-                          MENU_NOTE_FILE };   // P-2026-11-29.35: Ghi chú's Tệp menu (menu bar, at (2, 39))
+                          MENU_NOTE_FILE,     // P-2026-11-29.35: Ghi chú's Tệp menu (menu bar, at (2, 39))
+                          MENU_LOGOFF };      // P-2026-11-29.36: XP's Log Off Windows box (Chuyển · Đăng xuất · Hủy)
 // The context menus drawn by xp_menu.cpp (items, separators, hover).
 inline bool contextMenu(MenuKind k) {
     return k == MENU_DESKTOP || k == MENU_WINDOW || k == MENU_TASKBAR || k == MENU_FILE_PHOTO || k == MENU_FILE_TRASH
@@ -475,11 +478,11 @@ inline int menuW(MenuKind k) {
     if (k == MENU_ICON_PROG) return kMenuIconW;
     if (k == MENU_ICON_TRASH) return kMenuBinW;
     if (k == MENU_NOTE_FILE) return kMenuNoteW;
-    return k == MENU_START || k == MENU_TURNOFF ? 240 : k == MENU_DESKTOP ? kMenuDeskW : kMenuWinW;
+    return k == MENU_START || k == MENU_TURNOFF || k == MENU_LOGOFF ? 240 : k == MENU_DESKTOP ? kMenuDeskW : kMenuWinW;
 }
 inline int menuH(MenuKind k) {
     if (k == MENU_TURNOFF) return 240;
-    if (k == MENU_START) return 214;
+    if (k == MENU_START || k == MENU_LOGOFF) return 214;
     if (k == MENU_TASKBAR) return 2 * kMenuPad + 8 * kMenuItemH + 3 * kMenuSepH;     // P-2026-11-29.33: 161
     if (k == MENU_FILE_PHOTO) return 2 * kMenuPad + 4 * kMenuItemH + 2 * kMenuSepH;  // 86
     if (k == MENU_FILE_TRASH) return 2 * kMenuPad + 4 * kMenuItemH + 3 * kMenuSepH;  // 93

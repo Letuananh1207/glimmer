@@ -31,11 +31,12 @@ uint32_t fsTotal();
 // Rotation cursor: advance to the next photo (wraps), return its index; -1 = none.
 int  advance();
 int  current();                 // last index returned by advance(); -1 = none
+int  retreat();                 // the photo before (wraps) — Picture Viewer's Ảnh trước (P-2026-11-29.36)
 
 // Decode photo [i] to the panel with its top-left at (x, y). false when the
 // file is missing, not a kSide² baseline JPEG, or the decoder failed (the
 // area may hold a partial image — the caller clears it).
-bool draw(int i, int x, int y);
+bool draw(int i, int x, int y, int top = 0, int rows = kSide);   // rows [top, top + rows) of the photo only
 
 // ── Upload (driven by the web server's multipart callbacks) ─────────────────
 // start → write* → end (or abort). end() returns "" on success (the new name
@@ -67,8 +68,8 @@ PhotoSource::Source& source();
 enum Fetch : uint8_t { FETCH_OK, FETCH_EMPTY, FETCH_FAIL, FETCH_SKIP };
 // Ask the app for the next photo (blocks ≤ ~kFetchTimeoutMs per step). OK = in cur.jpg, source() updated;
 // EMPTY = 204; FAIL = app away / bad answer (source() marked, retried after kRetryMs); SKIP = no heap now.
-Fetch fetchNext(uint32_t now);
+Fetch fetchNext(uint32_t now, bool back = false);   // back: the photo before (P-2026-11-29.36; an older app → SKIP)
 // Decode the app's photo on screen (cur.jpg). false = none / unreadable.
-bool drawCurrent(int x, int y);
+bool drawCurrent(int x, int y, int top = 0, int rows = kSide);
 
 }  // namespace Photos

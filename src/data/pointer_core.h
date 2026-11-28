@@ -34,8 +34,8 @@ enum StartItem : uint8_t {
     S_PHOTO, S_WEATHER, S_CLOCK, S_MINES, S_AI, S_TREND, S_AGENTS, S_CALC, //   most frequently used (3)
     S_SOL, S_NOTE,                                                         //   (P-2026-11-29.35)
     S_ALL,
-    S_DESKTOP, S_STATS, S_SETTINGS, S_ADDREMOVE, S_DEVICE,                 // right column
-    S_RESTART, S_TURNOFF,                                                  // bottom band
+    S_PICTURES, S_COMPUTER, S_SETTINGS,                                    // right column (P-2026-11-29.36)
+    S_LOGOFF, S_TURNOFF,                                                   // bottom band
     S_ITEM_COUNT,
 };
 
@@ -110,9 +110,9 @@ inline int folderProg(int f, int i = 0) {
     return XPCore::PROG_NONE;
 }
 
-// Rows (source XP-Start-All-Full / XP-Start-Recent / XP-Hover-Start): pinned rows 28 tall from y 36,
-// the 3 most frequently used 20 tall from y 99 (38 without the pins), All Programs (2, 167); right
-// column 21 tall from y 38, a separator step of 8 after Số liệu; bottom buttons 16 px + label. The
+// Rows (source XP-Start-XP / XP-Start-Final, P-2026-11-29.36): pinned rows 28 tall from y 36, the 2 most frequently
+// used 30 tall from y 99 (38 without the pins), All Programs (2, 167); right column Ảnh · Máy tính · — · Cài đặt 21
+// tall from y 38, a separator step of 8 after Máy tính; bottom buttons Đăng xuất / Tắt máy 16 px + label. The
 // sub-menu (P-2026-11-29.33 XP-Start-Folders): frame (144, 2, 96 × 4 + 20n), rows 20 tall from y 4, lit band
 // (145, row, 94×20).
 inline void startLayout(const StartInputs& si, StartLayout& L) {
@@ -125,16 +125,15 @@ inline void startLayout(const StartInputs& si, StartLayout& L) {
         add(S_CODEX, rect(2, 64, 149, 28));
     }
     int8_t rows[kRecentN];
-    const int nr = recentRows(si.recent, in, rows);
+    // P-2026-11-29.36 (XP-Start-Final): the 2 opened last, 32-px icons, rows 30 tall from y 99 (38 without the pins).
+    const int nr = recentRows(si.recent, in, rows) < kRecentShown ? recentRows(si.recent, in, rows) : kRecentShown;
     int y = in.agent ? 99 : 38;
-    for (int i = 0; i < nr; i++, y += 20) add(startItemOf(rows[i]), rect(2, y, 149, 20));
+    for (int i = 0; i < nr; i++, y += 30) add(startItemOf(rows[i]), rect(2, y, 149, 30));
     add(S_ALL, rect(2, 167, 149, 20));
-    add(S_DESKTOP, rect(154, 38, 84, 21));
-    add(S_STATS, rect(154, 59, 84, 21));
+    add(S_PICTURES, rect(154, 38, 84, 21));                // Ảnh → Explorer › Ảnh của tôi
+    add(S_COMPUTER, rect(154, 59, 84, 21));                // Máy tính → Explorer › Máy tính
     add(S_SETTINGS, rect(154, 88, 84, 21));
-    add(S_ADDREMOVE, rect(154, 109, 84, 21));
-    add(S_DEVICE, rect(154, 130, 84, 21));
-    add(S_RESTART, rect(4, 192, 116, 20));                 // button 16 at (8, 194) + "Khởi động lại"
+    add(S_LOGOFF, rect(4, 192, 116, 20));                  // key 16 at (8, 194) + "Đăng xuất"
     add(S_TURNOFF, rect(161, 192, 76, 20));                // button 16 at (165, 194) + "Tắt máy"
     for (int s = 0; s < SUB_COUNT; s++) {
         const int f = folderOfSub(s);
@@ -200,6 +199,25 @@ inline int turnOffHit(int x, int y) {
     for (int i = 0; i < TO_COUNT; i++) if (turnOffButton(i).has(x, y)) return i;
     return -1;
 }
+
+// ── Đăng xuất Windows (P-2026-11-29.36, XP Log Off Windows) ──
+enum LogOffButton : int8_t { LO_SWITCH = 0, LO_LOGOFF, LO_CANCEL, LO_COUNT };
+// Chuyển: icon 32 at (52, 90) + label; Đăng xuất: icon 32 at (148, 90) + label; Hủy (150, 134, 52×21).
+inline Rect logOffButton(int i) {
+    switch (i) {
+        case LO_SWITCH: return rect(36, 88, 56, 46);
+        case LO_LOGOFF: return rect(132, 88, 72, 46);
+        case LO_CANCEL: return rect(150, 134, 52, 21);
+        default:        return Rect();
+    }
+}
+inline int logOffHit(int x, int y) {
+    for (int i = 0; i < LO_COUNT; i++) if (logOffButton(i).has(x, y)) return i;
+    return -1;
+}
+// The welcome screen (log-on): the user tile (124, 86, 112×50) and Tắt máy tính (8, 216, 100×18).
+inline bool logOnTile(int x, int y) { return rect(124, 86, 112, 50).has(x, y); }
+inline bool logOnTurnOff(int x, int y) { return rect(6, 214, 104, 22).has(x, y); }
 
 // ── Hot buttons (XP Luna hot tracking) ──────────────────────────────────────
 

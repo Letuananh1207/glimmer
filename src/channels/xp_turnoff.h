@@ -20,6 +20,11 @@
 
 namespace XPTurnOff {
     void draw(int8_t lit);
+    // P-2026-11-29.36 (XP-LogOff): XP's Log Off Windows box over the screen (not the taskbar): dotted shade y 0–213,
+    // box (30, 62, 180×96) #003399, "Đăng xuất Windows", Chuyển (2 users 32) · Đăng xuất (key 32), Hủy.
+    void drawLogOff(int8_t lit);
+    // Another button under the pointer: only Hủy repaints (its hot ring).
+    void relightLogOff(int8_t was, int8_t now);
     // Another button lit: only those two repaint.
     void relight(int8_t was, int8_t now);
 }

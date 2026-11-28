@@ -50,6 +50,27 @@ void main() {
     expect(asked, [3, 0]);
   });
 
+  test('R-AK-2 prev?before= → the photo before (Picture Viewer); without prev → 404', () async {
+    final asked = <int>[];
+    await server.start(
+      port: 0,
+      key: 'Ab3dEfGh9kLm2nPq',
+      next: (_) async => null,
+      prev: (before) async {
+        asked.add(before);
+        return (id: 3, index: 1, count: 3, jpeg: jpeg);
+      },
+    );
+    final r = await get('/p/Ab3dEfGh9kLm2nPq/prev?before=5');
+    expect(r.statusCode, 200);
+    expect(r.headers.value('X-Photo-Id'), '3');
+    await r.drain<void>();
+    expect(asked, [5]);
+    await server.stop();
+    await server.start(port: 0, key: 'Ab3dEfGh9kLm2nPq', next: (_) async => null);
+    expect((await get('/p/Ab3dEfGh9kLm2nPq/prev?before=5')).statusCode, 404);
+  });
+
   test('R-AK-4 the port is taken → another one; stop frees it', () async {
     final busy = await ServerSocket.bind(InternetAddress.anyIPv4, 0);
     final port = await server.start(port: busy.port, key: 'Ab3dEfGh9kLm2nPq', next: (_) async => null);

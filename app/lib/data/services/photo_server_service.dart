@@ -6,25 +6,29 @@ import 'dart:typed_data';
 typedef ServedJpeg = ({int id, int index, int count, Uint8List jpeg});
 
 /// The photo library on the home network (R-AK-4; firmware src/data/photo_source_core.h): plain HTTP, only
-/// `GET /p/<key>/next?after=<id>` → 200 JPEG + headers, 204 when the library is empty; anything else 404.
+/// `GET /p/<key>/next?after=<id>` and `GET /p/<key>/prev?before=<id>` (Picture Viewer's Ảnh trước, panel
+/// P-2026-11-29.36) → 200 JPEG + headers, 204 when the library is empty; anything else 404.
 class PhotoServerService {
   HttpServer? _server;
   String _key = '';
   Future<ServedJpeg?> Function(int after)? _next;
+  Future<ServedJpeg?> Function(int before)? _prev;
 
   bool get running => _server != null;
 
   /// The port served on (0 = not running).
   int get port => _server?.port ?? 0;
 
-  /// Serve on [port] (any free port when it is taken). [next] answers "the photo after id".
+  /// Serve on [port] (any free port when it is taken). [next] answers "the photo after id", [prev] "the photo before".
   Future<int> start({
     required int port,
     required String key,
     required Future<ServedJpeg?> Function(int after) next,
+    Future<ServedJpeg?> Function(int before)? prev,
   }) async {
     _key = key;
     _next = next;
+    _prev = prev;
     if (_server != null) return _server!.port;
     HttpServer s;
     try {
@@ -47,18 +51,22 @@ class PhotoServerService {
     final res = req.response;
     try {
       final seg = req.uri.pathSegments;
-      final next = _next;
+      final next = _next, prev = _prev;
+      final back = seg.length == 3 && seg[2] == 'prev';
       if (req.method != 'GET' ||
           seg.length != 3 ||
           seg[0] != 'p' ||
           seg[1] != _key ||
-          seg[2] != 'next' ||
-          next == null) {
+          (seg[2] != 'next' && !back) ||
+          next == null ||
+          (back && prev == null)) {
         res.statusCode = HttpStatus.notFound;
         return;
       }
-      final after = int.tryParse(req.uri.queryParameters['after'] ?? '0') ?? 0;
-      final p = await next(after);
+      final q = req.uri.queryParameters;
+      final p = back
+          ? await prev!(int.tryParse(q['before'] ?? '0') ?? 0)
+          : await next(int.tryParse(q['after'] ?? '0') ?? 0);
       if (p == null) {
         res.statusCode = HttpStatus.noContent;
         return;

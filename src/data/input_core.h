@@ -12,6 +12,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "xp_core.h"
+#include "photos_core.h"
 #include "pointer_core.h"
 #include "cursor_core.h"
 
@@ -95,6 +96,8 @@ struct Scene {
     int8_t hover = -1;             // item lit (menus: index without separators; Start: hover order; box: button)
     int8_t sel = XPCore::PROG_NONE;        // desktop icon selected (kDeskTrash = the Recycle Bin)
     bool trashEmpty = true;        // P-2026-11-29.34: Thùng rác has nothing (its menu's Dọn sạch dims)
+    bool logon = false;            // P-2026-11-29.36: the welcome screen shows (logged off)
+    bool slideshow = false;        //   the Picture Viewer's slide show is on screen
 };
 
 // Taskbar parts (y 214–239): start x 0–67; tray weather icon x 176–195 (weather skill); tray clock to the right.
@@ -141,6 +144,10 @@ enum Act : uint8_t {
     ACT_FILE,          // P-2026-11-29.33: a file menu's item [arg] (FileCmd) on Explorer's selected file
     ACT_EMPTY_TRASH,   // P-2026-11-29.34: desktop Thùng rác › Dọn sạch — Explorer › Thùng rác with its confirm box
     ACT_NOTE_OPEN,     // P-2026-11-29.35: Ghi chú › Tệp › Mở... — the Mở box
+    ACT_LOGOFF_BOX,    // P-2026-11-29.36: Start › Đăng xuất — XP's Log Off Windows box
+    ACT_LOGOFF,        //   › Đăng xuất / Chuyển: every window closes, the welcome screen
+    ACT_LOGON,         //   the welcome screen's user tile: back to the desktop
+    ACT_SLIDE,         //   the slide show: [arg] = PhotoView::Show (prev, pause / play, next, delete, close)
 };
 enum FileCmd : int8_t { FILE_OPEN, FILE_DELETE, FILE_RESTORE };
 
@@ -156,7 +163,7 @@ inline Action act(Act k, int prog = XPCore::PROG_NONE, int arg = -1) {
     Action a; a.kind = k; a.prog = (int8_t)prog; a.arg = (int8_t)arg; return a;
 }
 
-constexpr int8_t kPlaceComputer = 0, kPlaceTrash = 2;
+constexpr int8_t kPlaceComputer = 0, kPlacePhotos = 1, kPlaceTrash = 2;
 
 // ── Context menus (stage 3; rows as xp_menu.cpp draws them) ──
 enum MenuItemId : uint8_t {
@@ -293,7 +300,8 @@ inline bool deviceWindow(int p) {
     return p == XPCore::PROG_MINES || p == XPCore::PROG_CLOCK || p == XPCore::PROG_TASKMGR
         || p == XPCore::PROG_DISPLAY || p == XPCore::PROG_CALC || p == XPCore::PROG_EXPLORER
         || p == XPCore::PROG_ADDREMOVE || p == XPCore::PROG_CONTROL || p == XPCore::PROG_REGION
-        || p == XPCore::PROG_AGENTCARDS || p == XPCore::PROG_SOL || p == XPCore::PROG_NOTE;
+        || p == XPCore::PROG_AGENTCARDS || p == XPCore::PROG_SOL || p == XPCore::PROG_NOTE
+        || p == XPCore::PROG_PHOTO;   // P-2026-11-29.36: the Picture Viewer's buttons
 }
 inline Action inside(const Scene& s, int x, int y, bool right, bool dbl = false) {
     if (y < 22 || y >= kBarY) return Action();
@@ -331,13 +339,11 @@ inline Action startClick(const Scene& s, int x, int y) {
     if (i >= 0) {
         switch (s.start.item[i]) {
             case S_ALL:       return act(ACT_START_ALL);
-            case S_DESKTOP:   return act(ACT_SHOW_DESKTOP);
-            case S_DEVICE:    return s.explorer ? act(ACT_OPEN, XPCore::PROG_EXPLORER, kPlaceComputer) : Action();
-            case S_RESTART:
+            case S_PICTURES:  return s.explorer ? act(ACT_OPEN, XPCore::PROG_EXPLORER, kPlacePhotos) : Action();
+            case S_COMPUTER:  return s.explorer ? act(ACT_OPEN, XPCore::PROG_EXPLORER, kPlaceComputer) : Action();
+            case S_LOGOFF:    return act(ACT_LOGOFF_BOX);     // P-2026-11-29.36: XP's Log Off Windows
             case S_TURNOFF:   return act(ACT_TURNOFF_BOX);
             case S_SETTINGS:  return act(ACT_OPEN, XPCore::PROG_CONTROL);     // P-2026-11-29.34
-            case S_ADDREMOVE: return act(ACT_OPEN, XPCore::PROG_ADDREMOVE);
-            case S_STATS:     return Action();                // its window is not drawn yet
             default: {
                 const int p = progOfItem(s.start.item[i]);
                 return p >= 0 ? act(ACT_OPEN, p) : Action();
@@ -360,6 +366,22 @@ inline Action leftClick(const Scene& s, int x, int y, bool dbl) {
             case TO_CANCEL:  return act(ACT_TURNOFF_CLOSE);
             default:         return Action();
         }
+    }
+    if (s.menu == XPCore::MENU_LOGOFF) {            // modal as XP's box
+        switch (logOffHit(x, y)) {
+            case LO_SWITCH: case LO_LOGOFF: return act(ACT_LOGOFF);   // one user: Chuyển = Đăng xuất
+            case LO_CANCEL: return act(ACT_MENU_CLOSE);
+            default:        return Action();
+        }
+    }
+    if (s.slideshow && s.menu == XPCore::MENU_NONE) {   // the slide show: its bar, else a click = the next photo
+        const int8_t b = PhotoView::showButton(x, y);
+        return act(ACT_SLIDE, XPCore::PROG_PHOTO, b == PhotoView::S_NONE ? PhotoView::S_NEXT : b);
+    }
+    if (s.logon && s.menu == XPCore::MENU_NONE) {   // the welcome screen: the user tile, Tắt máy tính
+        if (logOnTile(x, y)) return act(ACT_LOGON);
+        if (logOnTurnOff(x, y)) return act(ACT_TURNOFF_BOX);
+        return Action();
     }
     if (s.menu == XPCore::MENU_START) return startClick(s, x, y);
     if (XPCore::contextMenu(s.menu)) return menuClick(s, x, y);
@@ -467,6 +489,18 @@ inline Action keyAction(const Scene& s, uint8_t k, uint8_t mods, bool altTabUp) 
         k = s.menu == XPCore::MENU_TURNOFF ? KEY_LEFT : KEY_UP;
         mods = 0;
     }
+    if (s.logon && s.menu == XPCore::MENU_NONE) return k == KEY_ENTER ? act(ACT_LOGON) : Action();
+    if (s.slideshow && s.menu == XPCore::MENU_NONE) {   // XP: Esc ends the show, arrows move, Delete deletes
+        switch (k) {
+            case KEY_ESC:    return act(ACT_SLIDE, XPCore::PROG_PHOTO, PhotoView::S_CLOSE);
+            case KEY_LEFT: case KEY_UP:    return act(ACT_SLIDE, XPCore::PROG_PHOTO, PhotoView::S_PREV);
+            case KEY_RIGHT: case KEY_DOWN: case KEY_ENTER: return act(ACT_SLIDE, XPCore::PROG_PHOTO, PhotoView::S_NEXT);
+            case KEY_DELETE: return act(ACT_SLIDE, XPCore::PROG_PHOTO, PhotoView::S_DEL);
+            default:         return Action();
+        }
+    }
+    if (s.menu == XPCore::MENU_LOGOFF)              // XP: Enter = Đăng xuất (its default), Esc = Hủy
+        return k == KEY_ENTER ? act(ACT_LOGOFF) : k == KEY_ESC ? act(ACT_MENU_CLOSE) : Action();
     if (k == KEY_TAB && (mods & MOD_ALT)) return act(ACT_ALTTAB, XPCore::PROG_NONE, (mods & MOD_SHIFT) ? -1 : 1);
     if (altTabUp) return k == KEY_ESC ? act(ACT_ALTTAB_CANCEL) : Action();
     if (k == KEY_DELETE && (mods & MOD_CTRL) && (mods & MOD_ALT)) return act(ACT_OPEN, XPCore::PROG_TASKMGR);
@@ -586,6 +620,9 @@ inline Action keyAction(const Scene& s, uint8_t k, uint8_t mods, bool altTabUp) 
 inline CursorCore::Shape shapeAt(const Scene& s, int x, int y) {
     using namespace PointerCore;
     if (s.menu == XPCore::MENU_TURNOFF) return turnOffHit(x, y) >= 0 ? CursorCore::SHAPE_HAND : CursorCore::SHAPE_ARROW;
+    if (s.menu == XPCore::MENU_LOGOFF) return logOffHit(x, y) >= 0 ? CursorCore::SHAPE_HAND : CursorCore::SHAPE_ARROW;
+    if (s.logon && s.menu == XPCore::MENU_NONE)
+        return logOnTile(x, y) || logOnTurnOff(x, y) ? CursorCore::SHAPE_HAND : CursorCore::SHAPE_ARROW;
     if (s.menu == XPCore::MENU_START) {
         const bool row = subHit(s.start, s.all, x, y) >= 0 || startHit(s.start, s.all, x, y, s.folder) >= 0
                          || folderHit(s.start, s.all, s.folder, x, y) >= 0;

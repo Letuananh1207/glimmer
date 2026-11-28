@@ -44,7 +44,7 @@ uint32_t             s_upBlock = 0;
 const char*          s_upErr   = "field";   // first error; "" = fine so far (set by uploadStart)
 
 // ── Decode ──
-struct DecodeCtx { File* f; int x, y; int stopY; bool stopped; };   // stopY: clipped repaint's bottom
+struct DecodeCtx { File* f; int x, y; int minY, stopY; bool stopped; };   // screen rows minY..stopY drawn
 
 size_t jdIn(JDEC* jd, uint8_t* buf, size_t len) {
     File* f = ((DecodeCtx*)jd->device)->f;
@@ -55,8 +55,13 @@ size_t jdIn(JDEC* jd, uint8_t* buf, size_t len) {
 int jdOut(JDEC* jd, void* bitmap, JRECT* r) {
     DecodeCtx* c = (DecodeCtx*)jd->device;
     if (c->y + r->top > c->stopY) { c->stopped = true; return 0; }   // below the clip: done
-    Display::pushImage(c->x + r->left, c->y + r->top, r->right - r->left + 1, r->bottom - r->top + 1,
-                       (uint16_t*)bitmap);
+    const int w = r->right - r->left + 1;
+    int y0 = c->y + r->top, h = r->bottom - r->top + 1;
+    uint16_t* px = (uint16_t*)bitmap;
+    if (y0 + h <= c->minY) return 1;                                  // above the rows shown
+    if (y0 < c->minY) { px += (c->minY - y0) * w; h -= c->minY - y0; y0 = c->minY; }
+    if (y0 + h - 1 > c->stopY) h = c->stopY - y0 + 1;                 // the last rows shown
+    Display::pushImage(c->x + r->left, y0, w, h, px);
     return 1;
 }
 
@@ -118,9 +123,15 @@ uint32_t fsTotal() {
 
 int advance() { return s_cur = nextIndex(s_cur, s_n + s_ns); }
 int current() { return s_cur < s_n + s_ns ? s_cur : -1; }
+int retreat() {
+    const int n = s_n + s_ns;
+    if (n <= 0) return -1;
+    s_cur = s_cur <= 0 || s_cur >= n ? n - 1 : s_cur - 1;
+    return s_cur;
+}
 
 // Decode the JPEG at [p] (kSide²) with its top-left at (x, y).
-static bool drawPath(const char* p, int x, int y) {
+static bool drawPath(const char* p, int x, int y, int top = 0, int rows = kSide) {
     // Workspace + file handle ≈ 3.7 KB. The VLW font (2-5 KB of glyph
     // metrics) is the only big thing we can drop to make room.
     if (ESP.getMaxFreeBlockSize() < kWork + 1024) Display::releaseFont();
@@ -132,7 +143,8 @@ static bool drawPath(const char* p, int x, int y) {
         // A clipped repaint (cursor moving) stops decoding below the clip.
         int cx, cy, cw, ch;
         Display::clipRect(cx, cy, cw, ch);
-        DecodeCtx c{&f, x, y, Display::repainting() ? cy + ch - 1 : 0x7FFF, false};
+        const int last = y + top + rows - 1, clipLast = Display::repainting() ? cy + ch - 1 : 0x7FFF;
+        DecodeCtx c{&f, x, y, y + top, last < clipLast ? last : clipLast, false};
         JDEC jd;
         jd.swap = 0;                                   // jd_prepare keeps it
         JRESULT r = jd_prepare(&jd, jdIn, work, kWork, &c);
@@ -151,27 +163,30 @@ static bool drawPath(const char* p, int x, int y) {
     return ok;
 }
 
-bool draw(int i, int x, int y) {
+bool draw(int i, int x, int y, int top, int rows) {
     char p[32];
     if (!pathAt(i, p, sizeof(p))) return false;
-    return drawPath(p, x, y);
+    return drawPath(p, x, y, top, rows);
 }
 
 // ── The app's library ───────────────────────────────────────────────────────
 
 PhotoSource::Source& source() { return s_src; }
 
-bool drawCurrent(int x, int y) {
+bool drawCurrent(int x, int y, int top, int rows) {
     if (!s_src.remote || !LittleFS.exists(kCur)) return false;
-    return drawPath(kCur, x, y);
+    return drawPath(kCur, x, y, top, rows);
 }
 
-Fetch fetchNext(uint32_t now) {
+Fetch fetchNext(uint32_t now, bool back) {
     using namespace PhotoSource;
     // Plain HTTP (no TLS): a socket + 512 B of stack; leave room for the decoder after it.
     if (ESP.getMaxFreeBlockSize() < 8000) return FETCH_SKIP;
     char path[64];
-    if (nextPath(s_src, path, sizeof(path)) < 0) { fetchFailed(s_src, now); return FETCH_FAIL; }
+    if ((back ? prevPath(s_src, path, sizeof(path)) : nextPath(s_src, path, sizeof(path))) < 0) {
+        fetchFailed(s_src, now);
+        return FETCH_FAIL;
+    }
     WiFiClient client;
     HTTPClient http;
     http.setTimeout(kFetchTimeoutMs);
@@ -180,6 +195,7 @@ Fetch fetchNext(uint32_t now) {
     static const char* kHeaders[] = {"X-Photo-Id", "X-Photo-Index", "X-Photo-Count"};
     http.collectHeaders(kHeaders, 3);
     const int code = http.GET();
+    if (back && code == 404) { http.end(); return FETCH_SKIP; }   // an app without prev: not "away"
     if (code == 204) {
         http.end();
         emptyLibrary(s_src);

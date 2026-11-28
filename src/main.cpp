@@ -72,8 +72,18 @@ extern bool chNightEnabled   (const ChannelCtx&); extern void chNightDraw   (con
 extern bool chSetupEnabled   (const ChannelCtx&); extern void chSetupDraw   (const ChannelCtx&);
 extern bool chPhotoEnabled   (const ChannelCtx&); extern void chPhotoDraw   (const ChannelCtx&);
 extern bool chPhotoEmpty();
-extern void chPhotoRequestStep();
-extern void chPhotoTick       (const ChannelCtx&);   // the slideshow's next draw() moves to the next photo
+extern void chPhotoStep(int dir);              // the next draw() moves to the photo before (−1) / after (+1)
+extern void chPhotoTick       (const ChannelCtx&);
+// P-2026-11-29.36: the Picture Viewer's buttons / delete box, its slide show.
+extern bool chPhotoPointer(int x, int y);
+extern bool chPhotoRemote();
+extern void chPhotoConfirm(bool up);
+extern bool chPhotoConfirming();
+extern void chPhotoPaused(bool p);
+extern bool chPhotoIsPaused();
+extern void chSlideBar(bool on);
+extern void chSlideDraw(const ChannelCtx&);
+extern bool chSlidePointer(int x, int y);
 extern void chAttentionTick  (const ChannelCtx&);
 extern void chAgentsTick     (const ChannelCtx&);
 extern void chClockTick      (const ChannelCtx&);
@@ -122,6 +132,16 @@ extern void chPhotoShowIndex (int i);
 extern bool chAttentionNeedsYou();
 extern bool chAttentionWakesScreen();
 
+// P-2026-11-29.36: the Picture Viewer's slide show — its own screen while on; the bar shows while the mouse moves.
+static bool g_slideOn = false, g_slideBar = false;
+static uint32_t g_slideBarUntil = 0;
+bool chSlideEnabled(const ChannelCtx&) { return g_slideOn; }
+
+// P-2026-11-29.36: logged off (Start › Đăng xuất) — XP's welcome screen until the user tile is clicked.
+static bool g_loggedOff = false;
+static bool chLogOnEnabled(const ChannelCtx&) { return g_loggedOff; }
+static void chLogOnDraw(const ChannelCtx&) { Display::drawLogOn(); }
+
 static const Channel kChannels[] = {
     //  name        enabled              draw                  tick           skill (nullptr = system)
     { "Attention",chAttentionEnabled,chAttentionDraw,chAttentionTick},
@@ -149,6 +169,8 @@ static const Channel kChannels[] = {
     { "AgentCards",chCplEnabled,     chCardsDraw,    nullptr        },
     { "Sol",      chSolEnabled,      chSolDraw,      chSolTick,      "fun" },     // Xếp bài (P-2026-11-29.35)
     { "Note",     chNoteEnabled,     chNoteDraw,     nullptr,        "fun" },     // Ghi chú
+    { "LogOn",    chLogOnEnabled,    chLogOnDraw,    nullptr        },     // P-2026-11-29.36 (system)
+    { "Slideshow",chSlideEnabled,    chSlideDraw,    nullptr,        "photo" },   // P-2026-11-29.36
 };
 static constexpr int kChannelCount = sizeof(kChannels) / sizeof(kChannels[0]);
 
@@ -319,6 +341,10 @@ static void recomputeActive() {
         // The night face replaces rotation: only it (and an alert card) runs.
         if (g_nightFace && strcmp(kChannels[i].name, "Night") && strcmp(kChannels[i].name, "Attention"))
             continue;
+        // Logged off: only the welcome screen (and an alert card).
+        if (g_loggedOff && strcmp(kChannels[i].name, "LogOn") && strcmp(kChannels[i].name, "Attention")) continue;
+        // The slide show: only it (and an alert card).
+        if (g_slideOn && strcmp(kChannels[i].name, "Slideshow") && strcmp(kChannels[i].name, "Attention")) continue;
         // Enabled skills' channels + system ones (R-SK-2).
         if (!Skill::shows(kChannels[i].skill, skillsOn)) continue;
         if (kChannels[i].enabled(ctx)) g_activeIdx[g_activeCount++] = i;
@@ -354,8 +380,8 @@ static int waitingNow() {
 // The device never rotates channels (P-2026-11-26.14). A Photo window still
 // steps through its photos, like XP's picture viewer slideshow.
 static bool photoSlideshow() {
-    return !g_nightFace && g_activeCount && Photos::total() > 1
-        && !strcmp(kChannels[g_activeIdx[g_activePtr]].name, "Photo");
+    return !g_nightFace && g_activeCount && g_slideOn && !chPhotoIsPaused()   // P-2026-11-29.36: only the slide show
+        && !strcmp(kChannels[g_activeIdx[g_activePtr]].name, "Slideshow");
 }
 
 // A new slide starts now (a paused rotation stays paused, at its start).
@@ -418,7 +444,7 @@ static void repaintRect(int x, int y, int w, int h);
 
 static Control::Menu litMenu() {
     Control::Menu m = g_menu;
-    if (m.kind == XPCore::MENU_START || m.kind == XPCore::MENU_TURNOFF) {
+    if (m.kind == XPCore::MENU_START || m.kind == XPCore::MENU_TURNOFF || m.kind == XPCore::MENU_LOGOFF) {
         if (m.hover < 0) m.hover = g_autoHover;
         if (m.sub < 0) m.sub = g_autoSub;
         if (m.fitem < 0) m.fitem = g_autoFItem;
@@ -432,6 +458,7 @@ static void paintMenu() {
     const Control::Menu m = litMenu();
     if (m.kind == XPCore::MENU_START) XPStart::draw(m, g_settings.skillsOn.c_str());
     else if (m.kind == XPCore::MENU_TURNOFF) XPTurnOff::draw(m.hover);
+    else if (m.kind == XPCore::MENU_LOGOFF) XPTurnOff::drawLogOff(m.hover);
     else if (m.kind == XPCore::MENU_ALTTAB) XPAltTab::draw(m);
     else XPMenu::draw(m);
 }
@@ -448,6 +475,7 @@ static void relightMenu(const Control::Menu& was) {
             if (w) repaintRect(x, y, w, h);
         }
     } else if (now.kind == XPCore::MENU_TURNOFF) XPTurnOff::relight(was.hover, now.hover);
+    else if (now.kind == XPCore::MENU_LOGOFF) XPTurnOff::relightLogOff(was.hover, now.hover);
     else if (now.kind == XPCore::MENU_ALTTAB) XPAltTab::relight(was, now);
     else XPMenu::draw(now);
 }
@@ -559,6 +587,7 @@ static void repaintRect(int x, int y, int w, int h) {
 static bool cursorAllowed() {
     return !g_apMode && g_activeCount && g_power.p == Control::POWER_ON && !g_nightFace && !g_screenOff
         && !Display::systemScreenShown()
+        && !(g_slideOn && !g_slideBar)   // the slide show hides the pointer while it rests (XP)
         && strcmp(kChannels[g_activeIdx[g_activePtr]].name, "Night");
 }
 
@@ -740,7 +769,8 @@ bool mainSetMenu(const Control::Menu& m) {
     if (g_apMode || !g_activeCount) return false;
     const char* name = kChannels[g_activeIdx[g_activePtr]].name;
     if (m.kind != XPCore::MENU_NONE
-        && (XPCore::buttonFor(name) == XPCore::BTN_NO_BAR || !strcmp(name, "Attention"))) return false;
+        && (XPCore::buttonFor(name) == XPCore::BTN_NO_BAR || !strcmp(name, "Attention"))
+        && !(m.kind == XPCore::MENU_TURNOFF && name && !strcmp(name, "LogOn"))) return false;   // the welcome's Tắt
     // Alt+Tab with no window open: XP shows no box (P-2026-11-28.29).
     if (m.kind == XPCore::MENU_ALTTAB && !g_windows.n) return false;
     const bool wasOpen = g_menu.kind != XPCore::MENU_NONE;
@@ -786,6 +816,8 @@ static InputCore::Scene inputScene() {
     s.all = g_menu.all;
     s.folder = g_menu.folder;
     s.trashEmpty = Trash::count() == 0;
+    s.logon = name && !strcmp(name, "LogOn");
+    s.slideshow = name && !strcmp(name, "Slideshow");
     s.bar = Taskbar::state();
     s.nIcons = s.desktop ? XPCore::deskIcons(g_settings.skillsOn.c_str(), s.icons) : 0;
     if (s.menu == XPCore::MENU_START) PointerCore::startLayout(mainStartInputs(), s.start);
@@ -956,6 +988,66 @@ static void noteOpenSel() {
     }
     drawActive();   // the title changes
     Cursor::overlay();
+}
+
+// ── P-2026-11-29.36: the Picture Viewer ──
+static void slideStart() {
+    g_slideOn = true;
+    g_slideBar = false;
+    chSlideBar(false);
+    chPhotoPaused(false);
+    refreshScreen(true);
+    markSlide(millis());
+}
+static void slideEnd() {
+    g_slideOn = false;
+    g_slideBar = false;
+    chSlideBar(false);
+    mainShowChannel("Photo");
+    Cursor::overlay();
+}
+// The photo on screen to Thùng rác (XP: Delete → Xác nhận xoá tệp → Có).
+static void photoDelete() {
+    char nm[16];
+    Photos::name(Photos::current(), nm, sizeof(nm));
+    chPhotoConfirm(false);
+    if (*nm && Trash::moveIn(nm) && Photos::current() < 0 && Photos::total()) Photos::setCurrent(0);
+    drawActive();
+    Cursor::overlay();
+}
+static bool photoClick(const InputCore::Action& a) {
+    if (a.prog != XPCore::PROG_PHOTO) return false;
+    if (chPhotoConfirming()) {
+        if (a.x >= 58 && a.x < 114 && a.y >= 134 && a.y < 155) photoDelete();
+        else if ((a.x >= 126 && a.x < 182 && a.y >= 134 && a.y < 155) || (a.x >= 204 && a.x < 218 && a.y >= 63 && a.y < 77)) {
+            chPhotoConfirm(false); drawActive(); Cursor::overlay();
+        }
+        return true;
+    }
+    switch (PhotoView::viewerButton(a.x, a.y)) {
+        case PhotoView::B_PREV: chPhotoStep(-1); drawActive(); Cursor::overlay(); break;
+        case PhotoView::B_NEXT: chPhotoStep(1); drawActive(); Cursor::overlay(); break;
+        case PhotoView::B_SHOW: slideStart(); break;
+        case PhotoView::B_DEL:
+            if (!chPhotoRemote() && Photos::current() >= 0) { chPhotoConfirm(true); drawActive(); Cursor::overlay(); }
+            break;
+        default: break;
+    }
+    return true;
+}
+static bool photoKey(const InputCore::Action& a) {
+    using namespace InputCore;
+    if (a.prog != XPCore::PROG_PHOTO) return false;
+    const int k = a.arg;
+    if (chPhotoConfirming()) {
+        if (k == KEY_ENTER) photoDelete();
+        else if (k == KEY_ESC) { chPhotoConfirm(false); drawActive(); Cursor::overlay(); }
+        return true;
+    }
+    if (k == KEY_LEFT || k == KEY_UP) { chPhotoStep(-1); drawActive(); Cursor::overlay(); }
+    else if (k == KEY_RIGHT || k == KEY_DOWN) { chPhotoStep(1); drawActive(); Cursor::overlay(); }
+    else if (k == KEY_DELETE && !chPhotoRemote() && Photos::current() >= 0) { chPhotoConfirm(true); drawActive(); Cursor::overlay(); }
+    return true;
 }
 
 static bool solNoteClick(const InputCore::Action& a) {
@@ -1129,7 +1221,7 @@ static void minesShow() { mainSetMines(Mines::viewOf(g_minesGame, millis())); }
 
 // Stage 4: a click inside Ngày và Giờ / Dò mìn (was the app's clock_rules / mines_rules).
 static void insideClick(const InputCore::Action& a) {
-    if (cplClick(a) || solNoteClick(a)) return;
+    if (cplClick(a) || solNoteClick(a) || photoClick(a)) return;
     if (a.prog == XPCore::PROG_MINES) {
         auto rnd = [](int n) { return (int)(RANDOM_REG32 % (uint32_t)n); };
         if (a.arg == 0 && Mines::faceAt(a.x, a.y)) g_minesGame = Mines::Game();
@@ -1395,6 +1487,38 @@ static void applyClick(const InputCore::Action& a) {
         case ACT_TURNOFF_BOX:
             showMenu(XPCore::MENU_TURNOFF);
             break;
+        case ACT_SLIDE:         // P-2026-11-29.36: the slide show's bar / keys
+            switch (a.arg) {
+                case PhotoView::S_PREV: chPhotoStep(-1); drawActive(); markSlide(millis()); break;
+                case PhotoView::S_NEXT: chPhotoStep(1); drawActive(); markSlide(millis()); break;
+                case PhotoView::S_PAUSE:
+                    chPhotoPaused(!chPhotoIsPaused());
+                    markSlide(millis());
+                    repaintRect(122, 4, 114, 26);
+                    break;
+                case PhotoView::S_DEL:
+                    if (!chPhotoRemote()) { slideEnd(); chPhotoConfirm(true); drawActive(); }
+                    break;
+                default: slideEnd(); break;
+            }
+            Cursor::overlay();
+            break;
+        case ACT_LOGOFF_BOX:    // P-2026-11-29.36: Start › Đăng xuất
+            showMenu(XPCore::MENU_LOGOFF);
+            break;
+        case ACT_LOGOFF:        // every window closes, XP's welcome screen
+            g_windows = Control::Windows();
+            g_menu = Control::Menu();
+            g_loggedOff = true;
+            refreshScreen(true);
+            Cursor::overlay();
+            break;
+        case ACT_LOGON:
+            g_loggedOff = false;
+            g_menu = Control::Menu();
+            mainShowChannel("Home");
+            Cursor::overlay();
+            break;
         case ACT_STANDBY:
             mainSetScreenOn(false);
             break;
@@ -1419,7 +1543,7 @@ static void applyClick(const InputCore::Action& a) {
 // Stage 5: a key inside Trình quản lý tác vụ / Thuộc tính màn hình / Máy tính bỏ túi / Explorer, as XP.
 static void insideKey(const InputCore::Action& a) {
     using namespace InputCore;
-    if (cplKey(a) || solNoteKey(a)) return;
+    if (cplKey(a) || solNoteKey(a) || photoKey(a)) return;
     const int k = a.arg;
     if (a.prog == XPCore::PROG_DISPLAY) {
         if (k == KEY_ESC) closeShown(XPCore::PROG_DISPLAY);
@@ -1529,6 +1653,24 @@ static void inputTick() {
 // P-2026-11-27.24 (XP-Pointer): what the mouse cursor is over — a Start menu / sub-menu row or a Tắt
 // máy tính button lights (when the app picked none), a taskbar / caption button turns hot.
 static void pointerTick() {
+    // P-2026-11-29.36: the slide show's bar (and the pointer) while the mouse moves, gone 3 s after it rests.
+    if (g_slideOn) {
+        static uint8_t lastX = 255, lastY = 255;
+        const uint32_t now = millis();
+        if (Cursor::seen() && (Cursor::x() != lastX || Cursor::y() != lastY)) {
+            const bool first = lastX == 255;
+            lastX = Cursor::x();
+            lastY = Cursor::y();
+            if (!first) {
+                g_slideBarUntil = now + PhotoView::kBarMs;
+                if (!g_slideBar) { g_slideBar = true; chSlideBar(true); repaintRect(122, 4, 114, 26); }
+            }
+        } else if (g_slideBar && (int32_t)(now - g_slideBarUntil) >= 0) {
+            g_slideBar = false;
+            chSlideBar(false);
+            repaintRect(122, 4, 114, 26);
+        }
+    }
     const bool mouse = Cursor::mouseMode() && g_activeCount && g_power.p == Control::POWER_ON;
     const int x = Cursor::x(), y = Cursor::y();
     // Menu rows.
@@ -1540,6 +1682,8 @@ static void pointerTick() {
         sb = (int8_t)PointerCore::subHit(L, g_menu.all, x, y);
         fi = (int8_t)PointerCore::folderHit(L, g_menu.all, g_menu.folder, x, y);
         if (sb >= 0) want = (int8_t)PointerCore::folderOfSub(L.sub[sb]);   // a program row closes the folder
+    } else if (mouse && g_menu.kind == XPCore::MENU_LOGOFF) {
+        hv = (int8_t)PointerCore::logOffHit(x, y);
     } else if (mouse && g_menu.kind == XPCore::MENU_TURNOFF) {
         hv = (int8_t)PointerCore::turnOffHit(x, y);
     }
@@ -1551,7 +1695,8 @@ static void pointerTick() {
         g_folderKeys = false;
         // Stage 3: the pointer moved onto another row — it takes over from the arrow keys' pick.
         if (Cursor::deviceDriven()) g_menu.hover = g_menu.sub = g_menu.fitem = -1;
-        if (g_menu.kind == XPCore::MENU_START || g_menu.kind == XPCore::MENU_TURNOFF) {
+        if (g_menu.kind == XPCore::MENU_START || g_menu.kind == XPCore::MENU_TURNOFF
+            || g_menu.kind == XPCore::MENU_LOGOFF) {
             relightMenu(was);
             Cursor::overlay();
         }
@@ -1603,6 +1748,8 @@ static void pointerTick() {
         if (!strcmp(name, "Display") && chDisplayPointer(px, py)) Cursor::overlay();
         if (!strcmp(name, "Calc") && chCalcPointer(px, py)) Cursor::overlay();
         if (!strcmp(name, "Explorer") && chExplorerPointer(px, py)) Cursor::overlay();
+        if (!strcmp(name, "Photo") && chPhotoPointer(px, py)) Cursor::overlay();
+        if (!strcmp(name, "Slideshow") && chSlidePointer(px, py)) Cursor::overlay();
         const int cp = XPCore::progOf(name);
         if ((cp == XPCore::PROG_ADDREMOVE || cp == XPCore::PROG_REGION || cp == XPCore::PROG_AGENTCARDS)
             && chCplPointer(cp, px, py)) Cursor::overlay();
@@ -2182,7 +2329,7 @@ void loop() {
     }
     if (!g_apMode && photoSlideshow() && g_menu.kind == XPCore::MENU_NONE && now - g_lastSlide >= slideMs()) {
         markSlide(now);
-        chPhotoRequestStep();
+        chPhotoStep(1);
         drawActive();
     }
 

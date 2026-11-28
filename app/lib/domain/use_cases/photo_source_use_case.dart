@@ -51,6 +51,15 @@ class PhotoSourceUseCase {
     return ServedPhoto(id: n.photo.id, index: n.index, count: n.count, jpeg: jpeg);
   }
 
+  /// R-AK-2: "the photo before [before]" for the device (Picture Viewer's Ảnh trước).
+  Future<ServedPhoto?> prev(int before) async {
+    final n = prevBefore(await _library.list(), before);
+    if (n == null) return null;
+    final jpeg = await _library.bytes(n.photo.id);
+    if (jpeg == null) return null;
+    return ServedPhoto(id: n.photo.id, index: n.index, count: n.count, jpeg: jpeg);
+  }
+
   /// The app is on screen (opened, back from the background, device connected): serve the library, tell the device
   /// where it is, bring its cache up to date.
   Future<Result<void>> sync() async {
@@ -59,7 +68,7 @@ class PhotoSourceUseCase {
     if (!supported) return const Result.ok(null);
     final int port;
     try {
-      port = await _server.start(port: photoServerPort, key: key, next: next);
+      port = await _server.start(port: photoServerPort, key: key, next: next, prev: prev);
     } on Exception catch (e) {
       return Result.error(AppError.from(e));
     }

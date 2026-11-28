@@ -31,6 +31,19 @@ NextPhoto? nextAfter(List<LibraryPhoto> ordered, int after) {
   return NextPhoto(ordered[n], n + 1, ordered.length);
 }
 
+/// R-AK-2 (panel P-2026-11-29.36, Picture Viewer's "Ảnh trước"): the photo before [before] (wrapping to the last);
+/// [before] gone → the one before where it was (the last smaller id), else the last. Null = the library is empty.
+NextPhoto? prevBefore(List<LibraryPhoto> ordered, int before) {
+  if (ordered.isEmpty) return null;
+  var i = ordered.indexWhere((p) => p.id == before);
+  if (i < 0) {
+    final later = ordered.indexWhere((p) => p.id > before);
+    i = later < 0 ? ordered.length : later;
+  }
+  final n = (i - 1 + ordered.length) % ordered.length;
+  return NextPhoto(ordered[n], n + 1, ordered.length);
+}
+
 /// R-AK-3: the ids the device should keep — the [max] newest.
 Set<int> cacheIds(Iterable<LibraryPhoto> photos, {int max = cacheMax}) {
   final newest = [...photos]..sort((a, b) => a.added == b.added ? b.id.compareTo(a.id) : b.added.compareTo(a.added));

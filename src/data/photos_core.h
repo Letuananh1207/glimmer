@@ -218,3 +218,25 @@ inline Photos::Room room(uint32_t size, uint32_t fsFree, uint32_t blockSize) {
     return Photos::room(0, size, fsFree, blockSize);
 }
 }  // namespace Wallpaper
+
+// ── Picture Viewer / Slide Show (P-2026-11-29.36, screen_specs §17 XP-Fix) ──
+// The window shows the photo's 164 middle rows (12…175) at (26, 24) over a white body; buttons flat 22×22 at y 191:
+// Ảnh trước (70) · Ảnh sau (94) | Trình chiếu (124) | Xoá (154). The slide show: black, the photo at (26, 26), a bar
+// (122, 4, 114×26) of 5 buttons 22×22 from x 124 at y 6 — trước · dừng / chạy · sau · xoá · đóng.
+namespace PhotoView {
+enum Btn : int8_t { B_NONE = -1, B_PREV, B_NEXT, B_SHOW, B_DEL };
+constexpr int kTop = 12, kRows = 164, kX = 26, kY = 24, kBarY = 191;
+inline int btnX(int b) { return b == B_PREV ? 70 : b == B_NEXT ? 94 : b == B_SHOW ? 124 : 154; }
+inline int8_t viewerButton(int x, int y) {
+    if (y < kBarY || y >= kBarY + 22) return B_NONE;
+    for (int b = B_PREV; b <= B_DEL; b++) if (x >= btnX(b) && x < btnX(b) + 22) return (int8_t)b;
+    return B_NONE;
+}
+enum Show : int8_t { S_NONE = -1, S_PREV, S_PAUSE, S_NEXT, S_DEL, S_CLOSE };
+constexpr int kShowX = 124, kShowY = 6;
+inline int8_t showButton(int x, int y) {
+    if (y < kShowY || y >= kShowY + 22 || x < kShowX || x >= kShowX + 5 * 22) return S_NONE;
+    return (int8_t)((x - kShowX) / 22);
+}
+constexpr uint32_t kBarMs = 3000;   // the bar (and the pointer) go after 3 s without moving
+}  // namespace PhotoView

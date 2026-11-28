@@ -173,7 +173,12 @@ class FakePhotoServerRepository implements PhotoServerRepository {
   int port = 0;
 
   @override
-  Future<int> start({required int port, required String key, required Future<ServedPhoto?> Function(int after) next}) async {
+  Future<int> start({
+    required int port,
+    required String key,
+    required Future<ServedPhoto?> Function(int after) next,
+    Future<ServedPhoto?> Function(int before)? prev,
+  }) async {
     running = true;
     return this.port = port;
   }

@@ -654,6 +654,45 @@ void Display::drawSetupMode(const char* ap, const char*) {
     s_sysScreen = SYS_SETUP;
 }
 
+// The welcome screen after Đăng xuất (P-2026-11-29.36, XP-Welcome; the log-on layout of P-.9): flag ×2 + "Window xp"
+// and "Để bắt đầu, / nhấp tên bạn" on the left, the divider x 116, the user tile Clawd on the right, Tắt máy tính at
+// the bottom. A channel screen (LogOn), not a system one: the cursor shows and clicks; repaint-safe (clipped).
+void Display::drawLogOn() {
+    using namespace Theme::XP;
+    char b[24];
+    auto P_ = [&b](PGM_P t) { strncpy_P(b, t, sizeof(b)); b[sizeof(b) - 1] = 0; return b; };   // literals in flash
+    welcomeChrome();
+    if (clipHits(68, 72, 32, 28)) XP::drawFlag(70, 74, 2);
+    if (clipHits(10, 100, 100, 18)) {
+        italic(kWindowBits, 63, 12, 12, 102);
+        sysText("JBMono-11", P_(PSTR("xp")), 81, 103, WELCOME_ORANGE, WELCOME);
+    }
+    if (clipHits(10, 124, 104, 32)) {
+        sysText("JBMono-11", P_(PSTR("Để bắt đầu,")), 14, 126, WHITE, WELCOME);
+        sysText("JBMono-11", P_(PSTR("nhấp tên bạn")), 14, 140, WHITE, WELCOME);
+    }
+    tft.drawFastVLine(116, 40, 30, DIVIDER_FADE);
+    tft.drawFastVLine(116, 70, 100, 0xBE5E);   // #B9CBF5
+    tft.drawFastVLine(116, 170, 30, DIVIDER_FADE);
+    if (clipHits(124, 86, 112, 50)) {
+        tft.fillRect(124, 86, 112, 50, USER_SEL);
+        tft.drawFastHLine(124, 86, 112, USER_SEL_HI);
+        tft.fillRect(130, 92, 24, 24, WHITE);
+        tft.fillRect(132, 94, 20, 20, 0xF618);   // #F2C27A
+        XP::drawIcon(XPCore::ICON_CLAWD, 133, 99, 1, CLAWD_ORANGE);
+        sysText("JBMono-12B", P_(PSTR("Clawd")), 158, 92, WHITE, USER_SEL);
+    }
+    if (clipHits(6, 214, 110, 22)) {
+        tft.fillRect(8, 218, 14, 14, WHITE);
+        tft.fillRect(9, 219, 12, 12, CLOSE);
+        tft.fillRect(14, 221, 2, 5, WHITE);
+        tft.fillRect(11, 223, 1, 5, WHITE);
+        tft.fillRect(18, 223, 1, 5, WHITE);
+        tft.fillRect(12, 228, 6, 1, WHITE);
+        sysText("JBMono-11", P_(PSTR("Tắt máy tính")), 28, 219, WHITE, WELCOME_BAND);
+    }
+}
+
 // Welcome (XP-Connecting): only the italic "welcome" — ssid / attempt are
 // no longer shown (P-2026-11-26.9); painted once, later calls are no-ops.
 void Display::drawConnecting(const char*, int) {

@@ -9,6 +9,7 @@
 #include "mines_icons.h"
 #include "skill_core.h"
 #include "pointer_core.h"
+#include "xp_icons.h"
 
 using namespace Theme::XP;
 
@@ -33,7 +34,11 @@ constexpr uint16_t kBottom[5]  = {0x443E, 0x2B9D, 0x1B3B, 0x12DA, 0x1278};   // 
 const char kClawd[] PROGMEM = "Clawd";
 const char kClaude[] PROGMEM = "Claude";
 const char kCodex[] PROGMEM = "Codex";
-const char kUsage[] PROGMEM = "mức dùng";
+const char kAnthropic[] PROGMEM = "Anthropic";   // P-2026-11-29.36: the maker, as XP's pinned rows
+const char kOpenAI[] PROGMEM = "OpenAI";
+const char kPictures[] PROGMEM = "Ảnh";
+const char kComputer[] PROGMEM = "Máy tính";
+const char kLogOff[] PROGMEM = "Đăng xuất";
 const char kPhoto[] PROGMEM = "Ảnh";
 const char kWeather[] PROGMEM = "Thời tiết";
 const char kClock[] PROGMEM = "Đồng hồ";
@@ -47,12 +52,7 @@ const char kGames[] PROGMEM = "Trò chơi";
 const char kSol[] PROGMEM = "Xếp bài";         // P-2026-11-29.35
 const char kNote[] PROGMEM = "Ghi chú";
 const char kAll[] PROGMEM = "Tất cả chương trình";
-const char kDesktop[] PROGMEM = "Desktop";
-const char kStats[] PROGMEM = "Số liệu";
 const char kSettings[] PROGMEM = "Cài đặt";
-const char kAddRemove[] PROGMEM = "Thêm / gỡ";
-const char kDevice[] PROGMEM = "Thiết bị";
-const char kRestart[] PROGMEM = "Khởi động lại";
 const char kTurnOff[] PROGMEM = "Tắt máy";   // P-2026-11-27.24: opens Tắt máy tính
 
 void text(const char* p, const char* font, int x, int y, uint16_t fg, uint16_t bg) {
@@ -116,6 +116,16 @@ void runsLit(const Run* r, int n, const uint16_t* pal, int x0, int y0) {
         tft.fillRect(x0 + q.x, y0 + q.y, q.w, 1, c);
     }
 }
+// A 16-px icon at 2× (the 32-px "most frequently used" rows, P-2026-11-29.36).
+template <typename Run>
+void runs2(const Run* r, int n, const uint16_t* pal, int x0, int y0) {
+    for (int k = 0; k < n; k++) {
+        Run q;
+        memcpy_P(&q, &r[k], sizeof(q));
+        tft.fillRect(x0 + 2 * q.x, y0 + 2 * q.y, 2 * q.w, 2, pgm_read_word(&pal[q.c]));
+    }
+}
+#define ICON2(NS, N, X, Y) runs2(NS::k##N##Runs, NS::k##N##RunCount, NS::k##N##Pal, (X), (Y))
 #define ICON_LIT(NS, N, X, Y, LIT) \
     ((LIT) ? runsLit(NS::k##N##Runs, NS::k##N##RunCount, NS::k##N##Pal, (X), (Y)) \
            : runs(NS::k##N##Runs, NS::k##N##RunCount, NS::k##N##Pal, (X), (Y)))
@@ -147,47 +157,44 @@ void paintItem(const StartLayout& L, int i, bool lit) {
                 case S_CLAUDE:
                     ICON(StartIcons, PinClawd, 3, 39);
                     text(kClaude, "JBMono-12B", 42, 37, fg, bg);
-                    text(kUsage, "JBMono-11", 42, 51, lit ? WHITE : MUTED, bg);
+                    text(kAnthropic, "JBMono-11", 42, 51, lit ? WHITE : MUTED, bg);
                     break;
                 case S_CODEX:
                     ICON(DeskIcons, Codex, 5, 65);
                     text(kCodex, "JBMono-12B", 42, 66, fg, bg);
-                    text(kUsage, "JBMono-11", 42, 80, lit ? WHITE : MUTED, bg);
+                    text(kOpenAI, "JBMono-11", 42, 80, lit ? WHITE : MUTED, bg);
                     break;
-                case S_PHOTO:   ICON(StartIcons, Photo, 6, y + 3);   text(kPhoto, "JBMono-11", 28, y + 4, fg, bg);   break;
-                case S_WEATHER: ICON(StartIcons, Weather, 6, y + 2); text(kWeather, "JBMono-11", 28, y + 4, fg, bg); break;
-                case S_CLOCK:   ICON(StartIcons, Clock, 6, y + 2);   text(kClock, "JBMono-11", 28, y + 4, fg, bg);   break;
-                case S_MINES:   ICON(MinesIcons, StartMines, 6, y + 2);  text(kMines, "JBMono-11", 28, y + 4, fg, bg);  break;
-                case S_AI:      ICON(MinesIcons, StartAi, 6, y + 2);     text(kAi, "JBMono-11", 28, y + 4, fg, bg);     break;
-                case S_TREND:   ICON(MinesIcons, StartTrend, 6, y + 2);  text(kTrend, "JBMono-11", 28, y + 4, fg, bg);  break;
-                case S_AGENTS:  ICON(MinesIcons, StartAgents, 6, y + 2); text(kAgents, "JBMono-11", 28, y + 4, fg, bg); break;
-                case S_CALC:    XP::drawColorIcon(XPCore::ICON_CALC, 6, y + 2); text(kCalc, "JBMono-11", 28, y + 4, fg, bg); break;
-                case S_SOL:     XP::drawColorIcon(XPCore::ICON_SOL, 6, y + 2);  text(kSol, "JBMono-11", 28, y + 4, fg, bg);  break;
-                case S_NOTE:    XP::drawColorIcon(XPCore::ICON_NOTE, 6, y + 2); text(kNote, "JBMono-11", 28, y + 4, fg, bg); break;
+                // P-2026-11-29.36: the 2 opened last with 32-px icons (XP's default), label (42, row + 8).
+                case S_PHOTO:   ICON(DeskIcons, Photo, 4, y + 2);          text(kPhoto, "JBMono-11", 42, y + 8, fg, bg);   break;
+                case S_WEATHER: XP::weatherIcon(0, 4, y - 1, true);        text(kWeather, "JBMono-11", 42, y + 8, fg, bg); break;
+                case S_CLOCK:   ICON2(StartIcons, Clock, 4, y - 1);        text(kClock, "JBMono-11", 42, y + 8, fg, bg);   break;
+                case S_MINES:   ICON2(MinesIcons, StartMines, 4, y - 1);   text(kMines, "JBMono-11", 42, y + 8, fg, bg);   break;
+                case S_AI:      ICON2(MinesIcons, StartAi, 4, y - 1);      text(kAi, "JBMono-11", 42, y + 8, fg, bg);      break;
+                case S_TREND:   ICON2(MinesIcons, StartTrend, 4, y - 1);   text(kTrend, "JBMono-11", 42, y + 8, fg, bg);   break;
+                case S_AGENTS:  ICON2(MinesIcons, StartAgents, 4, y - 1);  text(kAgents, "JBMono-11", 42, y + 8, fg, bg);  break;
+                case S_CALC:    XP::drawColorIcon(XPCore::ICON_CALC, 4, y - 1, 2); text(kCalc, "JBMono-11", 42, y + 8, fg, bg); break;
+                case S_SOL:     XP::drawColorIcon(XPCore::ICON_SOL, 4, y - 1, 2);  text(kSol, "JBMono-11", 42, y + 8, fg, bg);  break;
+                case S_NOTE:    XP::drawColorIcon(XPCore::ICON_NOTE, 4, y - 1, 2); text(kNote, "JBMono-11", 42, y + 8, fg, bg); break;
                 default:
                     text(kAll, "JBMono-12B", 4, 170, fg, bg);
                     ICON(StartIcons, AllArrow, 138, 171);
             }
             return;
         }
-        case S_DESKTOP:
-        case S_STATS:
-        case S_SETTINGS:
-        case S_ADDREMOVE:
-        case S_DEVICE: {
+        case S_PICTURES:
+        case S_COMPUTER:
+        case S_SETTINGS: {
             const uint16_t bg = lit ? SELECT : kRight;
             const uint16_t ink = lit ? WHITE : TITLE_SHADOW;
             tft.fillRect(r.x, r.y, r.w, r.h, bg);
             switch (L.item[i]) {
-                case S_DESKTOP:   ICON(StartIcons, Desktop, 156, y + 2);   text(kDesktop, "JBMono-12B", 175, y + 3, ink, bg);  break;
-                case S_STATS:     ICON(StartIcons, Stats, 156, y + 2);     text(kStats, "JBMono-12B", 175, y + 3, ink, bg);    break;
-                case S_SETTINGS:  ICON(StartIcons, Settings, 156, y + 2);  text(kSettings, "JBMono-11", 175, y + 3, ink, bg);  break;
-                case S_ADDREMOVE: ICON(StartIcons, AddRemove, 156, y + 2); text(kAddRemove, "JBMono-11", 175, y + 3, ink, bg); break;
-                default:          ICON(StartIcons, Device, 156, y + 2);    text(kDevice, "JBMono-11", 175, y + 3, ink, bg);    break;
+                case S_PICTURES: ICON(StartIcons, Photo, 156, y + 2);    text(kPictures, "JBMono-12B", 175, y + 3, ink, bg); break;
+                case S_COMPUTER: ICON(XpIcons, Computer, 156, y + 2);    text(kComputer, "JBMono-12B", 175, y + 3, ink, bg); break;
+                default:         ICON(StartIcons, Settings, 156, y + 2); text(kSettings, "JBMono-11", 175, y + 3, ink, bg);  break;
             }
             return;
         }
-        case S_RESTART: ICON_LIT(StartIcons, Restart, 8, 194, lit); return;   // the label stays white
+        case S_LOGOFF:  ICON_LIT(XpIcons, LogOff16, 8, 194, lit); return;     // the label stays white
         default:        ICON_LIT(StartIcons, Power, 165, 194, lit); return;
     }
 }
@@ -256,16 +263,16 @@ void columns(const StartLayout& L, const Control::Menu& m) {
     tft.drawFastHLine(6, 163, 140, ROW_LINE);
     tft.drawFastHLine(157, 83, 78, DIVIDER);
     for (int i = 0; i < L.n; i++)
-        if (L.item[i] != S_RESTART && L.item[i] != S_TURNOFF) paintItem(L, i, litItem(L, m, i));
+        if (L.item[i] != S_LOGOFF && L.item[i] != S_TURNOFF) paintItem(L, i, litItem(L, m, i));
 }
 
 void bottomBand(const StartLayout& L, const Control::Menu& m) {
     if (!Display::clipHits(0, 190, 240, 24)) return;
     for (int b = 0; b < 5; b++) tft.fillRect(0, 190 + 5 * b, 240, b == 4 ? 4 : 5, kBottom[b]);
     tft.drawFastHLine(0, 190, 240, TASK_HI);
-    text(kRestart, "JBMono-11", 27, 196, WHITE, kBottom[1]);
+    text(kLogOff, "JBMono-11", 27, 196, WHITE, kBottom[1]);
     text(kTurnOff, "JBMono-11", 184, 196, WHITE, kBottom[1]);
-    const int r = startIndexOf(L, S_RESTART), t = startIndexOf(L, S_TURNOFF);
+    const int r = startIndexOf(L, S_LOGOFF), t = startIndexOf(L, S_TURNOFF);
     paintItem(L, r, m.hover == r);
     paintItem(L, t, m.hover == t);
 }
@@ -305,7 +312,7 @@ void relight(const Control::Menu& was, const Control::Menu& now, const char* ski
     layoutOf(skillsOn, L);
     // Under the open sub-menu the right column is hidden: leave it.
     auto hidden = [&](int i) {
-        return now.all && i >= 0 && i < L.n && L.item[i] >= S_DESKTOP && L.item[i] <= S_DEVICE;
+        return now.all && i >= 0 && i < L.n && L.item[i] >= S_PICTURES && L.item[i] <= S_SETTINGS;
     };
     // The open sub-menu also lies over x 144..151 of the left column: paint those rows clipped.
     auto paint = [&](int i, bool lit) {
