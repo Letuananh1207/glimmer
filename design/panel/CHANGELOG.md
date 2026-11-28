@@ -5,6 +5,22 @@ màn và việc cần làm — không ghi đường dẫn file hay cách code. P
 
 ---
 
+## P-2026-11-29.38 — Hộp Giới thiệu (Trợ giúp › Giới thiệu …)
+
+- **Hộp Giới thiệu** (`source/XP-About-Calc.dc.html`, `XP-About-Explorer.dc.html`; `screen_specs.md` §17 mục XP-About;
+  ảnh `XPAboutCalc.png`, `XPAboutExplorer.png`; token `themeXP.about`): hộp XP *About* dùng chung (8, 26, 224×184), tiêu đề
+  `Giới thiệu <tên>`, chỉ ×; biểu ngữ = logo màn đăng nhập (cờ + Window xp) trên xpWelcome + `glimmer` 16B, vạch cam;
+  biểu tượng 32 + tên chương trình 12B, `Phiên bản 0.23.0`, `Máy glimmer-5769`, `ESP8266 · 160 MHz`; dưới vạch khắc
+  `Bộ nhớ trống: 24 KB / 80 KB`, `Flash trống: 412 KB / 1 MB`, `Đã chạy: 2NG 3G 14P` (mờ); OK (166, 186) chọn sẵn.
+  - Hộp thoại của cửa sổ: không có nút thanh tác vụ, chặn cửa sổ dưới; số đọc khi mở, không tự cập nhật.
+- Phiếu: `docs/phieu_panel/2026-11-29-gioi-thieu-tro-giup.md`
+
+**Việc cần làm trong code:**
+- Mọi chương trình có menu Trợ giúp (Explorer, Máy tính bỏ túi, Trình quản lý tác vụ, Ghi chú, Xếp bài, Dò mìn): mục
+  `Giới thiệu <tên>` mở hộp với tên + biểu tượng của chương trình đó (Explorer: `glimmer` + biểu tượng Máy tính).
+- Hộp đọc phiên bản firmware, tên máy, heap trống, flash trống, thời gian chạy lúc mở; OK / Enter / Esc / × đóng và vẽ lại
+  phần bị che; nhấp ngoài hộp không làm gì; `/api/state` báo hộp đang mở.
+
 ## P-2026-11-29.37 — Menu thả cho mọi thanh menu, Dò mìn có thanh menu
 
 - **Menu thả chung** (`screen_specs.md` §17 mục XP-Drop; token `themeXP.dropMenu`): bấm một mục thanh menu → menu XP

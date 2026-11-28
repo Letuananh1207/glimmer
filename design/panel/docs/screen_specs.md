@@ -1844,6 +1844,8 @@ Nguồn `source/Photo-Empty.dc.html` · ảnh `screens/@2x/PhotoEmpty.png`
 
 ## 17. Kiểu XP (Luna) — giao diện toàn máy
 
+> **P-2026-11-29.38 — hộp Giới thiệu:** Trợ giúp › Giới thiệu <tên> mở hộp XP About dùng chung (logo Window xp, phiên bản, máy, bộ nhớ, OK) — xem mục XP-About.
+
 > **P-2026-11-29.37 — menu thả:** mọi mục thanh menu (Explorer, Máy tính bỏ túi, Trình quản lý tác vụ, Ghi chú, Xếp bài) mở menu thả XP; ▾ Quay lại / Xem ▾ của Explorer; cách xem Chi tiết; Dò mìn có thanh menu (ô 15 px) — xem mục XP-Drop.
 
 > **P-2026-11-29.36 — soát lại theo XP thật:** Ảnh = Picture Viewer (không tự chuyển) + Trình chiếu; thanh menu cho Máy tính bỏ túi / Xếp bài / Trình quản lý tác vụ; Explorer có thanh nút; Start (ghim, hay dùng 32 px, cột phải, Đăng xuất); Thùng rác góc dưới phải — xem mục XP-Fix.
@@ -3082,6 +3084,29 @@ mục đầu `Trợ giúp và hỗ trợ` mờ).
   trái; số `JBMono-16B` căn giữa ô; cờ 9×9 tại (+3, +3); mìn 13×13 tại (+1, +1).
 - Trò chơi (2, 39, 109): `Ván mới` · — · `✓ Sơ cấp` · `Trung cấp` / `Cao cấp` / `Tùy chỉnh...` (mờ — 16×16 không vừa 240 px)
   · — · `Dấu hỏi (?)` (mờ) · — · `Thoát`.
+
+### XP-About — hộp Giới thiệu (P-2026-11-29.38)
+
+> **P-2026-11-29.38 — hộp Giới thiệu dùng chung (XP *About* / ShellAbout).** Phiếu
+> `docs/phieu_panel/2026-11-29-gioi-thieu-tro-giup.md`. Nguồn `source/XP-About-Calc.dc.html`, `XP-About-Explorer.dc.html` ·
+> ảnh `XPAboutCalc.png`, `XPAboutExplorer.png`. Token `themeXP.about`.
+
+- **Mở**: Trợ giúp › `Giới thiệu <tên>` của mọi chương trình có thanh menu (XP-Drop); Explorer → `Giới thiệu glimmer`
+  (biểu tượng Máy tính). Hộp thoại của cửa sổ đang mở: không thêm nút thanh tác vụ, chặn cửa sổ dưới (nhấp ngoài không
+  làm gì), menu / Alt+Tab vẫn được.
+- **Khung** (8, 26, 224×184): viền xpFrame; thanh tiêu đề 20 = 4 dải 5 px `#3D95FF` / `#2B80F5` / `#1C6BE8` / `#0F5BDC`;
+  `Giới thiệu <tên>` `JBMono-12B` white TL (14, 29) (`Giới thiệu Máy tính bỏ túi` ≈ 187 px; Trình quản lý tác vụ →
+  `Giới thiệu Quản lý tác vụ`); chỉ nút × 14×14 `#E0523C` tại (214, 29). Thân xpBody (10, 46, 220×162).
+- **Biểu ngữ** (10, 48, 220×44) xpWelcome `#5A7EDC`: logo màn đăng nhập (cờ ×2 + `Window` nghiêng + `xp` cam, vùng
+  (12, 72, 88×44) của `XP-Welcome`) tại (14, 48); `glimmer` `JBMono-16B` white TL (124, 60). Vạch cam `#F28F2E` (10, 92,
+  220×2). Không tên / logo Microsoft.
+- **Chương trình**: biểu tượng 32 (biểu tượng 16 ×2) tại (16, 100); tên `JBMono-12B` black TL (56, 100); `JBMono-11` black TL
+  (56, 114 / 127 / 140): `Phiên bản <FW_VERSION>`, `Máy <deviceHost>`, `ESP8266 · 160 MHz`.
+- Vạch khắc (14, 154, 212) `#ACA899` + white y 155.
+- `Bộ nhớ trống: <heap KB> / 80 KB` (14, 158) · `Flash trống: <KB> / 1 MB` (14, 171) black; `Đã chạy: <uptime>` xpLabel
+  (14, 190) (dạng `2NG 3G 14P`). Số đọc khi mở hộp; không tự cập nhật.
+- **OK** (166, 186, 56×21) nút XP, chọn sẵn (viền cam khi dưới con trỏ / mặc định). OK / Enter / Esc / × → đóng, vẽ lại
+  vùng hộp (cửa sổ dưới + thanh menu).
 
 ### XP-Pointer — con trỏ, mục sáng, nút hot, tắt máy (app là chuột / bàn phím / nút nguồn)
 
