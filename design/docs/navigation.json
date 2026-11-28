@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-28.13",
+  "version": "2026-11-29.15",
   "start": "Connect",
   "rule": "Chưa kết nối được thiết bị → Connect. Kết nối được → khung 4 tab: tab 1 = Control (điều khiển: ô màn thiết bị + nút), tab 2 = Skills, tab 3 = Settings, tab 4 = Device. Dashboard (Số liệu) là màn phụ đẩy từ Control, mở đúng tab của kênh đang hiện. Settings và Device dùng chung; Connect, WifiSetup, PhotoCrop ngoài khung tab.",
   "screens": {
@@ -20,7 +20,9 @@
         "failed",
         "oldFw",
         "setup",
-        "offline"
+        "offline",
+        "keyCtrlAltDel",
+        "keysNoProgram"
       ],
       "actions": {
         "brightness": "POST /api/settings {brightness} khi thả tay",

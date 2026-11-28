@@ -2423,5 +2423,37 @@
   "commonClose": "Đóng",
   "@commonClose": {
     "description": "Nút đóng bảng"
+  },
+  "keyCtrlAltDel": "Ctrl+Alt+Del",
+  "@keyCtrlAltDel": {
+    "description": "Phím hàng 4 (rộng 1.45)"
+  },
+  "keyCtrlAltDelA11y": "Ctrl+Alt+Del — mở Trình quản lý tác vụ",
+  "@keyCtrlAltDelA11y": {
+    "description": "Nhãn đọc màn hình"
+  },
+  "keyShiftTab": "Shift+Tab",
+  "@keyShiftTab": {
+    "description": "Phím hàng 4 (rộng 1.2)"
+  },
+  "keyShiftTabA11y": "Shift+Tab — lùi một ô",
+  "@keyShiftTabA11y": {
+    "description": "Nhãn đọc màn hình"
+  },
+  "keyBackspace": "Backspace",
+  "@keyBackspace": {
+    "description": "Phím hàng 4 (rộng 0.75), chỉ icon backspace 22; chữ chỉ dùng khi cần"
+  },
+  "keyBackspaceA11y": "Backspace — lên một cấp",
+  "@keyBackspaceA11y": {
+    "description": "Nhãn đọc màn hình"
+  },
+  "keyDelete": "Delete",
+  "@keyDelete": {
+    "description": "Phím hàng 4 (rộng 1)"
+  },
+  "keyDeleteA11y": "Delete — xoá",
+  "@keyDeleteA11y": {
+    "description": "Nhãn đọc màn hình"
   }
 }

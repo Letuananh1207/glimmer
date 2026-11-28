@@ -5,6 +5,23 @@ widget và việc cần làm — không ghi đường dẫn file hay cách code.
 
 ---
 
+## 2026-11-29.15 — Bàn phím điều khiển thêm Ctrl+Alt+Del, Shift+Tab, Backspace, Delete
+
+- **Điều khiển · `KeyPad`** (`source/Control.dc.html`, `screen_specs.md` §8; ảnh `Control*.png`, 2 ảnh mới):
+  - Hàng phím thứ 4 dưới hàng mũi tên: Ctrl+Alt+Del · Shift+Tab · Backspace (icon ⌫) · Delete, cùng kiểu phím vật lý.
+  - Bàn rê thấp đi 60 ở mọi trạng thái để màn vẫn 844.
+  - Trạng thái mới: đang bấm Ctrl+Alt+Del; firmware chưa có Trình quản lý tác vụ / Explorer → ba phím XP mờ.
+  - Hiện app: bàn phím 3 hàng, không có 4 phím này.
+- **Chuỗi**: 8 khoá mới `keyCtrlAltDel`, `keyShiftTab`, `keyBackspace`, `keyDelete` + `…A11y`.
+- Phiếu: `app/docs/phieu_thiet_ke/2026-11-28-phim-xp-con-thieu.md`
+- Không cần firmware mới (`taskmgr`, `explorer`, `alttab` đã có).
+
+**Việc cần làm trong code:**
+- `KeyPad`: thêm hàng 4 như trên; Ctrl+Alt+Del mở / đưa lên Trình quản lý tác vụ; Delete = hỏi xoá trong Explorer / Thùng rác,
+  Kết thúc tác vụ trong Trình quản lý tác vụ; Backspace = Explorer lên một cấp; Shift+Tab = lùi một ô trong Alt+Tab, mục trên
+  trong menu. Khoá Ctrl+Alt+Del / Backspace / Delete khi firmware không có `taskmgr` / `explorer`.
+- `ControlScreen`: bàn rê thấp đi 60 (280 → 220, các trạng thái có thanh báo cũng −60).
+
 ## 2026-11-28.14 — Màn Skill: bỏ chữ cũ về dock và xoay tab
 
 - **Skill · `SkillsScreen`** (`source/Skills.dc.html`, `screen_specs.md` §6; ảnh `Skills*.png` chụp lại):

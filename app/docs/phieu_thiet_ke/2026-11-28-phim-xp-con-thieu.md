@@ -1,6 +1,7 @@
 # Phiếu thiết kế: Bàn phím điều khiển — các phím XP còn thiếu cho chương trình mới
 
 - Trạng thái: chờ thiết kế
+- Đã vẽ: 2026-11-29.15
 - Ngày: 2026-11-28 · Nguồn: kế hoạch `docs/tasks/2026-11-28-app-cho-chuong-trinh-xp.md` (nhiệm vụ 11); yêu cầu người
   dùng 2026-11-28: "tính năng mới phải hoàn thiện, dùng giống hệt Windows XP"
 

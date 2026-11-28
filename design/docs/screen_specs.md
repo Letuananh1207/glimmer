@@ -315,7 +315,16 @@ Mỗi màn có một prop `state` trong `source/<Màn>.dc.html` để chọn tr�
 - Gửi: thu nhỏ vùng cắt về 188 × 188, JPEG **baseline**, ≤ 40 KB — quá thì giảm chất lượng dần, chỉ báo `tooBig` khi đã hết bậc.
   Gửi xong app giữ bản sao (làm hình thu nhỏ ở tab Ảnh).
 
-## 8. Điều khiển — `ControlScreen` (Control.png, ControlDragging.png, ControlKeyAlt.png, ControlClickRight.png, ControlPoweringOff.png, ControlOff.png, ControlPoweringOn.png, ControlCard.png, ControlNight.png, ControlBrightness.png, ControlFailed.png, ControlOldFw.png, ControlSetup.png, ControlOffline.png)
+## 8. Điều khiển — `ControlScreen` (Control.png, ControlDragging.png, ControlKeyAlt.png, ControlClickRight.png, ControlPoweringOff.png, ControlOff.png, ControlPoweringOn.png, ControlCard.png, ControlNight.png, ControlBrightness.png, ControlFailed.png, ControlOldFw.png, ControlSetup.png, ControlOffline.png, ControlKeyCtrlAltDel.png, ControlKeysNoProgram.png)
+
+> **2026-11-29.15 — Hàng phím thứ 4: phím XP còn thiếu** (phiếu `app/docs/phieu_thiet_ke/2026-11-28-phim-xp-con-thieu.md`; R-DK-19, R-DK-24, R-DK-25, R-DK-28): `KeyPad` thêm hàng 4
+> ngay dưới hàng mũi tên, cách 8, cùng kiểu phím (cao 52 bo 10, gradient `keyFaceTop` → `keyFaceBottom`, gờ `keyEdge`, chữ 13/700):
+> `keyCtrlAltDel` (flex 1.45) · `keyShiftTab` (1.2) · Backspace (0.75, icon backspace 22 ink, không chữ) · `keyDelete` (1). Nhãn đọc
+> màn hình `key…A11y`. Một chạm, rung nhẹ, không phím dính. Bàn rê thấp đi 60 ở mọi trạng thái (280 → 220; có thanh báo 220 → 160,
+> 190 → 130) để cả màn vẫn 844. Hàng mới mờ cùng bàn phím (tắt nguồn, đêm, firmware cũ, setup, mất kết nối).
+> - Prop `state` thêm `keyCtrlAltDel` (phím đang bấm: `keyPressed` như Alt+Tab ở `keyAlt`) và `keysNoProgram` (firmware không báo
+>   `taskmgr` / `explorer`: Ctrl+Alt+Del, Backspace, Delete mờ 35 %, không bấm được; Shift+Tab vẫn dùng trong menu).
+> - Ảnh mọi trạng thái `Control*.png` chụp lại + `ControlKeyCtrlAltDel.png`, `ControlKeysNoProgram.png`.
 
 > **2026-11-28.12 — Thanh báo glimmer-setup** (phiếu `app/docs/phieu_thiet_ke/2026-11-28-quet-qr-cai-wifi.md`): nút chữ đổi thành icon qr 18 + `controlSetupAction` ("Quét mã trên màn") → màn **Quét mã** (§10). Ảnh `ControlSetup.png` chụp lại.
 
