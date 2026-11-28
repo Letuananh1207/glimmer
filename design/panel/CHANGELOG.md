@@ -5,6 +5,33 @@ màn và việc cần làm — không ghi đường dẫn file hay cách code. P
 
 ---
 
+## P-2026-11-29.39 — Hộp Thuộc tính và Đặt làm hình nền
+
+- **Hộp Thuộc tính** (`source/XP-Prop-Photo|Trashed|Program|Bin|Taskbar.dc.html`; `screen_specs.md` §17 mục XP-Prop; token
+  `themeXP.properties`): XP *Properties* = **cửa sổ riêng** có nút thanh tác vụ, khung như Thuộc tính màn hình (một tab,
+  trang white (6, 41, 228×140), OK · Hủy · Áp dụng — Áp dụng mờ tới khi đổi gì).
+  - Tệp ảnh: Loại tệp · Mở bằng · Vị trí · Cỡ (`32 KB (32.768 byte)`) · Kích thước · Chỉ đọc (mờ).
+  - Tệp trong Thùng rác: Gốc · Đã xoá · Loại tệp · Cỡ · Kích thước.
+  - Chương trình (desktop): Loại · Gói · Vị trí · Phiên bản + nút `Thêm / gỡ...`.
+  - Thùng rác: Đang có (mục · KB) · Tối đa 16 mục · Xoá hẳn (mờ) · Hỏi trước khi xoá ✓ (mờ).
+  - Thanh tác vụ (tiêu đề `Thanh tác vụ` — tên XP đầy đủ đè nút tiêu đề): xem trước thanh + khay, Khoá thanh tác vụ ✓ (mờ),
+    **Hiện đồng hồ** đổi được (bỏ → khay không còn giờ).
+- **Đặt làm hình nền** (`XP-Menu-SetWall`, `XP-Desk-PhotoCenter`): mục menu tệp ảnh nay sáng; như XP không hỏi; ảnh 188 ở
+  giữa (26, 13) trên nền `#004E98` (kiểu Giữa — máy không co giãn), biểu tượng đè lên.
+- Phiếu: `docs/phieu_panel/2026-11-29-hop-thuoc-tinh.md`
+- Đổi luật: các mục `Thuộc tính` (menu tệp ảnh, dòng Thùng rác, biểu tượng desktop, Thùng rác, thanh tác vụ) và `Đặt làm
+  hình nền` không còn mờ; Thuộc tính là cửa sổ (vào danh sách cửa sổ, Alt+Tab), không phải hộp trong cửa sổ.
+- Cần firmware: setting mới `showClock` (Hiện đồng hồ, mặc định bật, lưu config); kiểu hình nền mới 3 = ảnh giữa + tên
+  tệp ảnh (lưu config); cỡ tệp theo byte.
+
+**Việc cần làm trong code:**
+- Cửa sổ Thuộc tính (một chương trình hệ thống, nhiều đối tượng): mở từ Explorer › Tệp / menu tệp › Thuộc tính, menu dòng
+  Thùng rác, menu biểu tượng desktop (chương trình / Thùng rác), menu thanh tác vụ › Thuộc tính; vẽ theo XP-Prop; OK /
+  Hủy / Áp dụng / ×; Thêm / gỡ... mở Thêm / gỡ chương trình.
+- Thanh tác vụ: Hiện đồng hồ tắt → không vẽ giờ ở khay (khay hẹp lại), lưu setting.
+- Đặt làm hình nền: desktop vẽ nền `#004E98` + ảnh đã chọn ở (26, 13) (giải mã JPEG 188 như Ảnh); Thuộc tính màn hình ›
+  Màn nền hiện mục này; xoá ảnh đó → về Đồi xanh.
+
 ## P-2026-11-29.38 — Hộp Giới thiệu (Trợ giúp › Giới thiệu …)
 
 - **Hộp Giới thiệu** (`source/XP-About-Calc.dc.html`, `XP-About-Explorer.dc.html`; `screen_specs.md` §17 mục XP-About;

@@ -1844,6 +1844,8 @@ Nguồn `source/Photo-Empty.dc.html` · ảnh `screens/@2x/PhotoEmpty.png`
 
 ## 17. Kiểu XP (Luna) — giao diện toàn máy
 
+> **P-2026-11-29.39 — hộp Thuộc tính:** cửa sổ Thuộc tính cho tệp ảnh, tệp trong Thùng rác, chương trình, Thùng rác, thanh tác vụ (Hiện đồng hồ); Đặt làm hình nền = ảnh giữa trên #004E98 — xem mục XP-Prop.
+
 > **P-2026-11-29.38 — hộp Giới thiệu:** Trợ giúp › Giới thiệu <tên> mở hộp XP About dùng chung (logo Window xp, phiên bản, máy, bộ nhớ, OK) — xem mục XP-About.
 
 > **P-2026-11-29.37 — menu thả:** mọi mục thanh menu (Explorer, Máy tính bỏ túi, Trình quản lý tác vụ, Ghi chú, Xếp bài) mở menu thả XP; ▾ Quay lại / Xem ▾ của Explorer; cách xem Chi tiết; Dò mìn có thanh menu (ô 15 px) — xem mục XP-Drop.
@@ -3107,6 +3109,47 @@ mục đầu `Trợ giúp và hỗ trợ` mờ).
   (14, 190) (dạng `2NG 3G 14P`). Số đọc khi mở hộp; không tự cập nhật.
 - **OK** (166, 186, 56×21) nút XP, chọn sẵn (viền cam khi dưới con trỏ / mặc định). OK / Enter / Esc / × → đóng, vẽ lại
   vùng hộp (cửa sổ dưới + thanh menu).
+
+### XP-Prop — hộp Thuộc tính, Đặt làm hình nền (P-2026-11-29.39)
+
+> **P-2026-11-29.39 — hộp Thuộc tính (XP *Properties*) cho tệp ảnh, tệp trong Thùng rác, biểu tượng chương trình, Thùng
+> rác, thanh tác vụ; Đặt làm hình nền làm thật.** Phiếu `docs/phieu_panel/2026-11-29-hop-thuoc-tinh.md`. Nguồn
+> `source/XP-Prop-Photo|Trashed|Program|Bin|Taskbar.dc.html`, `XP-Menu-SetWall.dc.html`, `XP-Desk-PhotoCenter.dc.html` · ảnh
+> cùng tên bỏ gạch. Token `themeXP.properties`.
+
+**Khung chung** (= Thuộc tính màn hình P-.30): **cửa sổ riêng** (như XP) có nút thanh tác vụ, biểu tượng của đối tượng;
+tiêu đề `Thuộc tính <tên>` (`JBMono-12B`; dài → rút: Thanh tác vụ chỉ `Thanh tác vụ`). Một tab chọn tại (6, 26), rộng
+`7 × ký tự + 8` (`Chung` 43, `Thanh tác vụ` 92); trang white (6, 41, 228×140) viền field. Nút OK (53, 187, 49) · Hủy (106,
+187, 49) · Áp dụng (159, 187, 70) — Áp dụng mờ tới khi có thay đổi. Hủy / × đóng không lưu; OK = Áp dụng + đóng. Đóng →
+cửa sổ trước hiện lại (`Control::Windows::z`).
+
+**Tệp / chương trình** (`XPPropPhoto`, `XPPropTrashed`, `XPPropProgram`): biểu tượng 32 tại (14, 48) (biểu tượng 16 ×2;
+Claude = Clawd lớn); ô tên field (56, 54, 166×18) chữ (59, 56) — chỉ xem (không gõ chữ được; Đổi tên vẫn mờ); vạch khắc
+`#ACA899` + white (12, y, 216). Nhãn `JBMono-11` black TL x 14, giá trị x 96 (nhãn dài nhất `Kích thước:` 77 px), dòng 14 px.
+- Tệp ảnh: vạch y 80 / 113 / 160; `Loại tệp:` Ảnh JPEG (y 84) · `Mở bằng:` biểu tượng Ảnh 16 (96, 97) + `Xem ảnh` (114, 98)
+  | `Vị trí:` Ảnh của tôi (117) · `Cỡ:` `32 KB (32.768 byte)` (131) · `Kích thước:` `188 × 188` (145) | `Thuộc tính:` ô đánh
+  dấu mờ (96, 164) + `Chỉ đọc` xpDim (114, 165). Ảnh mẫu `mau<N>.jpg` như vậy.
+- Tệp trong Thùng rác: vạch y 80 / 115; `Gốc:` Ảnh của tôi (85) · `Đã xoá:` `Hôm nay, 13:40` / `dd/mm, HH:MM` (99) |
+  `Loại tệp:` (120) · `Cỡ:` (134) · `Kích thước:` (148).
+- Chương trình (desktop › chuột phải › Thuộc tính): vạch y 80 / 115; `Loại:` Chương trình (85) · `Gói:` tên gói (skill) (99)
+  | `Vị trí:` `Màn nền, Start` (120) · `Phiên bản:` FW_VERSION (134); nút `Thêm / gỡ...` (118, 154, 104×21) → Thêm / gỡ
+  chương trình.
+
+**Thùng rác** (`XPPropBin`): biểu tượng Thùng rác 32×23 (14, 52), `Thùng rác` 12B (56, 56); `Đang có:` `<N> mục · <KB> KB`
+(85) · `Tối đa:` `16 mục` (99); ô mờ (14, 122) `Xoá hẳn, không chuyển` / `vào Thùng rác` (32, 122 / 135) xpDim; ô mờ ✓ (14,
+154) `Hỏi trước khi xoá` (luôn hỏi).
+
+**Thanh tác vụ** (`XPPropTaskbar`; menu thanh tác vụ › Thuộc tính; XP *Taskbar and Start Menu Properties*, tab `Thanh tác vụ`):
+- groupbox `Giao diện thanh tác vụ` (12, 48, 216×64): xem trước = thanh tác vụ thật x 0–149 tại (20, 60, 150×26); ô ✓ mờ
+  (20, 92) `Khoá thanh tác vụ` xpDim.
+- groupbox `Vùng thông báo` (12, 118, 216×58): xem trước = khay x 160–239 tại (20, 130, 80×26) — bỏ chọn Hiện đồng hồ thì
+  vùng giờ (58, 131, 42×25) tô `#0F8BE8`; ô (20, 160) `Hiện đồng hồ` — **đổi được**: Áp dụng sáng; Áp dụng / OK → khay
+  bỏ / hiện giờ (khay hẹp lại, nút cửa sổ giữ chỗ cũ).
+
+**Đặt làm hình nền** (`XPMenuSetWall`, `XPDeskPhotoCenter`): mục trong menu tệp ảnh (P-.33, nay sáng; menu (94, 100, 142))
+→ như XP không hỏi: hình nền = ảnh 188 ở **giữa** (26, 13) trên nền `#004E98` (kiểu *Giữa* của XP; máy không co giãn);
+biểu tượng desktop + Thùng rác góc vẽ đè lên ảnh (bóng chữ như cũ). Thay hình nền đang có (kiểu 0 / 1 / 2). Thuộc tính
+màn hình › Màn nền hiện `<tệp> (giữa)` là mục đang chọn. Xoá ảnh đang làm hình nền → về Đồi xanh.
 
 ### XP-Pointer — con trỏ, mục sáng, nút hot, tắt máy (app là chuột / bàn phím / nút nguồn)
 

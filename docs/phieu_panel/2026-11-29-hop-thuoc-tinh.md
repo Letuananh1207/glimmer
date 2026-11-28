@@ -1,6 +1,7 @@
 # Phiếu màn thiết bị: Hộp Thuộc tính (tệp, biểu tượng, Thùng rác, thanh tác vụ) + Đặt làm hình nền
 
-- Trạng thái: chờ thiết kế
+- Trạng thái: đã vẽ (P-2026-11-29.39) — chờ áp
+- Đã vẽ: P-2026-11-29.39
 - Ngày: 2026-11-29 · Nguồn: yêu cầu người dùng "làm tiếp chương trình XP còn thiếu" (bạn chọn: Hoàn thiện menu, Hộp
   Thuộc tính, Giới thiệu + Trợ giúp); người dùng 2026-11-28: tính năng mới phải dùng trọn, giống hệt Windows XP
 

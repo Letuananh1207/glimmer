@@ -4565,6 +4565,124 @@
         21
       ],
       "since": "P-2026-11-29.38"
+    },
+    "properties": {
+      "xp": "Properties (property sheet)",
+      "window": "own window + taskbar button",
+      "tab": [
+        6,
+        26
+      ],
+      "page": [
+        6,
+        41,
+        228,
+        140
+      ],
+      "buttons": {
+        "ok": [
+          53,
+          187,
+          49
+        ],
+        "cancel": [
+          106,
+          187,
+          49
+        ],
+        "apply": [
+          159,
+          187,
+          70
+        ]
+      },
+      "icon32": [
+        14,
+        48
+      ],
+      "nameField": [
+        56,
+        54,
+        166,
+        18
+      ],
+      "etch": {
+        "x": 12,
+        "w": 216,
+        "colors": [
+          "#ACA899",
+          "#FFFFFF"
+        ]
+      },
+      "label": {
+        "x": 14,
+        "font": "jb11"
+      },
+      "value": {
+        "x": 96
+      },
+      "rowStep": 14,
+      "taskbar": {
+        "groupLook": [
+          12,
+          48,
+          216,
+          64
+        ],
+        "previewBar": {
+          "src": [
+            0,
+            214,
+            150,
+            26
+          ],
+          "at": [
+            20,
+            60
+          ]
+        },
+        "groupTray": [
+          12,
+          118,
+          216,
+          58
+        ],
+        "previewTray": {
+          "src": [
+            160,
+            214,
+            80,
+            26
+          ],
+          "at": [
+            20,
+            130
+          ]
+        },
+        "noClockFill": {
+          "rect": [
+            58,
+            131,
+            42,
+            25
+          ],
+          "color": "#0F8BE8"
+        },
+        "showClock": [
+          20,
+          160
+        ]
+      },
+      "wallpaperCenter": {
+        "bg": "#004E98",
+        "photo": [
+          26,
+          13,
+          188,
+          188
+        ]
+      },
+      "since": "P-2026-11-29.39"
     }
   }
 }
