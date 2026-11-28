@@ -236,6 +236,10 @@ static void handleApiState() {
         d[F("menu")] = k == XPCore::MENU_DESKTOP ? "desktop" : k == XPCore::MENU_WINDOW ? "window"
                      : k == XPCore::MENU_START ? "start" : k == XPCore::MENU_TURNOFF ? "turnoff"
                      : k == XPCore::MENU_ALTTAB ? "alttab" : k == XPCore::MENU_TASKBAR ? "taskbar" : "none";
+        if (XPCore::fileMenu(k)) {   // P-2026-11-29.33: Explorer's file menu, and where
+            d[F("menu")] = F("file");
+            d[F("menu_place")] = k == XPCore::MENU_FILE_PHOTO ? F("photos") : F("trash");
+        }
         if (k == XPCore::MENU_ALTTAB) {   // P-2026-11-28.29: the tiles in order + the one chosen
             int8_t list[XPCore::PROG_COUNT];
             const int n = XPAltTab::order(list);

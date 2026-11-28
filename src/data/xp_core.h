@@ -350,9 +350,9 @@ inline bool installed(const Installed& i, int p) {
 // Program [p] came up: it goes to the front (Forecast counts as Weather).
 inline void noteRecent(int8_t recent[kRecentN], int p) {
     if (p == PROG_FORECAST) p = PROG_WEATHER;
-    // System windows are not in Start's list; Máy tính bỏ túi waits for its Start row's design (P-2026-11-28.31).
+    // System windows are not in Start's list; Máy tính bỏ túi is, as every program (P-2026-11-29.33).
     if (p < 0 || p == PROG_CLAUDE || p == PROG_CODEX || p == PROG_INFO || p == PROG_TASKMGR || p == PROG_DISPLAY
-        || p == PROG_EXPLORER || p == PROG_CALC) return;
+        || p == PROG_EXPLORER) return;
     int k = kRecentN - 1;
     for (int i = 0; i < kRecentN; i++) if (recent[i] == p) { k = i; break; }
     for (; k > 0; k--) recent[k] = recent[k - 1];
@@ -380,11 +380,18 @@ inline int recentRows(const int8_t recent[kRecentN], const Installed& in, int8_t
 // included), never moved — opened like a menu, closed like one.
 enum MenuKind : uint8_t { MENU_NONE, MENU_DESKTOP, MENU_WINDOW, MENU_START, MENU_TURNOFF,
                           MENU_ALTTAB,        // P-2026-11-28.29: XP's task switcher (hover = the window chosen)
-                          MENU_TASKBAR };     // XP's taskbar menu (right click on its empty part; drawn as the desktop's)
+                          MENU_TASKBAR,       // XP's taskbar menu (right click on its empty part)
+                          MENU_FILE_PHOTO,    // P-2026-11-29.33: right click on a photo in Ảnh của tôi
+                          MENU_FILE_TRASH };  //   … on a row of Thùng rác
 // The context menus drawn by xp_menu.cpp (items, separators, hover).
-inline bool contextMenu(MenuKind k) { return k == MENU_DESKTOP || k == MENU_WINDOW || k == MENU_TASKBAR; }
+inline bool contextMenu(MenuKind k) {
+    return k == MENU_DESKTOP || k == MENU_WINDOW || k == MENU_TASKBAR || k == MENU_FILE_PHOTO || k == MENU_FILE_TRASH;
+}
+inline bool fileMenu(MenuKind k) { return k == MENU_FILE_PHOTO || k == MENU_FILE_TRASH; }
 constexpr int kMenuItemH = 17, kMenuSepH = 7, kMenuPad = 2;
 constexpr int kMenuDeskW = 166, kMenuWinW = 128;
+constexpr int kMenuBarW = 177;                // P-2026-11-29.33 XP-Menu-Taskbar
+constexpr int kMenuPhotoW = 142, kMenuTrashW = 112;   // P-2026-11-29.33 XP-Menu-File
 // Desktop: 6 items, 3 separators → 127; window: 6 items, 1 separator → 113.
 // ── Alt+Tab (P-2026-11-28.29, XP-AltTab) ── the open windows, most recently used first: the top one, then
 // the others newest-opened first. Box W = max(12 + 40·cols, 160), H = 8 + 38·rows + 4 + 18 + 8, centred in
@@ -426,16 +433,23 @@ inline int altTabSel(int sel, int n) {
 inline bool shadesTaskbar(MenuKind k) { return k == MENU_TURNOFF; }
 
 inline int menuW(MenuKind k) {
-    return k == MENU_START || k == MENU_TURNOFF ? 240 : k == MENU_DESKTOP || k == MENU_TASKBAR ? kMenuDeskW : kMenuWinW;
+    if (k == MENU_TASKBAR) return kMenuBarW;
+    if (k == MENU_FILE_PHOTO) return kMenuPhotoW;
+    if (k == MENU_FILE_TRASH) return kMenuTrashW;
+    return k == MENU_START || k == MENU_TURNOFF ? 240 : k == MENU_DESKTOP ? kMenuDeskW : kMenuWinW;
 }
 inline int menuH(MenuKind k) {
     if (k == MENU_TURNOFF) return 240;
     if (k == MENU_START) return 214;
-    return k == MENU_DESKTOP || k == MENU_TASKBAR ? 2 * kMenuPad + 6 * kMenuItemH + 3 * kMenuSepH
+    if (k == MENU_TASKBAR) return 2 * kMenuPad + 8 * kMenuItemH + 3 * kMenuSepH;     // P-2026-11-29.33: 161
+    if (k == MENU_FILE_PHOTO) return 2 * kMenuPad + 4 * kMenuItemH + 2 * kMenuSepH;  // 86
+    if (k == MENU_FILE_TRASH) return 2 * kMenuPad + 4 * kMenuItemH + 3 * kMenuSepH;  // 93
+    return k == MENU_DESKTOP ? 2 * kMenuPad + 6 * kMenuItemH + 3 * kMenuSepH
                              : 2 * kMenuPad + 6 * kMenuItemH + 1 * kMenuSepH;
 }
 inline void menuClamp(MenuKind k, int& x, int& y) {
-    const int maxX = 240 - menuW(k), maxY = 214 - menuH(k);
+    // A file menu stays inside the window: right ≤ 236, bottom ≤ 195 (over the status bar's top, P-2026-11-29.33).
+    const int maxX = (fileMenu(k) ? 237 : 240) - menuW(k), maxY = (fileMenu(k) ? 196 : 214) - menuH(k);
     if (x > maxX) x = maxX;
     if (y > maxY) y = maxY;
     if (x < 0) x = 0;

@@ -17,5 +17,7 @@ bool moveIn(const char* name);
 bool restore(int i);
 // Delete everything in the bin for good.
 void empty();
+// Row [i] deleted for good (P-2026-11-29.33: its menu's Xoá). false = no such row.
+bool remove(int i);
 
 }  // namespace Trash

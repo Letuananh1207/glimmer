@@ -9,7 +9,8 @@
 //                               then the 3 most frequently used (P-.25), Tất cả chương trình), then the
 //                               right column (Desktop, Số liệu, Cài đặt, Thêm / gỡ, Thiết bị), then the
 //                               bottom band (Khởi động lại, Tắt máy); sub = the All Programs sub-menu
-//                               (every installed program, Thêm / gỡ; P-2026-11-27.25)
+//                               (folders Phụ kiện / Trò chơi, then every installed program; P-2026-11-29.33);
+//                               folder = the folder open, its one item lit = fitem
 //   Tắt máy tính (xp_turnoff)   0 Chờ, 1 Tắt, 2 Khởi động lại, 3 Hủy
 //   hot (taskbar, title bar)    a taskbar slot, the _ or × caption button
 #include <stdint.h>
@@ -30,18 +31,20 @@ inline Rect rect(int x, int y, int w, int h) {
 
 enum StartItem : uint8_t {
     S_CLAUDE, S_CODEX,                                                     // left column: pinned
-    S_PHOTO, S_WEATHER, S_CLOCK, S_MINES, S_AI, S_TREND, S_AGENTS,         //   most frequently used (3)
+    S_PHOTO, S_WEATHER, S_CLOCK, S_MINES, S_AI, S_TREND, S_AGENTS, S_CALC, //   most frequently used (3)
     S_ALL,
     S_DESKTOP, S_STATS, S_SETTINGS, S_ADDREMOVE, S_DEVICE,                 // right column
     S_RESTART, S_TURNOFF,                                                  // bottom band
     S_ITEM_COUNT,
 };
 
-// Sub-menu rows (P-2026-11-27.25): every installed program in this order, then Thêm / gỡ.
+// Sub-menu rows (P-2026-11-29.33, as XP: folders first): Phụ kiện ▸ (Máy tính bỏ túi) and Trò chơi ▸ (Dò mìn)
+// when Giải trí is on, then every installed program in this order. Thêm / gỡ stays in the right column only.
 enum SubItem : uint8_t {
-    SUB_CLAUDE, SUB_CODEX, SUB_AI, SUB_TREND, SUB_AGENTS, SUB_PHOTO, SUB_WEATHER, SUB_CLOCK, SUB_MINES,
-    SUB_ADDREMOVE, SUB_COUNT
+    SUB_ACCESSORIES, SUB_GAMES, SUB_CLAUDE, SUB_CODEX, SUB_AI, SUB_TREND, SUB_AGENTS, SUB_PHOTO, SUB_WEATHER,
+    SUB_CLOCK, SUB_COUNT
 };
+enum Folder : int8_t { F_NONE = -1, F_ACCESSORIES = 0, F_GAMES = 1 };
 
 constexpr int kStartMaxItems = S_ITEM_COUNT;
 
@@ -69,6 +72,7 @@ inline StartItem startItemOf(int prog) {
         case XPCore::PROG_MINES:   return S_MINES;
         case XPCore::PROG_AI:      return S_AI;
         case XPCore::PROG_TREND:   return S_TREND;
+        case XPCore::PROG_CALC:    return S_CALC;
         default:                   return S_AGENTS;
     }
 }
@@ -80,22 +84,29 @@ inline int progOfItem(int item) {
         case S_PHOTO: return XPCore::PROG_PHOTO;     case S_WEATHER: return XPCore::PROG_WEATHER;
         case S_CLOCK: return XPCore::PROG_CLOCK;     case S_MINES: return XPCore::PROG_MINES;
         case S_AI: return XPCore::PROG_AI;           case S_TREND: return XPCore::PROG_TREND;
-        case S_AGENTS: return XPCore::PROG_AGENTS;
+        case S_AGENTS: return XPCore::PROG_AGENTS;   case S_CALC: return XPCore::PROG_CALC;
         default: return XPCore::PROG_NONE;
     }
 }
 inline int progOfSub(int sub) {
     static const int8_t kProg[SUB_COUNT] = {
-        XPCore::PROG_CLAUDE, XPCore::PROG_CODEX, XPCore::PROG_AI, XPCore::PROG_TREND, XPCore::PROG_AGENTS,
-        XPCore::PROG_PHOTO, XPCore::PROG_WEATHER, XPCore::PROG_CLOCK, XPCore::PROG_MINES, XPCore::PROG_NONE};
+        XPCore::PROG_NONE, XPCore::PROG_NONE, XPCore::PROG_CLAUDE, XPCore::PROG_CODEX, XPCore::PROG_AI,
+        XPCore::PROG_TREND, XPCore::PROG_AGENTS, XPCore::PROG_PHOTO, XPCore::PROG_WEATHER, XPCore::PROG_CLOCK};
     return sub >= 0 && sub < SUB_COUNT ? kProg[sub] : XPCore::PROG_NONE;
+}
+// The folder a sub-menu row is (F_NONE = a program), and the one program in a folder.
+inline int folderOfSub(int sub) {
+    return sub == SUB_ACCESSORIES ? F_ACCESSORIES : sub == SUB_GAMES ? F_GAMES : F_NONE;
+}
+inline int folderProg(int f) {
+    return f == F_ACCESSORIES ? XPCore::PROG_CALC : f == F_GAMES ? XPCore::PROG_MINES : XPCore::PROG_NONE;
 }
 
 // Rows (source XP-Start-All-Full / XP-Start-Recent / XP-Hover-Start): pinned rows 28 tall from y 36,
 // the 3 most frequently used 20 tall from y 99 (38 without the pins), All Programs (2, 167); right
 // column 21 tall from y 38, a separator step of 8 after Số liệu; bottom buttons 16 px + label. The
-// sub-menu (144, top, 96 wide, P-2026-11-27.25): rows 20 tall from top + 2, lit band (145, row, 94×20),
-// Thêm / gỡ after a 7-px separator; top y 62, moved up until its bottom is ≤ 213.
+// sub-menu (P-2026-11-29.33 XP-Start-Folders): frame (144, 2, 96 × 4 + 20n), rows 20 tall from y 4, lit band
+// (145, row, 94×20).
 inline void startLayout(const StartInputs& si, StartLayout& L) {
     using namespace XPCore;
     L = StartLayout();
@@ -117,21 +128,35 @@ inline void startLayout(const StartInputs& si, StartLayout& L) {
     add(S_DEVICE, rect(154, 130, 84, 21));
     add(S_RESTART, rect(4, 192, 116, 20));                 // button 16 at (8, 194) + "Khởi động lại"
     add(S_TURNOFF, rect(161, 192, 76, 20));                // button 16 at (165, 194) + "Tắt máy"
-    for (int s = 0; s < SUB_ADDREMOVE; s++)
-        if (installed(in, progOfSub(s))) L.sub[L.subN++] = (uint8_t)s;
-    const int h = 4 + 20 * L.subN + 7 + 20;
-    const int top = 213 - h < 62 ? 213 - h : 62;
-    for (int i = 0; i < L.subN; i++) L.subRow[i] = rect(145, top + 2 + 20 * i, 94, 20);
-    L.sub[L.subN] = SUB_ADDREMOVE;
-    L.subRow[L.subN] = rect(145, top + 2 + 20 * L.subN + 7, 94, 20);
-    L.subN++;
-    L.subBox = rect(144, top, 96, h);
+    for (int s = 0; s < SUB_COUNT; s++) {
+        const int f = folderOfSub(s);
+        if (f != F_NONE ? installed(in, folderProg(f)) : installed(in, progOfSub(s))) L.sub[L.subN++] = (uint8_t)s;
+    }
+    for (int i = 0; i < L.subN; i++) L.subRow[i] = rect(145, 4 + 20 * i, 94, 20);
+    L.subBox = rect(144, 2, 96, 4 + 20 * L.subN);
+}
+
+// The sub-menu row of folder [f], -1 = not shown.
+inline int folderRowOf(const StartLayout& L, int f) {
+    for (int i = 0; f != F_NONE && i < L.subN; i++) if (folderOfSub(L.sub[i]) == f) return i;
+    return -1;
+}
+// Folder [f]'s menu opens to the LEFT (no room on the right), its first row level with the folder's:
+// frame (5, 2 + 20k, 140 × 24), its one row (6, 4 + 20k, 138 × 20). Empty rect = not open.
+inline Rect folderBox(const StartLayout& L, int f) {
+    const int k = folderRowOf(L, f);
+    return k < 0 ? Rect() : rect(5, 2 + 20 * k, 140, 24);
+}
+inline Rect folderItem(const StartLayout& L, int f) {
+    const int k = folderRowOf(L, f);
+    return k < 0 ? Rect() : rect(6, 4 + 20 * k, 138, 20);
 }
 
 // The item under (x, y): its index in hover order, -1 = none. With All Programs open the sub-menu lies
-// over the right column, so the right column is not under it there.
-inline int startHit(const StartLayout& L, bool all, int x, int y) {
+// over the right column, so the right column is not under it there; nor is the left one under an open folder.
+inline int startHit(const StartLayout& L, bool all, int x, int y, int folder = F_NONE) {
     if (all && L.subBox.has(x, y)) return -1;
+    if (all && folderBox(L, folder).has(x, y)) return -1;
     for (int i = 0; i < L.n; i++) if (L.row[i].has(x, y)) return i;
     return -1;
 }
@@ -140,6 +165,10 @@ inline int subHit(const StartLayout& L, bool all, int x, int y) {
     if (!all) return -1;
     for (int i = 0; i < L.subN; i++) if (L.subRow[i].has(x, y)) return i;
     return -1;
+}
+// The open folder's row under (x, y): 0, else -1.
+inline int folderHit(const StartLayout& L, bool all, int folder, int x, int y) {
+    return all && folderItem(L, folder).has(x, y) ? 0 : -1;
 }
 
 inline int startIndexOf(const StartLayout& L, StartItem it) {

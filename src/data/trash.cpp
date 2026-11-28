@@ -120,6 +120,20 @@ bool restore(int i) {
     return true;
 }
 
+bool remove(int i) {
+    Entry e[kTrashMax];
+    int n = readAll(e);
+    if (i < 0 || i >= n) return false;
+    char p[32];
+    pathIn(e[i].name, p, sizeof(p));
+    LittleFS.remove(p);
+    for (int k = i; k + 1 < n; k++) e[k] = e[k + 1];
+    n--;
+    writeAll(e, n);
+    s_n = n;
+    return true;
+}
+
 void empty() {
     Entry e[kTrashMax];
     const int n = readAll(e);

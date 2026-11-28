@@ -222,6 +222,13 @@ static void confirmBox() {
     if (s_view.confirm == CONFIRM_EMPTY) {
         snprintf_P(a, sizeof(a), PSTR("Xoá hẳn %d mục?"), Trash::count());
         text(a, 68, 97, C::BLACK, C::BODY);
+    } else if (s_view.confirm == CONFIRM_PURGE) {          // P-2026-11-29.33: one bin row, for good (XP)
+        Entry e;
+        char shown[20];
+        if (!Trash::at(s_view.sel, e)) e.name[0] = 0;
+        shownName(e.name, shown, sizeof(shown));
+        snprintf_P(a, sizeof(a), PSTR("Xoá hẳn '%s'?"), shown);
+        text(a, 68, 97, C::BLACK, C::BODY);
     } else {
         char file[16], shown[20];
         Photos::name(s_view.sel, file, sizeof(file));

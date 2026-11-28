@@ -1,6 +1,7 @@
 // XP Start menu — see xp_start.h. Geometry and colours: design/panel/source/XP-Start-All.dc.html.
 
 #include "xp_start.h"
+#include "xp.h"
 #include "display.h"
 #include "theme.h"
 #include "start_icons.h"
@@ -40,11 +41,32 @@ const char kAi[] PROGMEM = "AI hôm nay";      // P-2026-11-27.25
 const char kTrend[] PROGMEM = "Xu hướng";
 const char kAgents[] PROGMEM = "Agents";
 const char kMines[] PROGMEM = "Dò mìn";
+const char kCalc[] PROGMEM = "Máy tính bỏ túi";     // P-2026-11-29.33
+const char kAccessories[] PROGMEM = "Phụ kiện";
+const char kGames[] PROGMEM = "Trò chơi";
 const char kAll[] PROGMEM = "Tất cả chương trình";
 const char kDesktop[] PROGMEM = "Desktop";
 const char kStats[] PROGMEM = "Số liệu";
 const char kSettings[] PROGMEM = "Cài đặt";
 const char kAddRemove[] PROGMEM = "Thêm / gỡ";
+
+// XP's folder 16 (P-2026-11-29.33 XP-Start-Folders): yellow folder + a small window at (+6, +7). Rects of colour c.
+struct FRect { uint8_t x, y, w, h, c; };
+const uint16_t kFolderPal[] PROGMEM = {0x9B42, 0xFF11, 0xFF97, 0xFEAD, 0x4A69, 0x0A5C, 0xFFFF, 0xEDA8};
+// #9C6A14 edge, #FBE08A tab, #FFF2B8 light, #F8D56A body, #4D4D4D window, #0A4BE0 its title, white, #E8B640 bottom
+const FRect kFolder[] PROGMEM = {
+    {0, 2, 7, 1, 0}, {0, 3, 1, 1, 0}, {6, 3, 1, 1, 0}, {0, 4, 16, 1, 0}, {0, 5, 1, 9, 0}, {15, 5, 1, 9, 0},
+    {0, 14, 16, 1, 0}, {1, 3, 5, 1, 1}, {1, 5, 14, 1, 2}, {1, 6, 14, 1, 3}, {1, 7, 5, 5, 3}, {12, 7, 3, 5, 3},
+    {1, 12, 14, 1, 3}, {6, 7, 6, 1, 4}, {6, 8, 1, 3, 4}, {11, 8, 1, 3, 4}, {6, 11, 6, 1, 4}, {7, 8, 4, 1, 5},
+    {7, 9, 4, 2, 6}, {1, 13, 14, 1, 7},
+};
+void folderIcon(int x0, int y0) {
+    for (const FRect& r0 : kFolder) {
+        FRect r;
+        memcpy_P(&r, &r0, sizeof(r));
+        tft.fillRect(x0 + r.x, y0 + r.y, r.w, r.h, pgm_read_word(&kFolderPal[r.c]));
+    }
+}
 const char kDevice[] PROGMEM = "Thiết bị";
 const char kRestart[] PROGMEM = "Khởi động lại";
 const char kTurnOff[] PROGMEM = "Tắt máy";   // P-2026-11-27.24: opens Tắt máy tính
@@ -131,6 +153,7 @@ void paintItem(const StartLayout& L, int i, bool lit) {
         case S_AI:
         case S_TREND:
         case S_AGENTS:
+        case S_CALC:
         case S_ALL: {
             const uint16_t bg = lit ? SELECT : WHITE;
             tft.fillRect(r.x, r.y, r.w, r.h, bg);
@@ -152,6 +175,7 @@ void paintItem(const StartLayout& L, int i, bool lit) {
                 case S_AI:      ICON(MinesIcons, StartAi, 6, y + 2);     text(kAi, "JBMono-11", 28, y + 4, fg, bg);     break;
                 case S_TREND:   ICON(MinesIcons, StartTrend, 6, y + 2);  text(kTrend, "JBMono-11", 28, y + 4, fg, bg);  break;
                 case S_AGENTS:  ICON(MinesIcons, StartAgents, 6, y + 2); text(kAgents, "JBMono-11", 28, y + 4, fg, bg); break;
+                case S_CALC:    XP::drawColorIcon(XPCore::ICON_CALC, 6, y + 2); text(kCalc, "JBMono-11", 28, y + 4, fg, bg); break;
                 default:
                     text(kAll, "JBMono-12B", 4, 170, fg, bg);
                     ICON(StartIcons, AllArrow, 138, 171);
@@ -180,7 +204,8 @@ void paintItem(const StartLayout& L, int i, bool lit) {
     }
 }
 
-// One All Programs row (lit band (145, row, 94×20); icon (147, row + 2), label (166, row + 4) — P-2026-11-27.25).
+// One All Programs row (lit band (145, row, 94×20); icon (147, row + 2), label (166, row + 4) — P-2026-11-27.25;
+// folders P-2026-11-29.33: icon (148, row + 2), ▸ 4×7 at (230, row + 6)).
 void paintSub(const StartLayout& L, int i, bool lit) {
     if (i < 0 || i >= L.subN) return;
     const Rect r = L.subRow[i];
@@ -189,6 +214,12 @@ void paintSub(const StartLayout& L, int i, bool lit) {
     const uint16_t bg = lit ? SELECT : WHITE, fg = lit ? WHITE : BLACK;
     tft.fillRect(r.x, r.y, r.w, r.h, bg);
     switch (L.sub[i]) {
+        case SUB_ACCESSORIES:
+        case SUB_GAMES:
+            folderIcon(148, y + 2);
+            text(L.sub[i] == SUB_GAMES ? kGames : kAccessories, "JBMono-11", 166, y + 4, fg, bg);
+            for (int c = 0; c < 4; c++) tft.drawFastVLine(230 + c, y + 6 + c, 7 - 2 * c, fg);
+            break;
         case SUB_CLAUDE:  ICON(StartIcons, SmallClawd, 147, y + 5);  text(kClaude, "JBMono-11", 166, y + 4, fg, bg);  break;
         case SUB_CODEX:   ICON(StartIcons, SmallCodex, 147, y + 4);  text(kCodex, "JBMono-11", 166, y + 4, fg, bg);   break;
         case SUB_AI:      ICON(MinesIcons, StartAi, 147, y + 2);     text(kAi, "JBMono-11", 166, y + 4, fg, bg);      break;
@@ -196,10 +227,37 @@ void paintSub(const StartLayout& L, int i, bool lit) {
         case SUB_AGENTS:  ICON(MinesIcons, StartAgents, 147, y + 2); text(kAgents, "JBMono-11", 166, y + 4, fg, bg);  break;
         case SUB_PHOTO:   ICON(StartIcons, Photo, 147, y + 3);       text(kPhoto, "JBMono-11", 166, y + 4, fg, bg);   break;
         case SUB_WEATHER: ICON(StartIcons, Weather, 147, y + 2);     text(kWeather, "JBMono-11", 166, y + 4, fg, bg); break;
-        case SUB_CLOCK:   ICON(StartIcons, Clock, 147, y + 2);       text(kClock, "JBMono-11", 166, y + 4, fg, bg);   break;
-        case SUB_MINES:   ICON(MinesIcons, StartMines, 147, y + 2);  text(kMines, "JBMono-11", 166, y + 4, fg, bg);   break;
-        default:          ICON(StartIcons, AddRemove, 147, y + 2);   text(kAddRemove, "JBMono-11", 166, y + 4, fg, bg);
+        default:          ICON(StartIcons, Clock, 147, y + 2);       text(kClock, "JBMono-11", 166, y + 4, fg, bg);   break;
     }
+}
+
+// An All Programs row is lit: the one under the cursor / picked, or the folder whose menu is open (as XP).
+bool litSub(const StartLayout& L, const Control::Menu& m, int i) {
+    return i >= 0 && i < L.subN && (i == m.sub || (m.folder >= 0 && folderOfSub(L.sub[i]) == m.folder));
+}
+
+// The open folder's one row (6, 4 + 20k, 138 × 20): icon (9, row + 2), label (27, row + 4).
+void paintFolderItem(const StartLayout& L, int f, bool lit) {
+    const Rect r = folderItem(L, f);
+    if (!r.w || !Display::clipHits(r.x, r.y, r.w, r.h)) return;
+    const uint16_t bg = lit ? SELECT : WHITE, fg = lit ? WHITE : BLACK;
+    tft.fillRect(r.x, r.y, r.w, r.h, bg);
+    if (f == F_GAMES) {
+        ICON(MinesIcons, StartMines, 8, r.y + 2);
+        text(kMines, "JBMono-11", 27, r.y + 4, fg, bg);
+    } else {
+        XP::drawColorIcon(XPCore::ICON_CALC, 9, r.y + 2);
+        text(kCalc, "JBMono-11", 27, r.y + 4, fg, bg);
+    }
+}
+
+// The open folder's menu, to the left of its row: (5, 2 + 20k, 140 × 24), border xpMenuBorder.
+void folderMenu(const StartLayout& L, const Control::Menu& m) {
+    const Rect b = folderBox(L, m.folder);
+    if (!b.w || !Display::clipHits(b.x, b.y, b.w, b.h)) return;
+    tft.fillRect(b.x, b.y, b.w, b.h, MENU_BORDER);
+    tft.fillRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, WHITE);
+    paintFolderItem(L, m.folder, m.fitem == 0);
 }
 
 bool litItem(const StartLayout& L, const Control::Menu& m, int i) {
@@ -225,15 +283,16 @@ void bottomBand(const StartLayout& L, const Control::Menu& m) {
     paintItem(L, t, m.hover == t);
 }
 
-// All Programs sub-menu (144, top, 96 wide — P-2026-11-27.25): every installed program, separator, Thêm / gỡ.
+// All Programs sub-menu (144, 2, 96 wide — P-2026-11-29.33): the folders, then every installed program; the open
+// folder's menu to its left.
 void allPrograms(const StartLayout& L, const Control::Menu& m) {
     const Rect b = L.subBox;
-    if (!Display::clipHits(b.x, b.y, b.w, b.h)) return;
-    tft.fillRect(b.x, b.y, b.w, b.h, MENU_BORDER);
-    tft.fillRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, WHITE);
-    for (int i = 0; i < L.subN; i++) paintSub(L, i, i == m.sub);
-    const Rect add = L.subRow[L.subN - 1];
-    tft.drawFastHLine(148, add.y - 4, 88, MENU_BORDER);
+    if (Display::clipHits(b.x, b.y, b.w, b.h)) {
+        tft.fillRect(b.x, b.y, b.w, b.h, MENU_BORDER);
+        tft.fillRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, WHITE);
+        for (int i = 0; i < L.subN; i++) paintSub(L, i, litSub(L, m, i));
+    }
+    if (m.folder >= 0) folderMenu(L, m);
 }
 
 }  // namespace
@@ -269,14 +328,31 @@ void relight(const Control::Menu& was, const Control::Menu& now, const char* ski
         paintItem(L, i, lit);
         if (clip) tft.resetViewport();
     };
+    const bool folderUp = now.all && now.folder >= 0;
     if (was.hover != now.hover) {
         paint(was.hover, litItem(L, now, was.hover));
         paint(now.hover, true);
     }
-    if (now.all && was.sub != now.sub) {
-        paintSub(L, was.sub, false);
-        paintSub(L, now.sub, true);
+    if (!now.all) return;
+    // Rows whose lit state changed: the one left, the one entered, a folder closed / opened.
+    const int rows[4] = {was.sub, now.sub, folderRowOf(L, was.folder), folderRowOf(L, now.folder)};
+    for (int k = 0; k < 4; k++) {
+        const int i = rows[k];
+        bool seen = false;
+        for (int j = 0; j < k; j++) seen = seen || rows[j] == i;
+        if (!seen && i >= 0 && litSub(L, was, i) != litSub(L, now, i)) paintSub(L, i, litSub(L, now, i));
     }
+    // A folder opened / a left-column row under it repainted: its menu again; else only its row.
+    if (folderUp && (was.folder != now.folder || was.hover != now.hover)) folderMenu(L, now);
+    else if (folderUp && was.fitem != now.fitem) paintFolderItem(L, now.folder, now.fitem == 0);
+}
+
+// The open folder's menu box (empty = none): main.cpp repaints under it when it closes.
+void folderRect(const Control::Menu& m, const char* skillsOn, int& x, int& y, int& w, int& h) {
+    StartLayout L;
+    layoutOf(skillsOn, L);
+    const Rect r = m.all ? folderBox(L, m.folder) : Rect();
+    x = r.x; y = r.y; w = r.w; h = r.h;
 }
 
 }  // namespace XPStart

@@ -19,7 +19,11 @@
 namespace ExplorerCore {
 
 enum Place : uint8_t { PLACE_COMPUTER, PLACE_PHOTOS, PLACE_TRASH, PLACE_COUNT };
-enum Confirm : uint8_t { CONFIRM_NONE, CONFIRM_DELETE, CONFIRM_EMPTY };
+enum Confirm : uint8_t { CONFIRM_NONE, CONFIRM_DELETE, CONFIRM_EMPTY, CONFIRM_PURGE };   // PURGE: one bin row
+// What Có in the confirm box does (mainSetExplorer's [what]).
+inline const char* confirmWhat(uint8_t c) {
+    return c == CONFIRM_EMPTY ? "empty" : c == CONFIRM_PURGE ? "purge" : "delete";
+}
 
 struct View {
     uint8_t place = PLACE_COMPUTER;

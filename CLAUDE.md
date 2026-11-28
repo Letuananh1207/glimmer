@@ -155,10 +155,13 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   Forecast = `weather`, Clock = `clock`, Photo = `photo`, Mines + Calc = `fun` (Giải trí, default off). New pack = id in
   `Skill::kAll` + program(s) in `XPCore::Prog` + desktop icon (`XPCore::deskIcons`) + Start rows
   (`PointerCore::startLayout`, `XPCore::installed`) + tag its channels. App rules `R-SK-*`.
-- **Start lists** (P-2026-11-27.25): left column = pinned Claude / Codex + the **3 programs opened last**
-  (`XPCore::noteRecent` in `mainShowChannel`, RAM; filled Ảnh, Thời tiết, Đồng hồ, Dò mìn, AI, Xu hướng,
-  Agents); All Programs = every installed program, (144, top, 96 wide), top y 62 or moved up so the bottom
-  is ≤ 213. Icons: `tools/minesicons.py` → `src/ui/mines_icons.h` (cut from the P-.25 full-screen artboards).
+- **Start lists** (P-2026-11-27.25, P-2026-11-29.33): left column = pinned Claude / Codex + the **3 programs opened
+  last** (`XPCore::noteRecent` in `mainShowChannel`, RAM; Máy tính bỏ túi counts too; filled Ảnh, Thời tiết, Đồng hồ,
+  Dò mìn, AI, Xu hướng, Agents); All Programs (144, 2, 96 wide) = as XP, folders first when `fun` is on —
+  **Phụ kiện ▸** (Máy tính bỏ túi) and **Trò chơi ▸** (Dò mìn) — then every installed program; **no Thêm / gỡ** there
+  (only in the right column). A folder's menu opens to the **left** (5, 2 + 20k, 140×24) after the pointer rests
+  400 ms on its row (XP's MenuShowDelay) or at once on a click; `Control::Menu.folder` / `fitem`; closing it
+  repaints only its box. Icons: `tools/minesicons.py` → `src/ui/mines_icons.h` (cut from the P-.25 artboards).
 - **Dò mìn** (`ch_mines.cpp`, `mines_core.h`, P-2026-11-27.25): **the app keeps the game** (mines, flood
   open, win / loss); `POST /api/mines {board: 81 chars '.' 'F' 'P' '0'..'8' 'M' 'X' 'W', face, left, secs,
   run}` → the device repaints only the changed cells / face / LED and runs the seconds itself;
@@ -172,10 +175,13 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   = the app's pending values, OK / Áp dụng = its `POST /api/settings`; setting `wallpaperMode` 0 (Không) =
   #004E98 / 1 Đồi xanh = fallback / 2 your photo; preview = wallpaper at 1/4 via `jpeg_thumb.cpp`),
   **Explorer** (Máy tính / Ảnh của tôi / Thùng rác, `POST /api/explorer {place, sel, top, confirm, do}`;
-  deleting a photo = rename into `/trash/` (≤ 16, `trash.cpp`), the desktop bin shows full). **Calc**
-  (skill `fun`, `POST /api/calc {display, error, mem, down}`; no Start row until designed). **Alt+Tab** =
-  menu kind `alttab` + `sel` (`xp_alttab.cpp`; order = top window, then newest opened; `/api/state`
-  `alttab`). Not drawn yet (no design): the taskbar's right-click menu (Trình quản lý tác vụ item).
+  deleting a photo = rename into `/trash/` (≤ 16, `trash.cpp`), the desktop bin shows full; a right click on a file
+  selects it and opens its **file menu** (P-2026-11-29.33, `MENU_FILE_PHOTO` 142×86: **Mở** · Đặt làm hình nền (dim) ·
+  Xoá → Xác nhận xoá · Thuộc tính (dim); `MENU_FILE_TRASH` 112×93: Khôi phục · Cắt (dim) · Xoá → "Xoá hẳn '<tên>'?"
+  (`Trash::remove`, also Delete on a bin row) · **Thuộc tính** (dim); kept right ≤ 236, bottom ≤ 195; `/api/state`
+  `menu: "file"` + `menu_place`). **Calc** (skill `fun`, `POST /api/calc {display, error, mem, down}`; Start ›
+  Phụ kiện). **Alt+Tab** = menu kind `alttab` + `sel` (`xp_alttab.cpp`; order = top window, then newest opened;
+  `/api/state` `alttab`).
 - `draw(ctx)` — full repaint on activation, may `Display::clear()`.
 - `tick(ctx)` — 5 Hz while active. **Never** `Display::clear()` /
   `tft.fillScreen()`. File-static caches with sentinels (`-1`, `-2.f`) +
@@ -379,8 +385,10 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   màn hình (`DisplayCore::hitAt` / `edit`, OK / Áp dụng save the settings on the device), Máy tính bỏ túi
   (`CalcCore::State` / `press` / `format` — no libm: Newton sqrt, integer digits) and Explorer (`ExplorerCore::hitAt` /
   `move`) too, with XP's keys (`ACT_INSIDE_KEY`: Delete = Kết thúc tác vụ / CE / Xác nhận xoá, Backspace = up).
-  Taskbar menu (`MENU_TASKBAR`, XP's: right click on the taskbar's empty part, drawn as the desktop menu; Hiện màn nền,
-  Trình quản lý tác vụ — the others dim). v1 packets (the app works clicks out) still work.
+  Taskbar menu (`MENU_TASKBAR`, P-2026-11-29.33, 177×161, XP's: right click on the taskbar's empty part, opening
+  upwards from the click; Thanh công cụ ▸ · Xếp chồng / ngang / dọc · Hiện màn nền · Trình quản lý tác vụ · ✓ Khoá
+  thanh tác vụ · Thuộc tính — only Hiện màn nền and Trình quản lý tác vụ work). v1 packets (the app works clicks out)
+  still work.
 - **Mouse, keyboard, power** (app plan `app/docs/tasks/2026-11-27-app-la-chuot-ban-phim-nguon.md`,
   R-DK-17…21): the app is the mouse / keyboard / power button, the device
   only the screen. **Cursor** (`cursor_core.h` pure + glyphs, `channels/cursor.cpp`):

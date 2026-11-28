@@ -182,6 +182,9 @@ struct Menu {
     int8_t hover = -1;
     // Start menu with All Programs open: the sub-menu row lit (pointer_core.h order), -1 = none.
     int8_t sub = -1;
+    // P-2026-11-29.33: the All Programs folder open (PointerCore::Folder, -1 none) and its item lit (0 / -1).
+    int8_t folder = -1;
+    int8_t fitem = -1;
     // A window menu opened on the device (stage 3): the window it acts on.
     int8_t prog = XPCore::PROG_NONE;
 };
@@ -262,7 +265,7 @@ inline bool sameMenu(const Menu& a, const Menu& b) {
 
 // Same as [sameMenu], with also the same item lit: nothing to repaint.
 inline bool sameLit(const Menu& a, const Menu& b) {
-    return sameMenu(a, b) && a.hover == b.hover && a.sub == b.sub;
+    return sameMenu(a, b) && a.hover == b.hover && a.sub == b.sub && a.folder == b.folder && a.fitem == b.fitem;
 }
 
 }  // namespace Control

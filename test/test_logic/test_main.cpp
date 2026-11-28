@@ -1575,15 +1575,17 @@ void test_pointer_start_menu() {
     TEST_ASSERT_EQUAL(-1, startHit(L, false, 180, 82));          // right-column separator
     TEST_ASSERT_EQUAL(startIndexOf(L, S_TURNOFF), startHit(L, false, 190, 200));
     TEST_ASSERT_EQUAL(startIndexOf(L, S_RESTART), startHit(L, false, 30, 200));
-    // All Programs: Claude, Codex, AI, Xu hướng, Thời tiết, Đồng hồ + Thêm / gỡ; fits at y 62.
-    TEST_ASSERT_EQUAL(7, L.subN);
-    TEST_ASSERT_EQUAL(4 + 20 * 6 + 7 + 20, L.subBox.h);
-    TEST_ASSERT_EQUAL(62, L.subBox.y);
+    // All Programs (P-2026-11-29.33): Claude, Codex, AI, Xu hướng, Thời tiết, Đồng hồ — no Thêm / gỡ, no folders
+    // (Giải trí off); (144, 2, 96 × 4 + 20n).
+    TEST_ASSERT_EQUAL(6, L.subN);
+    TEST_ASSERT_EQUAL(4 + 20 * 6, L.subBox.h);
+    TEST_ASSERT_EQUAL(2, L.subBox.y);
     TEST_ASSERT_EQUAL(144, L.subBox.x);
     TEST_ASSERT_EQUAL(96, L.subBox.w);
     TEST_ASSERT_EQUAL(-1, startHit(L, true, 180, 95));
-    TEST_ASSERT_EQUAL(SUB_AI, L.sub[subHit(L, true, 180, 64 + 40 + 5)]);
-    TEST_ASSERT_EQUAL(SUB_ADDREMOVE, L.sub[subHit(L, true, 180, 64 + 120 + 7 + 5)]);
+    TEST_ASSERT_EQUAL(SUB_AI, L.sub[subHit(L, true, 180, 4 + 40 + 5)]);
+    TEST_ASSERT_EQUAL(SUB_CLOCK, L.sub[subHit(L, true, 180, 4 + 100 + 5)]);
+    TEST_ASSERT_EQUAL(-1, folderRowOf(L, F_GAMES));
     TEST_ASSERT_EQUAL(-1, subHit(L, false, 180, 105));
     // Agent off: programs from y 38.
     startLayout(startIn("photo"), L);
@@ -1615,18 +1617,129 @@ void test_start_recent_and_full_sub_menu() {
     TEST_ASSERT_EQUAL(PROG_TREND, rows[1]);
     TEST_ASSERT_EQUAL(PROG_PHOTO, rows[2]);
     TEST_ASSERT_EQUAL(1, recentRows(r, installedOf("clock", false), rows));
-    // Everything on: 9 programs → (144, 2, 96 × 211), bottom row ends at y 212.
+    // Everything on (P-2026-11-29.33 XP-Start-Folders): Phụ kiện ▸, Trò chơi ▸, then 8 programs → (144, 2, 96 × 204).
     StartLayout L;
     startLayout(startIn("agent,photo,weather,clock,fun", true), L);
     TEST_ASSERT_EQUAL(10, L.subN);
     TEST_ASSERT_EQUAL(2, L.subBox.y);
-    TEST_ASSERT_EQUAL(211, L.subBox.h);
-    TEST_ASSERT_EQUAL(SUB_MINES, L.sub[8]);
-    TEST_ASSERT_EQUAL(4 + 20 * 8, L.subRow[8].y);
-    TEST_ASSERT_EQUAL(212, L.subBox.y + L.subBox.h - 1);          // bottom edge
-    TEST_ASSERT_EQUAL(4 + 20 * 9 + 7, L.subRow[9].y);              // Thêm / gỡ after the separator
-    TEST_ASSERT_EQUAL(PROG_MINES, progOfSub(L.sub[8]));
-    TEST_ASSERT_EQUAL(PROG_AGENTS, progOfSub(L.sub[4]));
+    TEST_ASSERT_EQUAL(204, L.subBox.h);
+    TEST_ASSERT_EQUAL(205, L.subBox.y + L.subBox.h - 1);          // bottom edge
+    TEST_ASSERT_EQUAL(SUB_ACCESSORIES, L.sub[0]);
+    TEST_ASSERT_EQUAL(SUB_GAMES, L.sub[1]);
+    TEST_ASSERT_EQUAL(SUB_CLAUDE, L.sub[2]);
+    TEST_ASSERT_EQUAL(SUB_CLOCK, L.sub[9]);
+    TEST_ASSERT_EQUAL(4 + 20 * 9, L.subRow[9].y);
+    TEST_ASSERT_EQUAL(PROG_AGENTS, progOfSub(L.sub[6]));
+    TEST_ASSERT_EQUAL(PROG_NONE, progOfSub(L.sub[1]));            // a folder opens nothing by itself
+    TEST_ASSERT_EQUAL(F_GAMES, folderOfSub(L.sub[1]));
+    TEST_ASSERT_EQUAL(PROG_MINES, folderProg(F_GAMES));
+    TEST_ASSERT_EQUAL(PROG_CALC, folderProg(F_ACCESSORIES));
+    // Its menu opens to the left, level with the folder: (5, 22, 140 × 24), the row (6, 24, 138 × 20).
+    const PointerCore::Rect b = folderBox(L, F_GAMES);
+    TEST_ASSERT_EQUAL(5, b.x);
+    TEST_ASSERT_EQUAL(22, b.y);
+    TEST_ASSERT_EQUAL(140, b.w);
+    TEST_ASSERT_EQUAL(24, b.h);
+    TEST_ASSERT_EQUAL(0, folderHit(L, true, F_GAMES, 20, 30));
+    TEST_ASSERT_EQUAL(-1, folderHit(L, true, F_GAMES, 20, 45));    // its bottom border
+    TEST_ASSERT_EQUAL(-1, folderHit(L, true, F_NONE, 20, 30));
+    TEST_ASSERT_EQUAL(-1, startHit(L, true, 60, 40, F_GAMES));     // Claude's row under the folder menu
+    TEST_ASSERT_EQUAL(0, startHit(L, true, 60, 60, F_GAMES));      // below it: Claude
+    TEST_ASSERT_EQUAL(0, startHit(L, true, 60, 40));
+    // Giải trí off: no folders.
+    startLayout(startIn("agent,photo,weather,clock", true), L);
+    TEST_ASSERT_EQUAL(8, L.subN);
+    TEST_ASSERT_EQUAL(164, L.subBox.h);
+    TEST_ASSERT_EQUAL(-1, folderRowOf(L, F_ACCESSORIES));
+    TEST_ASSERT_EQUAL(0, folderBox(L, F_ACCESSORIES).w);
+}
+
+// P-2026-11-29.33 XP-Menu-File: right click on a file in Explorer; the photo / Thùng rác menus.
+void test_file_menus() {
+    using namespace InputCore;
+    TEST_ASSERT_EQUAL(142, XPCore::menuW(XPCore::MENU_FILE_PHOTO));
+    TEST_ASSERT_EQUAL(86, XPCore::menuH(XPCore::MENU_FILE_PHOTO));
+    TEST_ASSERT_EQUAL(112, XPCore::menuW(XPCore::MENU_FILE_TRASH));
+    TEST_ASSERT_EQUAL(93, XPCore::menuH(XPCore::MENU_FILE_TRASH));
+    TEST_ASSERT_TRUE(XPCore::contextMenu(XPCore::MENU_FILE_TRASH));
+    // Top-left at the click, moved in: right ≤ 236, bottom ≤ 195.
+    int x = 200, y = 150;
+    XPCore::menuClamp(XPCore::MENU_FILE_PHOTO, x, y);
+    TEST_ASSERT_EQUAL(237 - 142, x);
+    TEST_ASSERT_EQUAL(196 - 86, y);
+    x = 70; y = 80;
+    XPCore::menuClamp(XPCore::MENU_FILE_TRASH, x, y);
+    TEST_ASSERT_EQUAL(70, x);
+    TEST_ASSERT_EQUAL(80, y);
+    // A right click inside Explorer goes to its channel (it picks the file, selects it, opens the menu).
+    Scene s;
+    s.shown = XPCore::PROG_EXPLORER;
+    s.caption = true;
+    Action a = rightClick(s, 40, 60, 0);
+    TEST_ASSERT_EQUAL(ACT_INSIDE, a.kind);
+    TEST_ASSERT_EQUAL(1, a.arg);
+    TEST_ASSERT_EQUAL(40, a.x);
+    // The photo menu: Mở · Đặt làm hình nền (dim) · — · Xoá · — · Thuộc tính (dim).
+    s.menu = XPCore::MENU_FILE_PHOTO;
+    s.menuX = 97; s.menuY = 100;
+    a = leftClick(s, 120, 100 + 2 + 8, false);
+    TEST_ASSERT_EQUAL(ACT_FILE, a.kind);
+    TEST_ASSERT_EQUAL(FILE_OPEN, a.arg);
+    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(s, 120, 100 + 2 + 17 + 8, false).kind);           // dim
+    a = leftClick(s, 120, 100 + 2 + 2 * 17 + 7 + 8, false);
+    TEST_ASSERT_EQUAL(FILE_DELETE, a.arg);
+    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(s, 120, 100 + 2 + 3 * 17 + 2 * 7 + 8, false).kind); // Thuộc tính: dim
+    TEST_ASSERT_EQUAL(ACT_MENU_CLOSE, leftClick(s, 20, 60, false).kind);
+    // Keys: Mở → Xoá (dim skipped) → Mở.
+    s.hover = 0;
+    TEST_ASSERT_EQUAL(2, keyAction(s, KEY_DOWN, 0, false).arg);
+    s.hover = 2;
+    TEST_ASSERT_EQUAL(0, keyAction(s, KEY_DOWN, 0, false).arg);
+    // Thùng rác: Khôi phục · — · Cắt (dim) · — · Xoá · — · Thuộc tính (dim).
+    s.menu = XPCore::MENU_FILE_TRASH;
+    s.menuX = 70; s.menuY = 80;
+    TEST_ASSERT_EQUAL(FILE_RESTORE, leftClick(s, 90, 80 + 2 + 8, false).arg);
+    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(s, 90, 80 + 2 + 17 + 7 + 8, false).kind);
+    TEST_ASSERT_EQUAL(FILE_DELETE, leftClick(s, 90, 80 + 2 + 2 * 17 + 2 * 7 + 8, false).arg);
+    TEST_ASSERT_EQUAL_STRING("purge", ExplorerCore::confirmWhat(ExplorerCore::CONFIRM_PURGE));
+    TEST_ASSERT_EQUAL_STRING("delete", ExplorerCore::confirmWhat(ExplorerCore::CONFIRM_DELETE));
+    TEST_ASSERT_EQUAL_STRING("empty", ExplorerCore::confirmWhat(ExplorerCore::CONFIRM_EMPTY));
+}
+
+// P-2026-11-29.33: clicks in Start › All Programs' folders.
+void test_start_folders_click() {
+    using namespace InputCore;
+    Scene s;
+    s.menu = XPCore::MENU_START;
+    s.all = true;
+    PointerCore::startLayout(startIn("agent,fun"), s.start);
+    const PointerCore::Rect games = s.start.subRow[1];
+    Action a = leftClick(s, games.x + 20, games.y + 5, false);
+    TEST_ASSERT_EQUAL(ACT_FOLDER, a.kind);
+    TEST_ASSERT_EQUAL(PointerCore::F_GAMES, a.arg);
+    TEST_ASSERT_EQUAL(ACT_FOLDER, leftClick(s, 180, 4 + 5, false).kind);        // Phụ kiện
+    TEST_ASSERT_EQUAL(PointerCore::F_ACCESSORIES, leftClick(s, 180, 4 + 5, false).arg);
+    s.folder = PointerCore::F_GAMES;
+    a = leftClick(s, 40, 30, false);                                          // Dò mìn in the folder menu
+    TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
+    TEST_ASSERT_EQUAL(XPCore::PROG_MINES, a.prog);
+    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(s, 40, 23, false).kind);            // its frame
+    TEST_ASSERT_EQUAL(CursorCore::SHAPE_HAND, shapeAt(s, 40, 30));
+    s.folder = PointerCore::F_ACCESSORIES;
+    a = leftClick(s, 40, 10, false);
+    TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
+    TEST_ASSERT_EQUAL(XPCore::PROG_CALC, a.prog);
+    // A program row of the sub-menu opens it, as before.
+    a = leftClick(s, 180, s.start.subRow[2].y + 5, false);
+    TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
+    TEST_ASSERT_EQUAL(XPCore::PROG_CLAUDE, a.prog);
+    // Máy tính bỏ túi in the left column's 3 opened last (P-2026-11-29.33).
+    PointerCore::startLayout(startIn("agent,fun", false, {XPCore::PROG_CALC}), s.start);
+    TEST_ASSERT_EQUAL(PointerCore::S_CALC, s.start.item[2]);
+    s.all = false;
+    a = leftClick(s, 40, s.start.row[2].y + 5, false);
+    TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
+    TEST_ASSERT_EQUAL(XPCore::PROG_CALC, a.prog);
 }
 
 // P-2026-11-27.25: Dò mìn on the desktop — column 1 before the trash, column 2 when column 1 is full.
@@ -1805,8 +1918,8 @@ void test_new_programs() {
     noteRecent(recent, PROG_TASKMGR);
     noteRecent(recent, PROG_EXPLORER);
     TEST_ASSERT_EQUAL(PROG_NONE, recent[0]);
-    noteRecent(recent, PROG_CALC);                          // no Start row designed yet
-    TEST_ASSERT_EQUAL(PROG_NONE, recent[0]);
+    noteRecent(recent, PROG_CALC);                          // P-2026-11-29.33: in the list as every program
+    TEST_ASSERT_EQUAL(PROG_CALC, recent[0]);
 }
 
 // P-2026-11-28.29: Alt+Tab box geometry and order.
@@ -2397,25 +2510,28 @@ void test_taskbar_menu() {
     Action a = rightClick(s, 150, 225, 0);                      // between the buttons and the tray
     TEST_ASSERT_EQUAL(ACT_MENU_OPEN, a.kind);
     TEST_ASSERT_EQUAL(XPCore::MENU_TASKBAR, a.arg);
-    TEST_ASSERT_EQUAL(213 - XPCore::menuH(XPCore::MENU_TASKBAR), a.y);
+    TEST_ASSERT_EQUAL(214 - 161, a.y);                          // opens upwards from the click, kept above the taskbar
+    TEST_ASSERT_EQUAL(161, XPCore::menuH(XPCore::MENU_TASKBAR));
+    TEST_ASSERT_EQUAL(177, XPCore::menuW(XPCore::MENU_TASKBAR));
     TEST_ASSERT_TRUE(a.x + XPCore::menuW(XPCore::MENU_TASKBAR) <= 240);
     TEST_ASSERT_EQUAL(ACT_NONE, rightClick(s, 20, 225, 0).kind);     // the start button: no menu
     Scene m = deskScene();
     m.menu = XPCore::MENU_TASKBAR;
     m.menuX = 70; m.menuY = 86;
-    // Rows: Thanh cong cu (dim), sep, Xep tang (dim), Hien man nen, sep, Trinh quan ly tac vu, sep, Khoa (dim), Thuoc tinh (dim).
+    // Rows: Thanh cong cu (dim), sep, 3 x Xep cua so (dim), Hien man nen, sep, Trinh quan ly tac vu, sep, Khoa, Thuoc tinh (dim).
     const int y0 = 86 + XPCore::kMenuPad;
     TEST_ASSERT_EQUAL(ACT_NONE, leftClick(m, 100, y0 + 8, false).kind);
-    a = leftClick(m, 100, y0 + 17 + 7 + 17 + 8, false);
+    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(m, 100, y0 + 17 + 7 + 8, false).kind);           // Xếp chồng: dim
+    a = leftClick(m, 100, y0 + 17 + 7 + 3 * 17 + 8, false);
     TEST_ASSERT_EQUAL(ACT_SHOW_DESKTOP, a.kind);
-    a = leftClick(m, 100, y0 + 3 * 17 + 2 * 7 + 8, false);
+    a = leftClick(m, 100, y0 + 5 * 17 + 2 * 7 + 8, false);
     TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
     TEST_ASSERT_EQUAL(XPCore::PROG_TASKMGR, a.prog);
     // Keys: Down from nothing lights Hien man nen (the first usable), then Trinh quan ly tac vu.
-    TEST_ASSERT_EQUAL(2, keyAction(m, KEY_DOWN, 0, false).arg);
-    m.hover = 2;
-    TEST_ASSERT_EQUAL(3, keyAction(m, KEY_DOWN, 0, false).arg);
-    m.hover = 3;
+    TEST_ASSERT_EQUAL(4, keyAction(m, KEY_DOWN, 0, false).arg);
+    m.hover = 4;
+    TEST_ASSERT_EQUAL(5, keyAction(m, KEY_DOWN, 0, false).arg);
+    m.hover = 5;
     TEST_ASSERT_EQUAL(XPCore::PROG_TASKMGR, keyAction(m, KEY_ENTER, 0, false).prog);
 }
 
@@ -2522,6 +2638,8 @@ int main(int, char**) {
     RUN_TEST(test_power_restart);
     RUN_TEST(test_pointer_start_menu);
     RUN_TEST(test_start_recent_and_full_sub_menu);
+    RUN_TEST(test_start_folders_click);
+    RUN_TEST(test_file_menus);
     RUN_TEST(test_desk_icons_fun);
     RUN_TEST(test_mines_view);
     RUN_TEST(test_pointer_turnoff_and_hot);

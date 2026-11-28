@@ -705,28 +705,49 @@ MENU_GLYPH = {
     "max": [(5, 5, 7, 2), (5, 7, 1, 5), (11, 7, 1, 5), (5, 11, 7, 1)],
     "close": [(5, 5, 2, 1), (10, 5, 2, 1), (6, 6, 2, 1), (9, 6, 2, 1), (7, 7, 3, 1), (7, 8, 3, 1), (7, 9, 3, 1),
               (6, 10, 2, 1), (9, 10, 2, 1), (5, 11, 2, 1), (10, 11, 2, 1)],
+    "check": [(11, 5, 1, 1), (10, 6, 2, 1), (5, 7, 1, 1), (9, 7, 2, 1), (5, 8, 2, 1), (8, 8, 2, 1), (6, 9, 3, 1),
+              (7, 10, 1, 1)],
+}
+# P-2026-11-29.33 (xp_menu.cpp): (label, dim, arrow, glyph, bold)
+MENU_BAR = [("Thanh công cụ", True, True), None, ("Xếp chồng cửa sổ", True, False),
+            ("Xếp ngang cửa sổ", True, False), ("Xếp dọc cửa sổ", True, False), ("Hiện màn nền", False, False), None,
+            ("Trình quản lý tác vụ", False, False), None, ("Khoá thanh tác vụ", True, False, "check"),
+            ("Thuộc tính", True, False)]
+MENU_FILE_PHOTO = [("Mở", False, False, None, True), ("Đặt làm hình nền", True, False), None, ("Xoá", False, False),
+                   None, ("Thuộc tính", True, False)]
+MENU_FILE_TRASH = [("Khôi phục", False, False), None, ("Cắt", True, False), None, ("Xoá", False, False), None,
+                   ("Thuộc tính", True, False, None, True)]
+MENU_KIND = {   # kind → (w, h, rows, right limit, bottom limit)
+    "desktop": (166, 127, MENU_DESK, 240, 214), "taskbar": (177, 161, MENU_BAR, 240, 214),
+    "file_photo": (142, 86, MENU_FILE_PHOTO, 237, 196), "file_trash": (112, 93, MENU_FILE_TRASH, 237, 196),
 }
 
 
-def menu(sc, kind, x, y, minimized=False):
-    """XPMenu::draw: kind 'desktop' (166×127) or 'window' (128×113), clamped inside y ≤ 213."""
-    w, h = (166, 127) if kind == "desktop" else (128, 113)
-    x, y = max(0, min(x, 240 - w)), max(0, min(y, 214 - h))
+def menu(sc, kind, x, y, minimized=False, hover=None):
+    """XPMenu::draw: kind 'desktop' (166×127), 'window' (128×113), 'taskbar' (177×161), 'file_photo' (142×86),
+    'file_trash' (112×93), clamped inside (file menus: right ≤ 236, bottom ≤ 195); hover = item lit."""
+    w, h, rows, rx, by = MENU_KIND.get(kind, (128, 113, None, 240, 214))
+    x, y = max(0, min(x, rx - w)), max(0, min(y, by - h))
     sc.rect(x, y, w, h, X["MENU_BORDER"])
     sc.rect(x + 1, y + 1, w - 2, h - 2, X["WHITE"])
-    rows = MENU_DESK if kind == "desktop" else [
+    rows = rows or [
         ("Khôi phục", not minimized, False, "restore"), ("Di chuyển", True, False, None),
         ("Kích thước", True, False, None), ("Thu nhỏ", minimized, False, "min"), ("Phóng to", True, False, "max"),
-        None, ("Đóng", False, False, "close")]
+        None, ("Đóng", False, False, "close", True)]
     iy = y + 2
+    item = 0
     for r in rows:
         if r is None:
             sc.hline(x + 2, iy + 3, w - 4, X["MENU_BORDER"])
             iy += 7
             continue
         label, dim, arrow = r[0], r[1], r[2]
-        c = X["MENU_BORDER"] if dim else X["BLACK"]
-        bold = label == "Đóng"
+        lit = item == hover
+        item += 1
+        if lit:
+            sc.rect(x + 2, iy, w - 4, 17, X["SELECT"])
+        c = X["MENU_BORDER"] if dim else X["WHITE"] if lit else X["BLACK"]
+        bold = len(r) > 4 and r[4]
         sc.text("JBMono-12B" if bold else "JBMono-11", label, x + 17, iy + (1 if bold else 2), c)
         if arrow:
             for k in range(4):
@@ -1175,23 +1196,36 @@ START_ROW = {   # program → (icon source, icon name, label, icon dy) — chann
     "AI": ("mines", "StartAi", "AI hôm nay", 2), "Trend": ("mines", "StartTrend", "Xu hướng", 2),
     "Agents": ("mines", "StartAgents", "Agents", 2),
     "Claude": ("start", "SmallClawd", "Claude", 5), "Codex": ("start", "SmallCodex", "Codex", 4),
+    "Calc": ("xp", "Calc", "Máy tính bỏ túi", 2),
 }
+# P-2026-11-29.33 (xp_start.cpp kFolder): XP's folder 16 — rects (x, y, w, h, colour).
+FOLDER16 = [(0, 2, 7, 1, "9C6A14"), (0, 3, 1, 1, "9C6A14"), (6, 3, 1, 1, "9C6A14"), (0, 4, 16, 1, "9C6A14"),
+            (0, 5, 1, 9, "9C6A14"), (15, 5, 1, 9, "9C6A14"), (0, 14, 16, 1, "9C6A14"), (1, 3, 5, 1, "FBE08A"),
+            (1, 5, 14, 1, "FFF2B8"), (1, 6, 14, 1, "F8D56A"), (1, 7, 5, 5, "F8D56A"), (12, 7, 3, 5, "F8D56A"),
+            (1, 12, 14, 1, "F8D56A"), (6, 7, 6, 1, "4D4D4D"), (6, 8, 1, 3, "4D4D4D"), (11, 8, 1, 3, "4D4D4D"),
+            (6, 11, 6, 1, "4D4D4D"), (7, 8, 4, 1, "0A4BE0"), (7, 9, 4, 2, "FFFFFF"), (1, 13, 14, 1, "E8B640")]
+
+
+def folder16(sc, x0, y0):
+    for x, y, w, h, c in FOLDER16:
+        sc.rect(x0 + x, y0 + y, w, h, hx(c))
 
 
 def _installed(skills, show_agents):
     on = {"Claude": "agent", "Codex": "agent", "AI": "agent", "Trend": "agent", "Agents": "agent",
-          "Photo": "photo", "Weather": "weather", "Clock": "clock", "Mines": "fun"}
+          "Photo": "photo", "Weather": "weather", "Clock": "clock", "Mines": "fun", "Calc": "fun"}
     return lambda p: on[p] in skills and (p != "Agents" or show_agents)
 
 
 def start_menu(sc, skills=("agent", "photo", "weather", "clock"), all_open=False, hover=None, recent=(),
-               show_agents=False):
+               show_agents=False, folder=None, folder_lit=False):
     """XPStart::draw; hover = the label of the lit row (P-2026-11-27.24); recent = programs opened last
-    (P-2026-11-27.25: 3 rows, filled in START_FILL order)."""
+    (P-2026-11-27.25: 3 rows, filled in START_FILL order); folder = "Phụ kiện" / "Trò chơi" open
+    (P-2026-11-29.33), folder_lit = its one row lit."""
     si = _start_icon
     sel = X["SELECT"]
     inst = _installed(skills, show_agents)
-    icon = lambda src, n: si(n) if src == "start" else _mines_icon(n)
+    icon = lambda src, n: si(n) if src == "start" else _xp_icon(n) if src == "xp" else _mines_icon(n)
     for (y0, y1), c in zip(((0, 6), (6, 11), (11, 16), (16, 22), (22, 27), (27, 32)),
                            ("3D95FF", "2B80F5", "1C6BE8", "0F5BDC", "0A50D2", "0B4CC8")):
         sc.rect(0, y0, 240, y1 - y0, hx(c))
@@ -1241,19 +1275,40 @@ def start_menu(sc, skills=("agent", "photo", "weather", "clock"), all_open=False
     sc.hline(0, 190, 240, X["TASK_HI"])
     run_icon(sc, si("Restart"), 8, 194); sc.text("JBMono-11", "Khởi động lại", 27, 196, X["WHITE"])
     run_icon(sc, si("Power"), 165, 194); sc.text("JBMono-11", "Tắt máy", 184, 196, X["WHITE"])
-    if all_open:   # P-2026-11-27.25: every installed program, (144, top, 96 wide), moved up when tall
-        progs = [p for p in ("Claude", "Codex", "AI", "Trend", "Agents", "Photo", "Weather", "Clock", "Mines")
-                 if inst(p)]
-        h = 4 + 20 * len(progs) + 7 + 20
-        top = min(62, 213 - h)
-        sc.rect(144, top, 96, h, X["MENU_BORDER"]); sc.rect(145, top + 1, 94, h - 2, X["WHITE"])
-        y = top + 2
+    if all_open:   # P-2026-11-29.33: folders first (Giải trí on), every installed program; (144, 2, 96 wide)
+        folders = ["Phụ kiện", "Trò chơi"] if "fun" in skills else []
+        progs = [p for p in ("Claude", "Codex", "AI", "Trend", "Agents", "Photo", "Weather", "Clock") if inst(p)]
+        h = 4 + 20 * (len(folders) + len(progs))
+        sc.rect(144, 2, 96, h, X["MENU_BORDER"]); sc.rect(145, 3, 94, h - 2, X["WHITE"])
+        y = 4
+        for f in folders:
+            lit = f == folder or f == hover
+            fg = X["WHITE"] if lit else X["BLACK"]
+            if lit:
+                sc.rect(145, y, 94, 20, sel)
+            folder16(sc, 148, y + 2)
+            sc.text("JBMono-11", f, 166, y + 4, fg)
+            for c in range(4):
+                sc.vline(230 + c, y + 6 + c, 7 - 2 * c, fg)
+            y += 20
         for p in progs:
             src, name, label, dy = START_ROW[p]
-            run_icon(sc, icon(src, name), 147, y + dy); sc.text("JBMono-11", label, 166, y + 4, X["BLACK"]); y += 20
-        sc.hline(148, y + 3, 88, X["MENU_BORDER"])
-        y += 7
-        run_icon(sc, si("AddRemove"), 147, y + 2); sc.text("JBMono-11", "Thêm / gỡ", 166, y + 4, X["BLACK"])
+            lit = label == hover
+            if lit:
+                sc.rect(145, y, 94, 20, sel)
+            run_icon(sc, icon(src, name), 147, y + dy)
+            sc.text("JBMono-11", label, 166, y + 4, X["WHITE"] if lit else X["BLACK"]); y += 20
+        if folder in folders:
+            k = folders.index(folder)
+            by = 2 + 20 * k
+            sc.rect(5, by, 140, 24, X["MENU_BORDER"]); sc.rect(6, by + 1, 138, 22, X["WHITE"])
+            fg = X["WHITE"] if folder_lit else X["BLACK"]
+            if folder_lit:
+                sc.rect(6, by + 2, 138, 20, sel)
+            if folder == "Trò chơi":
+                run_icon(sc, _mines_icon("StartMines"), 8, by + 4); sc.text("JBMono-11", "Dò mìn", 27, by + 6, fg)
+            else:
+                run_icon(sc, _xp_icon("Calc"), 9, by + 4); sc.text("JBMono-11", "Máy tính bỏ túi", 27, by + 6, fg)
 
 
 # ── Tắt máy tính (channels/xp_turnoff.cpp, P-2026-11-27.24) ──
@@ -2393,6 +2448,32 @@ SCREENS_EX = [
      lambda s: desktop(s, one_col=True, trash_full=True), "XPDeskTrashFull"),
 ]
 
+SCREENS_P33 = [   # P-2026-11-29.33
+    ("Menu thanh tác vụ", "XP-Menu-Taskbar · chuột trên Trình quản lý tác vụ",
+     lambda s: (desktop(s, one_col=True), menu(s, "taskbar", 62, 35, hover=5),
+                taskbar(s, windows=["Claude"], top=None, tray_weather=True, badge=0), cursor(s, "hand", 214, 146)),
+     "XPMenuTaskbar"),
+    ("Start · thư mục", "XP-Start-Folders · Phụ kiện mở, Máy tính bỏ túi sáng",
+     lambda s: (desktop(s, one_col=True, skills=FUN5),
+                start_menu(s, skills=FUN5, all_open=True, show_agents=True, folder="Phụ kiện", folder_lit=True),
+                taskbar(s, windows=[], tray_weather=True, start_down=True), cursor(s, "arrow", 128, 12)),
+     "XPStartFolders"),
+    ("Start · Giải trí tắt", "XP-Start-NoFun · không thư mục",
+     lambda s: (desktop(s, one_col=True),
+                start_menu(s, all_open=True, show_agents=True),
+                taskbar(s, windows=[], tray_weather=True, start_down=True)), "XPStartNoFun"),
+    ("Start · hay dùng có Máy tính", "XP-Start-RecentCalc",
+     lambda s: (desktop(s, one_col=True, skills=FUN5),
+                start_menu(s, skills=FUN5, recent=("Calc", "Mines")),
+                taskbar(s, windows=[], tray_weather=True, start_down=True)), "XPStartRecentCalc"),
+    ("Menu tệp · ảnh", "XP-Menu-FilePhoto · chuột phải p3 → Xoá sáng",
+     lambda s: (explorer(s, "photos", sel=2), menu(s, "file_photo", 97, 100, hover=2), cursor(s, "arrow", 206, 150)),
+     "XPMenuFilePhoto"),
+    ("Menu tệp · Thùng rác", "XP-Menu-FileTrash · Khôi phục sáng",
+     lambda s: (explorer(s, "trash", sel=0), menu(s, "file_trash", 70, 80, hover=0), cursor(s, "arrow", 100, 88)),
+     "XPMenuFileTrash"),
+]
+
 
 SCREENS_A = [
     ("Claude", "XP-Claude-A · bình thường", lambda s: claude_xp(s), "XPClaudeA"),
@@ -2566,6 +2647,7 @@ SCREENS = [
     *SCREENS_DP,                                                         # P-2026-11-28.30
     *SCREENS_CALC,                                                       # P-2026-11-28.31
     *SCREENS_EX,                                                         # P-2026-11-28.32
+    *SCREENS_P33,                                                        # P-2026-11-29.33
 ]
 
 

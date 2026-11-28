@@ -369,13 +369,19 @@ static int slotOf(const XPCore::BarState& s, int p) {
 
 // P-2026-11-27.24 (XP-Pointer): the Start menu row / sub-menu row / Tắt máy tính button under the
 // mouse cursor (the device knows the geometry, pointer_core.h); the app's hover (arrow keys) wins.
-static int8_t g_autoHover = -1, g_autoSub = -1;
+static int8_t g_autoHover = -1, g_autoSub = -1, g_autoFItem = -1;
+// P-2026-11-29.33: an All Programs folder opens / closes after the pointer rests 400 ms on a row (XP's
+// MenuShowDelay); a click opens it at once. -2 = nothing pending.
+static int8_t g_folderWant = -2;
+static uint32_t g_folderAt = 0;
+static void repaintRect(int x, int y, int w, int h);
 
 static Control::Menu litMenu() {
     Control::Menu m = g_menu;
     if (m.kind == XPCore::MENU_START || m.kind == XPCore::MENU_TURNOFF) {
         if (m.hover < 0) m.hover = g_autoHover;
         if (m.sub < 0) m.sub = g_autoSub;
+        if (m.fitem < 0) m.fitem = g_autoFItem;
     }
     return m;
 }
@@ -393,8 +399,15 @@ static void paintMenu() {
 // Another row lit on the same menu: only what changed repaints.
 static void relightMenu(const Control::Menu& was) {
     const Control::Menu now = litMenu();
-    if (now.kind == XPCore::MENU_START) XPStart::relight(was, now, g_settings.skillsOn.c_str());
-    else if (now.kind == XPCore::MENU_TURNOFF) XPTurnOff::relight(was.hover, now.hover);
+    if (now.kind == XPCore::MENU_START) {
+        XPStart::relight(was, now, g_settings.skillsOn.c_str());
+        // A folder's menu closed / moved: only the box it covered repaints (Start under it).
+        if (was.folder >= 0 && was.folder != now.folder) {
+            int x, y, w, h;
+            XPStart::folderRect(was, g_settings.skillsOn.c_str(), x, y, w, h);
+            if (w) repaintRect(x, y, w, h);
+        }
+    } else if (now.kind == XPCore::MENU_TURNOFF) XPTurnOff::relight(was.hover, now.hover);
     else if (now.kind == XPCore::MENU_ALTTAB) XPAltTab::relight(was, now);
     else XPMenu::draw(now);
 }
@@ -686,7 +699,7 @@ bool mainSetMenu(const Control::Menu& m) {
     const bool startToStart = wasOpen && g_menu.kind == XPCore::MENU_START && m.kind == XPCore::MENU_START;
     const bool hoverOnly = wasOpen && Control::sameMenu(g_menu, m);
     const Control::Menu was = litMenu();
-    if (!hoverOnly) g_autoHover = g_autoSub = -1;       // a new menu: the cursor's pick comes next pass
+    if (!hoverOnly) { g_autoHover = g_autoSub = g_autoFItem = -1; g_folderWant = -2; }   // a new menu: the cursor's next pass
     if (m.kind != XPCore::MENU_NONE && XP::hot() != PointerCore::kHotNone) {
         const PointerCore::Rect r = PointerCore::hotRect(XP::hot());
         XP::setHot(PointerCore::kHotNone);              // a menu over the screen: nothing hot under it
@@ -722,6 +735,7 @@ static InputCore::Scene inputScene() {
     s.caption = name && Taskbar::shown() && s.shown >= 0 && (g_contentDue || XPCore::framesFirst(name));
     s.menu = g_menu.kind;
     s.all = g_menu.all;
+    s.folder = g_menu.folder;
     s.bar = Taskbar::state();
     s.nIcons = s.desktop ? XPCore::deskIcons(g_settings.skillsOn.c_str(), s.icons) : 0;
     if (s.menu == XPCore::MENU_START) PointerCore::startLayout(mainStartInputs(), s.start);
@@ -844,6 +858,17 @@ static void insideClick(const InputCore::Action& a) {
     if (a.prog == XPCore::PROG_EXPLORER) {
         ExplorerCore::View v = g_explorerView;
         const ExplorerCore::Hit h = ExplorerCore::hitAt(v, a.x, a.y, Photos::total(), Trash::count());
+        if (a.arg == 1) {   // P-2026-11-29.33: right click on a file = it is selected + its menu at the point (XP)
+            if (h.kind != ExplorerCore::HIT_ITEM || h.value < 0 || v.place == ExplorerCore::PLACE_COMPUTER) return;
+            if (v.sel != h.value) { v.sel = h.value; mainSetExplorer(v, ""); }
+            Control::Menu m;
+            m.kind = v.place == ExplorerCore::PLACE_PHOTOS ? XPCore::MENU_FILE_PHOTO : XPCore::MENU_FILE_TRASH;
+            m.x = a.x;
+            m.y = a.y;
+            m.prog = XPCore::PROG_EXPLORER;
+            mainSetMenu(m);
+            return;
+        }
         switch (h.kind) {
             case ExplorerCore::HIT_OPEN_PHOTOS:
                 if (a.dbl) { v = ExplorerCore::View(); v.place = ExplorerCore::PLACE_PHOTOS; mainSetExplorer(v, ""); }
@@ -856,10 +881,10 @@ static void insideClick(const InputCore::Action& a) {
             case ExplorerCore::HIT_RESTORE: v.sel = -1; mainSetExplorer(v, "restore"); return;
             case ExplorerCore::HIT_EMPTY: v.confirm = ExplorerCore::CONFIRM_EMPTY; mainSetExplorer(v, ""); return;
             case ExplorerCore::HIT_YES: {
-                const bool empty = v.confirm == ExplorerCore::CONFIRM_EMPTY;
+                const char* what = ExplorerCore::confirmWhat(v.confirm);
                 v.confirm = ExplorerCore::CONFIRM_NONE;
                 v.sel = -1;
-                mainSetExplorer(v, empty ? "empty" : "delete");
+                mainSetExplorer(v, what);
                 return;
             }
             case ExplorerCore::HIT_NO: v.confirm = ExplorerCore::CONFIRM_NONE; mainSetExplorer(v, ""); return;
@@ -979,11 +1004,36 @@ static void applyClick(const InputCore::Action& a) {
         case ACT_INSIDE_KEY:
             insideKey(a);
             break;
+        case ACT_FILE: {   // P-2026-11-29.33: Explorer's file menu (the menu goes first, as XP)
+            showMenu(XPCore::MENU_NONE);
+            ExplorerCore::View v = g_explorerView;
+            if (v.sel < 0) break;
+            if (a.arg == FILE_OPEN) {
+                explorerOpenPhoto(v);
+            } else if (a.arg == FILE_RESTORE) {
+                v.sel = -1;
+                mainSetExplorer(v, "restore");
+            } else {
+                v.confirm = v.place == ExplorerCore::PLACE_TRASH ? ExplorerCore::CONFIRM_PURGE
+                                                                 : ExplorerCore::CONFIRM_DELETE;
+                mainSetExplorer(v, "");
+            }
+            break;
+        }
         case ACT_START:
             showMenu(g_menu.kind == XPCore::MENU_START ? XPCore::MENU_NONE : XPCore::MENU_START);
             break;
         case ACT_START_ALL:
             showMenu(XPCore::MENU_START, !g_menu.all);
+            break;
+        case ACT_FOLDER:
+            if (g_menu.folder != a.arg) {
+                Control::Menu m = g_menu;
+                m.folder = a.arg;
+                m.fitem = -1;
+                g_folderWant = -2;
+                mainSetMenu(m);
+            }
             break;
         case ACT_SHOW_DESKTOP:
             Control::showDesktop(g_windows);
@@ -1056,9 +1106,9 @@ static void insideKey(const InputCore::Action& a) {
         ExplorerCore::View v = g_explorerView;
         if (v.confirm != ExplorerCore::CONFIRM_NONE) {          // the box: Enter = Có (preselected), Esc = Không
             if (k == KEY_ENTER) {
-                const bool empty = v.confirm == ExplorerCore::CONFIRM_EMPTY;
+                const char* what = ExplorerCore::confirmWhat(v.confirm);
                 v.confirm = ExplorerCore::CONFIRM_NONE; v.sel = -1;
-                mainSetExplorer(v, empty ? "empty" : "delete");
+                mainSetExplorer(v, what);
             } else if (k == KEY_ESC) {
                 v.confirm = ExplorerCore::CONFIRM_NONE; mainSetExplorer(v, "");
             }
@@ -1066,6 +1116,10 @@ static void insideKey(const InputCore::Action& a) {
         }
         if (k == KEY_BACKSPACE && v.place != ExplorerCore::PLACE_COMPUTER) {   // XP: up one level
             mainSetExplorer(ExplorerCore::View(), "");
+            return;
+        }
+        if (v.place == ExplorerCore::PLACE_TRASH && k == KEY_DELETE && v.sel >= 0) {   // XP: delete it for good?
+            v.confirm = ExplorerCore::CONFIRM_PURGE; mainSetExplorer(v, "");
             return;
         }
         if (v.place != ExplorerCore::PLACE_PHOTOS) return;
@@ -1122,25 +1176,41 @@ static void pointerTick() {
     const bool mouse = Cursor::mouseMode() && g_activeCount && g_power.p == Control::POWER_ON;
     const int x = Cursor::x(), y = Cursor::y();
     // Menu rows.
-    int8_t hv = -1, sb = -1;
+    int8_t hv = -1, sb = -1, fi = -1, want = -2;
     if (mouse && g_menu.kind == XPCore::MENU_START) {
         PointerCore::StartLayout L;
         PointerCore::startLayout(mainStartInputs(), L);
-        hv = (int8_t)PointerCore::startHit(L, g_menu.all, x, y);
+        hv = (int8_t)PointerCore::startHit(L, g_menu.all, x, y, g_menu.folder);
         sb = (int8_t)PointerCore::subHit(L, g_menu.all, x, y);
+        fi = (int8_t)PointerCore::folderHit(L, g_menu.all, g_menu.folder, x, y);
+        if (sb >= 0) want = (int8_t)PointerCore::folderOfSub(L.sub[sb]);   // a program row closes the folder
     } else if (mouse && g_menu.kind == XPCore::MENU_TURNOFF) {
         hv = (int8_t)PointerCore::turnOffHit(x, y);
     }
-    if (hv != g_autoHover || sb != g_autoSub) {
+    if (hv != g_autoHover || sb != g_autoSub || fi != g_autoFItem) {
         const Control::Menu was = litMenu();
         g_autoHover = hv;
         g_autoSub = sb;
+        g_autoFItem = fi;
         // Stage 3: the pointer moved onto another row — it takes over from the arrow keys' pick.
-        if (Cursor::deviceDriven()) g_menu.hover = g_menu.sub = -1;
+        if (Cursor::deviceDriven()) g_menu.hover = g_menu.sub = g_menu.fitem = -1;
         if (g_menu.kind == XPCore::MENU_START || g_menu.kind == XPCore::MENU_TURNOFF) {
             relightMenu(was);
             Cursor::overlay();
         }
+    }
+    // P-2026-11-29.33: resting 400 ms on an All Programs row opens its folder / closes the open one (XP).
+    if (want == -2 || want == g_menu.folder) {
+        g_folderWant = -2;
+    } else if (want != g_folderWant) {
+        g_folderWant = want;
+        g_folderAt = millis() + 400;
+    } else if ((int32_t)(millis() - g_folderAt) >= 0) {
+        Control::Menu m = g_menu;
+        m.folder = want;
+        m.fitem = -1;
+        g_folderWant = -2;
+        mainSetMenu(m);
     }
     // Stage 3: a context menu the device opened lights the item under the pointer (dim ones too, as XP); only when
     // the pointer moves onto another item, so an arrow key's pick stays while it rests.
@@ -1247,6 +1317,8 @@ bool mainSetExplorer(const ExplorerCore::View& v, const char* what) {
             ok = Trash::restore(g_explorerView.sel);
         } else if (!strcmp(what, "empty")) {
             Trash::empty();
+        } else if (!strcmp(what, "purge")) {
+            ok = Trash::remove(g_explorerView.sel);
         } else if (!strcmp(what, "open")) {
             ok = g_explorerView.sel >= 0 && g_explorerView.sel < Photos::total();
             if (ok) chPhotoShowIndex(g_explorerView.sel);

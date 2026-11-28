@@ -19,10 +19,16 @@ const char kProps[] PROGMEM = "Thuộc tính";
 const char kRestoreL[] PROGMEM = "Khôi phục";
 // XP's taskbar menu (Toolbars ▸, Cascade, Show the Desktop, Task Manager, Lock the Taskbar, Properties).
 const char kToolbars[] PROGMEM = "Thanh công cụ";
-const char kCascade[] PROGMEM = "Xếp tầng cửa sổ";
+const char kCascade[] PROGMEM = "Xếp chồng cửa sổ";
+const char kTileH[] PROGMEM = "Xếp ngang cửa sổ";
+const char kTileV[] PROGMEM = "Xếp dọc cửa sổ";
 const char kShowDesk[] PROGMEM = "Hiện màn nền";
 const char kTaskMgr[] PROGMEM = "Trình quản lý tác vụ";
 const char kLockBar[] PROGMEM = "Khoá thanh tác vụ";
+const char kOpen[] PROGMEM = "Mở";                    // P-2026-11-29.33 XP-Menu-File
+const char kSetWall[] PROGMEM = "Đặt làm hình nền";
+const char kDelete[] PROGMEM = "Xoá";
+const char kCut[] PROGMEM = "Cắt";
 const char kMove[] PROGMEM = "Di chuyển";
 const char kSize[] PROGMEM = "Kích thước";
 const char kMinL[] PROGMEM = "Thu nhỏ";
@@ -30,7 +36,7 @@ const char kMaxL[] PROGMEM = "Phóng to";
 const char kCloseL[] PROGMEM = "Đóng";
 const char kAltF4[] PROGMEM = "Alt+F4";
 
-enum Glyph : uint8_t { G_NONE, G_RESTORE, G_MIN, G_MAX, G_CLOSE };
+enum Glyph : uint8_t { G_NONE, G_RESTORE, G_MIN, G_MAX, G_CLOSE, G_CHECK };
 struct Row {
     const char* label;   // PROGMEM, nullptr = separator
     bool dim, arrow, bold;
@@ -51,15 +57,18 @@ const Row kDesktop[] PROGMEM = {
 
 // Cascade / Lock / Properties are dim: windows never move or resize, the taskbar is always locked, its
 // properties window is not drawn yet.
+// P-2026-11-29.33 (XP-Menu-Taskbar): XP's own list; ✓ on Khoá thanh tác vụ (the taskbar is always locked).
 const Row kTaskbar[] PROGMEM = {
     {kToolbars, true, true, false, G_NONE},
     {nullptr, false, false, false, G_NONE},
     {kCascade, true, false, false, G_NONE},
+    {kTileH, true, false, false, G_NONE},
+    {kTileV, true, false, false, G_NONE},
     {kShowDesk, false, false, false, G_NONE},
     {nullptr, false, false, false, G_NONE},
     {kTaskMgr, false, false, false, G_NONE},
     {nullptr, false, false, false, G_NONE},
-    {kLockBar, true, false, false, G_NONE},
+    {kLockBar, true, false, false, G_CHECK},
     {kProps, true, false, false, G_NONE},
 };
 
@@ -68,6 +77,8 @@ struct R { int8_t x, y, w, h; };
 const R kRestore[] = {{7, 5, 5, 2}, {11, 7, 1, 3}, {10, 9, 1, 1}, {5, 7, 5, 2}, {5, 9, 1, 3}, {9, 9, 1, 3}, {5, 11, 5, 1}};
 const R kMin[]     = {{6, 10, 5, 2}};
 const R kMax[]     = {{5, 5, 7, 2}, {5, 7, 1, 5}, {11, 7, 1, 5}, {5, 11, 7, 1}};
+const R kCheck[]   = {{11, 5, 1, 1}, {10, 6, 2, 1}, {5, 7, 1, 1}, {9, 7, 2, 1}, {5, 8, 2, 1}, {8, 8, 2, 1},
+                      {6, 9, 3, 1}, {7, 10, 1, 1}};   // ✓ 7×6 at (x+5, item+5)
 const R kClose[]   = {{5, 5, 2, 1}, {10, 5, 2, 1}, {6, 6, 2, 1}, {9, 6, 2, 1}, {7, 7, 3, 1}, {7, 8, 3, 1},
                       {7, 9, 3, 1}, {6, 10, 2, 1}, {9, 10, 2, 1}, {5, 11, 2, 1}, {10, 11, 2, 1}};
 
@@ -82,6 +93,7 @@ void glyph(Glyph g, int x, int y, uint16_t c) {
         case G_MIN:     rects(kMin, x, y, c); break;
         case G_MAX:     rects(kMax, x, y, c); break;
         case G_CLOSE:   rects(kClose, x, y, c); break;
+        case G_CHECK:   rects(kCheck, x, y, c); break;
         default: break;
     }
 }
@@ -121,6 +133,27 @@ void rows(const Row* r, int n, int x, int y, int w, int hover) {
     }
 }
 
+// P-2026-11-29.33 (XP-Menu-File): a photo — Mở (default, bold) · Đặt làm hình nền (dim: a photo is 188 px, the
+// wallpaper 240×214) · — · Xoá · — · Thuộc tính (dim); a Thùng rác row — Khôi phục · — · Cắt (dim) · — · Xoá · — ·
+// Thuộc tính (default, dim).
+const Row kFilePhoto[] PROGMEM = {
+    {kOpen, false, false, true, G_NONE},
+    {kSetWall, true, false, false, G_NONE},
+    {nullptr, false, false, false, G_NONE},
+    {kDelete, false, false, false, G_NONE},
+    {nullptr, false, false, false, G_NONE},
+    {kProps, true, false, false, G_NONE},
+};
+const Row kFileTrash[] PROGMEM = {
+    {kRestoreL, false, false, false, G_NONE},
+    {nullptr, false, false, false, G_NONE},
+    {kCut, true, false, false, G_NONE},
+    {nullptr, false, false, false, G_NONE},
+    {kDelete, false, false, false, G_NONE},
+    {nullptr, false, false, false, G_NONE},
+    {kProps, true, false, true, G_NONE},
+};
+
 }  // namespace
 
 namespace XPMenu {
@@ -138,6 +171,14 @@ void draw(const Control::Menu& m) {
     }
     if (m.kind == MENU_TASKBAR) {
         rows(kTaskbar, sizeof(kTaskbar) / sizeof(kTaskbar[0]), x, y, w, m.hover);
+        return;
+    }
+    if (m.kind == MENU_FILE_PHOTO) {
+        rows(kFilePhoto, sizeof(kFilePhoto) / sizeof(kFilePhoto[0]), x, y, w, m.hover);
+        return;
+    }
+    if (m.kind == MENU_FILE_TRASH) {
+        rows(kFileTrash, sizeof(kFileTrash) / sizeof(kFileTrash[0]), x, y, w, m.hover);
         return;
     }
     const Row win[] = {
