@@ -4,6 +4,7 @@
 #include "xp.h"
 #include "display.h"
 #include "theme.h"
+#include "drop_core.h"
 
 using namespace Theme::XP;
 using namespace XPCore;
@@ -33,16 +34,6 @@ const char kCut[] PROGMEM = "Cắt";
 const char kShortcut[] PROGMEM = "Tạo lối tắt";       // P-2026-11-29.34 XP-Menu-Icon
 const char kRename[] PROGMEM = "Đổi tên";
 const char kEmptyBin[] PROGMEM = "Dọn sạch Thùng rác";
-const char kOpenDots[] PROGMEM = "Mở...";
-const char kSave[] PROGMEM = "Lưu";
-const char kSaveAs[] PROGMEM = "Lưu thành...";
-const char kPrint[] PROGMEM = "In...";
-const char kExit[] PROGMEM = "Thoát";
-const char kFileMenu[] PROGMEM = "Tệp";
-const char kNewGame[] PROGMEM = "Ván mới";            // P-2026-11-29.36 XP-Sol-Menu
-const char kDrawCard[] PROGMEM = "Rút bài";
-const char kOptions[] PROGMEM = "Tùy chọn...";
-const char kSolMenuBar[] PROGMEM = "Trò chơi|Trợ giúp";
 const char kMove[] PROGMEM = "Di chuyển";
 const char kSize[] PROGMEM = "Kích thước";
 const char kMinL[] PROGMEM = "Thu nhỏ";
@@ -179,35 +170,183 @@ const Row kIconProg[] PROGMEM = {
     {kProps, true, false, false, G_NONE},
 };
 
-// P-2026-11-29.35 (XP-Note-Menu): Ghi chú › Tệp — Mới (dim) · Mở... · Lưu / Lưu thành... (dim) · — · In... (dim) · — ·
-// Thoát.
-const Row kNoteFile[] PROGMEM = {
-    {kNew, true, false, false, G_NONE},
-    {kOpenDots, false, false, false, G_NONE},
-    {kSave, true, false, false, G_NONE},
-    {kSaveAs, true, false, false, G_NONE},
-    {nullptr, false, false, false, G_NONE},
-    {kPrint, true, false, false, G_NONE},
-    {nullptr, false, false, false, G_NONE},
-    {kExit, false, false, false, G_NONE},
+// ── P-2026-11-29.37 (XP-Drop): the menu-bar drop-downs (drop_core.h) ──
+// Labels by Drop::Label, in flash.
+const char kD00[] PROGMEM = "Mở";
+const char kD01[] PROGMEM = "Khôi phục";
+const char kD02[] PROGMEM = "Xoá";
+const char kD03[] PROGMEM = "Đổi tên";
+const char kD04[] PROGMEM = "Thuộc tính";
+const char kD05[] PROGMEM = "Đóng";
+const char kD06[] PROGMEM = "Hoàn tác";
+const char kD07[] PROGMEM = "Cắt";
+const char kD08[] PROGMEM = "Chép";
+const char kD09[] PROGMEM = "Dán";
+const char kD10[] PROGMEM = "Chọn hết";
+const char kD11[] PROGMEM = "Đảo vùng chọn";
+const char kD12[] PROGMEM = "Thanh công cụ";
+const char kD13[] PROGMEM = "Thanh trạng thái";
+const char kD14[] PROGMEM = "Hình thu nhỏ";
+const char kD15[] PROGMEM = "Chi tiết";
+const char kD16[] PROGMEM = "Đi tới";
+const char kD17[] PROGMEM = "Làm mới";
+const char kD18[] PROGMEM = "Tùy chọn thư mục...";
+const char kD19[] PROGMEM = "Trợ giúp và hỗ trợ";
+const char kD20[] PROGMEM = "Chủ đề trợ giúp";
+const char kD21[] PROGMEM = "Giới thiệu ";
+const char kD22[] PROGMEM = "Máy tính";
+const char kD23[] PROGMEM = "Ảnh của tôi";
+const char kD24[] PROGMEM = "Thùng rác";
+const char kD25[] PROGMEM = "Chuẩn";
+const char kD26[] PROGMEM = "Khoa học";
+const char kD27[] PROGMEM = "Nhóm chữ số";
+const char kD28[] PROGMEM = "Tác vụ mới (Chạy...)";
+const char kD29[] PROGMEM = "Thoát Trình quản lý tác vụ";
+const char kD30[] PROGMEM = "Luôn ở trên";
+const char kD31[] PROGMEM = "Thu nhỏ khi dùng";
+const char kD32[] PROGMEM = "Ẩn khi thu nhỏ";
+const char kD33[] PROGMEM = "Làm mới ngay";
+const char kD34[] PROGMEM = "Tốc độ cập nhật";
+const char kD35[] PROGMEM = "Chọn cột...";
+const char kD36[] PROGMEM = "Xếp ngang";
+const char kD37[] PROGMEM = "Xếp dọc";
+const char kD38[] PROGMEM = "Thu nhỏ";
+const char kD39[] PROGMEM = "Phóng to";
+const char kD40[] PROGMEM = "Xếp chồng";
+const char kD41[] PROGMEM = "Đưa lên trước";
+const char kD42[] PROGMEM = "Cao";
+const char kD43[] PROGMEM = "Thường";
+const char kD44[] PROGMEM = "Thấp";
+const char kD45[] PROGMEM = "Tạm dừng";
+const char kD46[] PROGMEM = "Mới";
+const char kD47[] PROGMEM = "Mở...";
+const char kD48[] PROGMEM = "Lưu";
+const char kD49[] PROGMEM = "Lưu thành...";
+const char kD50[] PROGMEM = "In...";
+const char kD51[] PROGMEM = "Thoát";
+const char kD52[] PROGMEM = "Tìm...";
+const char kD53[] PROGMEM = "Tự xuống dòng";
+const char kD54[] PROGMEM = "Phông chữ...";
+const char kD55[] PROGMEM = "Ván mới";
+const char kD56[] PROGMEM = "Rút bài";
+const char kD57[] PROGMEM = "Tùy chọn...";
+const char kD58[] PROGMEM = "Sơ cấp";
+const char kD59[] PROGMEM = "Trung cấp";
+const char kD60[] PROGMEM = "Cao cấp";
+const char kD61[] PROGMEM = "Tùy chỉnh...";
+const char kD62[] PROGMEM = "Dấu hỏi (?)";
+const char* const kDropLabels[Drop::L_COUNT] PROGMEM = {
+    kD00, kD01, kD02, kD03, kD04, kD05, kD06, kD07, kD08, kD09, kD10, kD11, kD12, kD13, kD14, kD15,
+    kD16, kD17, kD18, kD19, kD20, kD21, kD22, kD23, kD24, kD25, kD26, kD27, kD28, kD29, kD30, kD31,
+    kD32, kD33, kD34, kD35, kD36, kD37, kD38, kD39, kD40, kD41, kD42, kD43, kD44, kD45, kD46, kD47,
+    kD48, kD49, kD50, kD51, kD52, kD53, kD54, kD55, kD56, kD57, kD58, kD59, kD60, kD61, kD62,
 };
+static_assert(sizeof(kDropLabels) / sizeof(kDropLabels[0]) == Drop::L_COUNT, "a label per Drop::Label");
+// "Giới thiệu <tên>" (XP-Drop: Trình quản lý tác vụ's is "Quản lý tác vụ", the whole name is wider than 236).
+const char kAbEx[] PROGMEM = "glimmer";
+const char kAbCalc[] PROGMEM = "Máy tính bỏ túi";
+const char kAbTm[] PROGMEM = "Quản lý tác vụ";
+const char kAbNote[] PROGMEM = "Ghi chú";
+const char kAbSol[] PROGMEM = "Xếp bài";
+const char kAbMines[] PROGMEM = "Dò mìn";
+PGM_P aboutName(int prog) {   // if-chain: a switch would be a lookup table in RAM
+    if (prog == PROG_CALC) return kAbCalc;
+    if (prog == PROG_TASKMGR) return kAbTm;
+    if (prog == PROG_NOTE) return kAbNote;
+    if (prog == PROG_SOL) return kAbSol;
+    if (prog == PROG_MINES) return kAbMines;
+    return kAbEx;
+}
 
-// P-2026-11-29.36 (XP-Sol-Menu): Xếp bài › Trò chơi — Ván mới (default) · — · Rút bài / Tùy chọn... (dim) · — · Thoát.
-const Row kSolGame[] PROGMEM = {
-    {kNewGame, false, false, true, G_NONE},
-    {nullptr, false, false, false, G_NONE},
-    {kDrawCard, true, false, false, G_NONE},
-    {kOptions, true, false, false, G_NONE},
-    {nullptr, false, false, false, G_NONE},
-    {kExit, false, false, false, G_NONE},
-};
+// • 5×5 at (x + 6, item + 6) (one of a group).
+void dot(int x, int y, uint16_t c) {
+    tft.drawFastHLine(x + 1, y, 3, c);
+    tft.fillRect(x, y + 1, 5, 3, c);
+    tft.drawFastHLine(x + 1, y + 4, 3, c);
+}
+
+void dropBox(const Drop::Built& b, int prog, int hover) {
+    tft.fillRect(b.x, b.y, b.w, b.h, MENU_BORDER);
+    tft.fillRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, WHITE);
+    int iy = b.y + kMenuPad, item = 0;
+    for (int r = 0; r < b.n; r++) {
+        if (b.label[r] == Drop::L_SEP) {
+            tft.drawFastHLine(b.x + 2, iy + 3, b.w - 4, MENU_BORDER);
+            iy += kMenuSepH;
+            continue;
+        }
+        const uint8_t f = b.flags[r];
+        const bool lit = item++ == hover;   // dim items light too (XP), white on xpSelect
+        const uint16_t bg = lit ? SELECT : WHITE, c = lit ? WHITE : (f & Drop::DIM) ? MENU_BORDER : BLACK;
+        tft.fillRect(b.x + kMenuPad, iy, b.w - 2 * kMenuPad, kMenuItemH, bg);
+        char t[40];
+        strncpy_P(t, (PGM_P)pgm_read_ptr(&kDropLabels[b.label[r]]), sizeof(t));
+        t[sizeof(t) - 1] = 0;
+        if (b.label[r] == Drop::L_ABOUT) {
+            const size_t k = strlen(t);
+            strncpy_P(t + k, aboutName(prog), sizeof(t) - k);
+            t[sizeof(t) - 1] = 0;
+        }
+        const bool bold = f & Drop::BOLD;
+        Display::useFont(bold ? "JBMono-12B" : "JBMono-11");
+        tft.setTextDatum(TL_DATUM);
+        tft.setTextColor(c, bg);
+        tft.drawString(t, b.x + 17, iy + (bold ? 1 : 2));
+        if (f & Drop::CHECK) glyph(G_CHECK, b.x, iy, c);
+        if (f & Drop::DOT) dot(b.x + 6, iy + 6, c);
+        if (f & Drop::ARROW) arrow(b.x + b.w - 10, iy + 5, c);
+        iy += kMenuItemH;
+    }
+}
+
+// ▾ Quay lại / Xem ▾ pressed (XP's toolbar button down: #ACA899 top-left, white bottom-right).
+void pressed(int x, int y, int w, int h) {
+    tft.drawFastHLine(x, y, w, MENU_BORDER);
+    tft.drawFastVLine(x, y, h, MENU_BORDER);
+    tft.drawFastHLine(x, y + h - 1, w, WHITE);
+    tft.drawFastVLine(x + w - 1, y, h, WHITE);
+}
 
 }  // namespace
 
+extern Drop::Ctx mainDropCtx();
+
 namespace XPMenu {
+
+void drop(const Control::Menu& m) {
+    const Drop::Ctx c = mainDropCtx();
+    const Drop::Built b = Drop::build(m.drop, c);
+    const int prog = Drop::progOf(m.drop), bi = Drop::barIndex(m.drop);
+    if (bi >= 0) {
+        const Drop::Bar bar = Drop::barOf(prog);
+        XP::menuBar(bar.labels, bar.chars, bar.n, bi);   // its item lit while open
+    } else if (m.drop == Drop::M_EX_BACK) {
+        pressed(80, 42, 12, 20);
+    } else if (m.drop == Drop::M_EX_VIEWS) {
+        pressed(142, 42, 28, 20);
+    }
+    dropBox(b, prog, m.hover);
+    if (m.folder >= 0) dropBox(Drop::build(m.folder, c, &b), prog, m.fitem);
+}
+
+void dropRects(const Control::Menu& m, int16_t r[3][4]) {
+    const Drop::Ctx c = mainDropCtx();
+    const Drop::Built b = Drop::build(m.drop, c);
+    r[0][0] = b.x; r[0][1] = b.y; r[0][2] = b.w; r[0][3] = b.h;
+    r[1][2] = 0;
+    if (m.folder >= 0) {
+        const Drop::Built s = Drop::build(m.folder, c, &b);
+        r[1][0] = s.x; r[1][1] = s.y; r[1][2] = s.w; r[1][3] = s.h;
+    }
+    if (Drop::barIndex(m.drop) >= 0) { r[2][0] = 2; r[2][1] = 22; r[2][2] = 236; r[2][3] = 17; }
+    else { r[2][0] = 80; r[2][1] = 42; r[2][2] = 90; r[2][3] = 20; }   // the pressed ▾ (Quay lại 80 / Xem 142)
+}
+
+
 
 void draw(const Control::Menu& m) {
     if (m.kind == MENU_NONE) return;
+    if (m.kind == MENU_DROP) { drop(m); return; }
     int x = m.x, y = m.y;
     menuClamp(m.kind, x, y);
     const int w = menuW(m.kind), h = menuH(m.kind);
@@ -227,22 +366,6 @@ void draw(const Control::Menu& m) {
     }
     if (m.kind == MENU_FILE_TRASH) {
         rows(kFileTrash, sizeof(kFileTrash) / sizeof(kFileTrash[0]), x, y, w, m.hover);
-        return;
-    }
-    if (m.kind == MENU_NOTE_FILE) {   // the menu bar's Tệp lit while it is open (XP)
-        tft.fillRect(2, 22, 29, 17, SELECT);
-        char t[8]; strncpy_P(t, kFileMenu, sizeof(t)); t[sizeof(t) - 1] = 0;
-        Display::useFont("JBMono-11");
-        tft.setTextDatum(TL_DATUM);
-        tft.setTextColor(WHITE, SELECT);
-        tft.drawString(t, 6, 25);
-        rows(kNoteFile, sizeof(kNoteFile) / sizeof(kNoteFile[0]), x, y, w, m.hover);
-        return;
-    }
-    if (m.kind == MENU_SOL_GAME) {   // the menu bar's Trò chơi lit while it is open
-        static const uint8_t kChars[2] = {8, 8};
-        XP::menuBar(kSolMenuBar, kChars, 2, 0);
-        rows(kSolGame, sizeof(kSolGame) / sizeof(kSolGame[0]), x, y, w, m.hover);
         return;
     }
     if (m.kind == MENU_ICON_PROG) {

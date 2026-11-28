@@ -3,12 +3,13 @@
 // program: one window, three places (the title = the place); no address bar / task pane (no room). The device
 // works it (input stage 5): places, selection, scroll, Quay lại / Tiến (4 places each) / Lên, the confirm box.
 //
-//   menu bar    Tệp · Sửa · Xem · Công cụ · Trợ giúp (2, 22, 236×18) — no dropdowns yet
+//   menu bar    Tệp · Sửa · Xem · Công cụ · Trợ giúp (2, 22, 236×18) — drop-downs: xp_menu.cpp (P-2026-11-29.37)
 //   toolbar     (2, 40, 236×24) BODY, rule y 63: ◀ Quay lại ▾ · ▶ · Lên | Xem ▾ (grey = nothing to go to)
 //   body        white (2, 64, 236×132); status bar 2 sunken cells x 3–150 / 152–236
 //   Máy tính    Ổ đĩa: drive 32×23, Bộ nhớ (C:) + bar + "trống 412 KB / 1 MB"; Thư mục: Ảnh của tôi, Hình nền
 //   Ảnh của tôi thumbnails 1/4 (47×47) in 51×51 frames, 3 a row (cells 70×72), names under them; the 2nd row shows
-//               in part; scroll bar (222, 64, 16×132); selected = xpSelect
+//               in part; scroll bar (222, 64, 16×132); selected = xpSelect. Xem › Chi tiết (P-.37): ListView
+//               Tên | Cỡ | Loại, rows 18 from y 84 (6 shown), scroll bar (217, 84, 16×109)
 //   Thùng rác   BODY band: Dọn sạch Thùng rác / Khôi phục (dim when empty) + Details list Tên | Cỡ | Đã xoá
 //   confirm     XP's Confirm File Delete box over the window (Có preselected, Không)
 //
@@ -176,6 +177,44 @@ static void thumb(int i) {
     text(shown, x + kCellW / 2, y + 54, lit ? C::WHITE : C::BLACK, lit ? C::SELECT : C::WHITE, "JBMono-11", TC_DATUM);
 }
 
+// ── Ảnh của tôi as Chi tiết (P-2026-11-29.37 XP-Ex-Details) ──
+static void detRow(int i) {
+    const int y = kDetRowY + kDetRowH * (i - s_view.top);
+    if (i < s_view.top || i >= s_view.top + kDetRows || !Display::clipHits(7, y, 210, kDetRowH)) return;
+    const bool lit = i == s_view.sel;
+    const uint16_t bg = lit ? C::SELECT : C::WHITE, fg = lit ? C::WHITE : C::BLACK;
+    tft.fillRect(7, y, 210, kDetRowH, bg);
+    ICON(StartIcons, Photo, 10, y + 1);
+    char file[16], b[20];
+    Photos::name(i, file, sizeof(file));
+    shownName(file, b, sizeof(b));
+    text(b, 30, y + 2, fg, bg);
+    sizeText(Photos::size(i), b, sizeof(b));
+    text(b, 110, y + 2, fg, bg);
+    text(F_("Ảnh JPEG"), 156, y + 2, fg, bg);
+}
+
+static void placeDetails() {
+    if (Display::clipHits(6, 66, 228, 128)) {
+        tft.drawRect(6, 66, 228, 128, C::FIELD_BORDER);
+        tft.fillRect(7, 67, 226, 15, C::BODY);
+        tft.drawFastHLine(7, 82, 226, kRule);
+        tft.drawFastHLine(7, 83, 226, C::DIM);
+        tft.fillRect(104, 70, 1, 10, C::DIM);
+        tft.fillRect(150, 70, 1, 10, C::DIM);
+        text(F_("Tên"), 12, 68, C::BLACK, C::BODY);
+        text(F_("Cỡ"), 110, 68, C::BLACK, C::BODY);
+        text(F_("Loại"), 156, 68, C::BLACK, C::BODY);
+    }
+    const int n = Photos::total();
+    for (int i = s_view.top; i < n && i < s_view.top + kDetRows; i++) detRow(i);
+    const Thumb t = detailsThumb(n, s_view.top);
+    XP::vScroll(kDetBarX, kDetRowY, kDetBarH, t.y, t.h);
+    char b[40];
+    objectsText(n, photosBytes(), true, b, sizeof(b));
+    statusCells(b, F_("Ảnh của tôi"));
+}
+
 static void photosScroll() {
     const Thumb t = scrollThumb(Photos::total(), s_view.top);
     XP::vScroll(222, 64, 132, t.y, t.h);
@@ -300,7 +339,7 @@ void chExplorerDraw(const ChannelCtx&) {
     toolbar();
     if (Display::clipHits(2, 64, 236, 132)) tft.fillRect(2, 64, 236, 132, C::WHITE);
     switch (s_view.place) {
-        case PLACE_PHOTOS: placePhotos(); break;
+        case PLACE_PHOTOS: if (s_view.details) placeDetails(); else placePhotos(); break;
         case PLACE_TRASH:  placeTrash(); break;
         default:           placeComputer(); break;
     }
@@ -311,11 +350,15 @@ void chExplorerDraw(const ChannelCtx&) {
 // items repaint; anything else → the caller repaints the window (false).
 bool chExplorerSet(const View& v) {
     if (v.place != s_view.place || v.top != s_view.top || v.confirm != s_view.confirm
-        || v.place == PLACE_COMPUTER || v.nBack != s_view.nBack || v.nFwd != s_view.nFwd) return false;
+        || v.place == PLACE_COMPUTER || v.nBack != s_view.nBack || v.nFwd != s_view.nFwd
+        || v.details != s_view.details) return false;
     const int8_t was = s_view.sel;
     s_view = v;
     if (was == v.sel) return true;
-    if (v.place == PLACE_PHOTOS) {
+    if (v.place == PLACE_PHOTOS && v.details) {
+        if (was >= 0) detRow(was);
+        if (v.sel >= 0) detRow(v.sel);
+    } else if (v.place == PLACE_PHOTOS) {
         if (was >= 0) thumb(was);
         if (v.sel >= 0) thumb(v.sel);
     } else {

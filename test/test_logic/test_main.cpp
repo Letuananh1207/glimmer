@@ -1676,14 +1676,130 @@ void test_menu_bar() {
     TEST_ASSERT_EQUAL(4, XPCore::menuBarHit(tm, 5, 200, 30));
     TEST_ASSERT_EQUAL(-1, XPCore::menuBarHit(tm, 5, 200, 45));
     TEST_ASSERT_EQUAL(0, XPCore::menuBarHit(Sol::kMenuChars, 2, 20, 30));
+    // P-2026-11-29.37: Xếp bài › Trò chơi is a drop-down now.
+    Drop::Ctx c;
     InputCore::Scene s;
-    s.menu = XPCore::MENU_SOL_GAME;
-    s.menuX = 2; s.menuY = 39;
-    TEST_ASSERT_EQUAL(InputCore::ACT_SOL_NEW, InputCore::leftClick(s, 30, 39 + 2 + 8, false).kind);
+    s.menu = XPCore::MENU_DROP;
+    s.drop = Drop::build(Drop::M_SOL_GAME, c);
+    TEST_ASSERT_EQUAL(2, s.drop.x); TEST_ASSERT_EQUAL(39, s.drop.y); TEST_ASSERT_EQUAL(112, s.drop.w);
+    TEST_ASSERT_EQUAL(86, s.drop.h);
+    InputCore::Action a = InputCore::leftClick(s, 30, 39 + 2 + 8, false);
+    TEST_ASSERT_EQUAL(InputCore::ACT_DROP, a.kind);
+    TEST_ASSERT_EQUAL(Drop::L_NEWGAME, a.arg);
+    TEST_ASSERT_EQUAL(XPCore::PROG_SOL, a.prog);
     TEST_ASSERT_EQUAL(InputCore::ACT_NONE, InputCore::leftClick(s, 30, 39 + 2 + 17 + 7 + 8, false).kind);   // Rút bài
-    const InputCore::Action ex = InputCore::leftClick(s, 30, 39 + 2 + 3 * 17 + 2 * 7 + 8, false);
-    TEST_ASSERT_EQUAL(InputCore::ACT_CLOSE, ex.kind);
-    TEST_ASSERT_EQUAL(XPCore::PROG_SOL, ex.prog);
+    a = InputCore::leftClick(s, 30, 39 + 2 + 3 * 17 + 2 * 7 + 8, false);
+    TEST_ASSERT_EQUAL(Drop::L_EXIT, a.arg);
+}
+
+// P-2026-11-29.37 XP-Drop: every menu bar's drop-downs — place, rows, the window's state, mouse and keys.
+void test_drop_menus() {
+    using namespace Drop;
+    Ctx c;
+    // Explorer: Tệp (2, 39, 95×103), Công cụ / Trợ giúp kept right ≤ 236 (78, 85).
+    Built f = build(M_EX_FILE, c);
+    TEST_ASSERT_EQUAL(2, f.x); TEST_ASSERT_EQUAL(95, f.w); TEST_ASSERT_EQUAL(103, f.h);
+    TEST_ASSERT_EQUAL(5, items(f));
+    TEST_ASSERT_FALSE(usable(f, 0));                                 // Mở: nothing chosen
+    TEST_ASSERT_TRUE(usable(f, 4));                                  // Đóng
+    TEST_ASSERT_EQUAL(78, build(M_EX_TOOLS, c).x);
+    TEST_ASSERT_EQUAL(85, build(M_EX_HELP, c).x);
+    TEST_ASSERT_EQUAL(60, build(M_EX_VIEW, c).x); TEST_ASSERT_EQUAL(120, build(M_EX_VIEW, c).h);
+    c.exPlace = 2; c.exSel = true;                                   // Thùng rác, a row chosen
+    f = build(M_EX_FILE, c);
+    TEST_ASSERT_EQUAL(L_RESTORE, labelOf(f, 0));
+    TEST_ASSERT_TRUE(usable(f, 0));
+    TEST_ASSERT_FALSE(usable(f, 3));                                 // Thuộc tính: no window yet
+    c.props = true;
+    TEST_ASSERT_TRUE(usable(build(M_EX_FILE, c), 3));
+    c.exPlace = 1; c.exDetails = true;
+    Built v = build(M_EX_VIEW, c);
+    TEST_ASSERT_TRUE(v.flags[rowOf(v, 3)] & DOT);                    // • Chi tiết
+    TEST_ASSERT_FALSE(v.flags[rowOf(v, 2)] & DOT);
+    TEST_ASSERT_TRUE(usable(v, 5));                                  // Làm mới
+    TEST_ASSERT_FALSE(usable(v, 0));                                 // Thanh công cụ ▸ (dim)
+    // ▾ Quay lại: the places, newest first, at (4, 62, 104).
+    c.exNBack = 2; c.exBack[0] = 0; c.exBack[1] = 1;
+    Built back = build(M_EX_BACK, c);
+    TEST_ASSERT_EQUAL(2, items(back));
+    TEST_ASSERT_EQUAL(L_PLACE1, labelOf(back, 0));
+    TEST_ASSERT_EQUAL(L_PLACE0, labelOf(back, 1));
+    TEST_ASSERT_EQUAL(4, back.x); TEST_ASSERT_EQUAL(62, back.y); TEST_ASSERT_EQUAL(38, back.h);
+    TEST_ASSERT_EQUAL(127, build(M_EX_VIEWS, c).x);
+    // Trình quản lý tác vụ › Xem: Tốc độ cập nhật ▸ opens left (16, 56, 81×72), • Thường.
+    Built tv = build(M_TM_VIEW, c);
+    TEST_ASSERT_EQUAL(94, tv.x);
+    TEST_ASSERT_EQUAL(M_TM_SPEED, subOf(tv, 1));
+    TEST_ASSERT_EQUAL(M_NONE, subOf(tv, 0));
+    Built sp = build(M_TM_SPEED, c, &tv);
+    TEST_ASSERT_EQUAL(16, sp.x); TEST_ASSERT_EQUAL(56, sp.y); TEST_ASSERT_EQUAL(72, sp.h);
+    TEST_ASSERT_TRUE(sp.flags[1] & DOT);
+    TEST_ASSERT_EQUAL(120, build(M_TM_WIN, c).x); TEST_ASSERT_EQUAL(106, build(M_TM_WIN, c).h);
+    TEST_ASSERT_FALSE(usable(build(M_TM_WIN, c), 2));                // Thu nhỏ: no task chosen
+    TEST_ASSERT_EQUAL(36, build(M_TM_HELP, c).x);
+    TEST_ASSERT_EQUAL(29, build(M_CALC_HELP, c).x);
+    TEST_ASSERT_FALSE(usable(build(M_CALC_EDIT, c), 1));             // Dán: nothing copied
+    TEST_ASSERT_EQUAL(99, build(M_NOTE_VIEW, c).x);
+    TEST_ASSERT_EQUAL(144, build(M_MINES_GAME, c).h);
+    TEST_ASSERT_EQUAL(66, build(M_MINES_HELP, c).x);
+    // Bars: which menu each item opens; ← / → wrap along the bar.
+    TEST_ASSERT_EQUAL(M_EX_VIEW, barMenuAt(XPCore::PROG_EXPLORER, 70, 30));
+    TEST_ASSERT_EQUAL(M_NOTE_FORMAT, barMenuAt(XPCore::PROG_NOTE, 70, 30));
+    TEST_ASSERT_EQUAL(M_NONE, barMenuAt(XPCore::PROG_CLOCK, 10, 30));
+    TEST_ASSERT_EQUAL(M_EX_FILE, nextBarMenu(M_EX_HELP, 1));
+    TEST_ASSERT_EQUAL(M_TM_HELP, nextBarMenu(M_TM_FILE, -1));
+    TEST_ASSERT_EQUAL(M_NONE, nextBarMenu(M_EX_BACK, 1));
+    TEST_ASSERT_EQUAL(1, step(f, 0, 1));
+    TEST_ASSERT_EQUAL(4, step(f, 0, -1));
+    // Input: a bar click opens; with it open, another bar item switches, its own closes, outside closes.
+    using namespace InputCore;
+    Scene s;
+    s.caption = true;
+    s.shown = XPCore::PROG_EXPLORER;
+    Action a = leftClick(s, 70, 30, false);
+    TEST_ASSERT_EQUAL(ACT_DROP_OPEN, a.kind);
+    TEST_ASSERT_EQUAL(M_EX_VIEW, a.arg);
+    s.modal = true;                                                  // a box up: the bar does nothing
+    TEST_ASSERT_NOT_EQUAL(ACT_DROP_OPEN, leftClick(s, 70, 30, false).kind);
+    s.modal = false;
+    s.menu = XPCore::MENU_DROP;
+    s.drop = build(M_EX_VIEW, c);
+    TEST_ASSERT_EQUAL(ACT_DROP_OPEN, leftClick(s, 10, 30, false).kind);
+    TEST_ASSERT_EQUAL(ACT_MENU_CLOSE, leftClick(s, 70, 30, false).kind);
+    TEST_ASSERT_EQUAL(ACT_MENU_CLOSE, leftClick(s, 220, 180, false).kind);
+    a = leftClick(s, 80, 39 + 2 + 3 * 17 + 7 + 8, false);            // Chi tiết
+    TEST_ASSERT_EQUAL(ACT_DROP, a.kind);
+    TEST_ASSERT_EQUAL(L_DETAILS, a.arg);
+    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(s, 80, 39 + 2 + 8, false).kind);   // Thanh công cụ: dim
+    // Keys: ↓ walks, → the next bar menu, Enter chooses, Esc closes.
+    s.hover = -1;
+    a = keyAction(s, KEY_DOWN, 0, false);
+    TEST_ASSERT_EQUAL(ACT_DROP_HOVER, a.kind);
+    TEST_ASSERT_EQUAL(0, a.arg);
+    a = keyAction(s, KEY_RIGHT, 0, false);
+    TEST_ASSERT_EQUAL(ACT_DROP_OPEN, a.kind);
+    TEST_ASSERT_EQUAL(M_EX_TOOLS, a.arg);
+    s.hover = 3;
+    TEST_ASSERT_EQUAL(L_DETAILS, keyAction(s, KEY_ENTER, 0, false).arg);
+    TEST_ASSERT_EQUAL(ACT_MENU_CLOSE, keyAction(s, KEY_ESC, 0, false).kind);
+    // Trình quản lý tác vụ › Xem › Tốc độ ▸: → opens the sub-menu, its item chosen, Esc closes only it.
+    Scene t;
+    t.menu = XPCore::MENU_DROP;
+    t.drop = tv;
+    t.hover = 1;
+    a = keyAction(t, KEY_RIGHT, 0, false);
+    TEST_ASSERT_EQUAL(ACT_DROP_HOVER, a.kind);
+    TEST_ASSERT_EQUAL(M_TM_SPEED, a.x);
+    TEST_ASSERT_EQUAL(0, a.y);
+    t.dropSub = sp;
+    t.fitem = 2;
+    TEST_ASSERT_EQUAL(L_LOW, keyAction(t, KEY_ENTER, 0, false).arg);
+    a = leftClick(t, 30, 56 + 2 + 8, false);
+    TEST_ASSERT_EQUAL(L_HIGH, a.arg);
+    TEST_ASSERT_EQUAL(XPCore::PROG_TASKMGR, a.prog);
+    a = keyAction(t, KEY_ESC, 0, false);
+    TEST_ASSERT_EQUAL(ACT_DROP_HOVER, a.kind);
+    TEST_ASSERT_EQUAL(M_NONE, a.x);
 }
 
 // P-2026-11-29.36 XP-Photo-Viewer / -Slideshow: the window's buttons, the slide show's bar and keys.
@@ -1899,16 +2015,17 @@ void test_note_wrap_scroll() {
     char f[24];
     fileName("my app!", f, sizeof(f));
     TEST_ASSERT_EQUAL_STRING("my_app_", f);
-    // Ghi chú's Tệp menu: Mở... (item 1), Thoát (item 5)
-    TEST_ASSERT_EQUAL(122, XPCore::menuW(XPCore::MENU_NOTE_FILE));
-    TEST_ASSERT_EQUAL(120, XPCore::menuH(XPCore::MENU_NOTE_FILE));
+    // Ghi chú's Tệp menu (a drop-down since P-2026-11-29.37): Mở... (item 1), Thoát (item 5)
+    Drop::Ctx dc;
     InputCore::Scene sc;
-    sc.menu = XPCore::MENU_NOTE_FILE;
-    sc.menuX = 2; sc.menuY = 39;
-    TEST_ASSERT_EQUAL(InputCore::ACT_NOTE_OPEN, InputCore::leftClick(sc, 30, 39 + 2 + 17 + 8, false).kind);
+    sc.menu = XPCore::MENU_DROP;
+    sc.drop = Drop::build(Drop::M_NOTE_FILE, dc);
+    TEST_ASSERT_EQUAL(122, sc.drop.w);
+    TEST_ASSERT_EQUAL(120, sc.drop.h);
+    TEST_ASSERT_EQUAL(Drop::L_OPENDOTS, InputCore::leftClick(sc, 30, 39 + 2 + 17 + 8, false).arg);
     TEST_ASSERT_EQUAL(InputCore::ACT_NONE, InputCore::leftClick(sc, 30, 39 + 2 + 8, false).kind);   // Mới: dim
     const InputCore::Action ex = InputCore::leftClick(sc, 30, 39 + 2 + 5 * 17 + 2 * 7 + 8, false);
-    TEST_ASSERT_EQUAL(InputCore::ACT_CLOSE, ex.kind);
+    TEST_ASSERT_EQUAL(Drop::L_EXIT, ex.arg);
     TEST_ASSERT_EQUAL(XPCore::PROG_NOTE, ex.prog);
 }
 
@@ -3047,6 +3164,22 @@ void test_explorer_core() {
     TEST_ASSERT_EQUAL(2, go(h, PLACE_COMPUTER).nBack);           // the same place: nothing
     for (int i = 0; i < 6; i++) h = go(h, i % 2 ? PLACE_COMPUTER : PLACE_PHOTOS);
     TEST_ASSERT_EQUAL(kHistory, h.nBack);                        // only the last 4
+    // P-2026-11-29.37: ▾ Quay lại (80, 42, 12×20) / Xem ▾ (142, 42, 28×20); Ảnh của tôi as Chi tiết.
+    TEST_ASSERT_EQUAL(HIT_BACK_DROP, hitAt(h, 85, 50, 8, 0).kind);
+    TEST_ASSERT_EQUAL(HIT_BACK, hitAt(h, 40, 50, 8, 0).kind);
+    TEST_ASSERT_EQUAL(HIT_VIEW_DROP, hitAt(h, 150, 50, 8, 0).kind);
+    View d; d.place = PLACE_PHOTOS; d.details = true;
+    TEST_ASSERT_EQUAL(2, hitAt(d, 50, 84 + 2 * 18 + 5, 8, 0).value);   // rows 18 from y 84
+    TEST_ASSERT_EQUAL(HIT_NONE, hitAt(d, 50, 70, 8, 0).kind);          // the header
+    TEST_ASSERT_EQUAL(-1, hitAt(d, 220, 90, 8, 0).value);              // ▲ of the bar (217, 84)
+    TEST_ASSERT_EQUAL(2, maxTopDetails(8));
+    d = scroll(d, 2, 8);  TEST_ASSERT_EQUAL(2, d.top);                   // a page = 6, kept ≤ 2
+    d.top = 0;
+    d = move(d, 0, 1, 8); TEST_ASSERT_EQUAL(0, d.sel);
+    for (int i = 0; i < 6; i++) d = move(d, 0, 1, 8);
+    TEST_ASSERT_EQUAL(6, d.sel); TEST_ASSERT_EQUAL(1, d.top);            // the 7th row: one down
+    TEST_ASSERT_EQUAL(6, move(d, 1, 0, 8).sel);                          // ← → nothing in Chi tiết
+    TEST_ASSERT_TRUE(go(d, PLACE_TRASH).details);                        // kept while the window is open
     deletedText(0, 0, 0, 0, 1, 1, b, sizeof(b));               TEST_ASSERT_EQUAL_STRING("--", b);
     deletedText(1, 5, 5, 14 * 60 + 2, 28, 11, b, sizeof(b));   TEST_ASSERT_EQUAL_STRING("14:02", b);
     deletedText(1, 4, 5, 14 * 60 + 2, 27, 11, b, sizeof(b));   TEST_ASSERT_EQUAL_STRING("27/11", b);
@@ -3153,6 +3286,7 @@ int main(int, char**) {
     RUN_TEST(test_display_props_core);
     RUN_TEST(test_calc_core);
     RUN_TEST(test_explorer_core);
+    RUN_TEST(test_drop_menus);
     RUN_TEST(test_input_mouse_packets);
     RUN_TEST(test_input_double_click);
     RUN_TEST(test_input_desktop_and_taskbar);

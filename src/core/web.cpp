@@ -238,8 +238,11 @@ static void handleApiState() {
                      : k == XPCore::MENU_START ? "start" : k == XPCore::MENU_TURNOFF ? "turnoff"
                      : k == XPCore::MENU_ALTTAB ? "alttab" : k == XPCore::MENU_TASKBAR ? "taskbar" : "none";
         if (k == XPCore::MENU_ICON_PROG || k == XPCore::MENU_ICON_TRASH) d[F("menu")] = F("icon");   // P-.34
-        if (k == XPCore::MENU_NOTE_FILE) d[F("menu")] = F("note");                                      // P-.35
-        if (k == XPCore::MENU_SOL_GAME) d[F("menu")] = F("sol");                                         // P-.36
+        if (k == XPCore::MENU_DROP) {   // P-2026-11-29.37: a menu-bar drop-down (Drop::Menu) and its sub-menu
+            d[F("menu")] = F("drop");
+            d[F("menu_drop")] = mainMenu().drop;
+            d[F("menu_sub")] = mainMenu().folder;
+        }
         if (XPCore::fileMenu(k)) {   // P-2026-11-29.33: Explorer's file menu, and where
             d[F("menu")] = F("file");
             d[F("menu_place")] = k == XPCore::MENU_FILE_PHOTO ? F("photos") : F("trash");

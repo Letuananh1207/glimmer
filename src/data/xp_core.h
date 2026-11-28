@@ -417,13 +417,12 @@ enum MenuKind : uint8_t { MENU_NONE, MENU_DESKTOP, MENU_WINDOW, MENU_START, MENU
                           MENU_FILE_TRASH,    //   … on a row of Thùng rác
                           MENU_ICON_PROG,     // P-2026-11-29.34: right click on a desktop program icon
                           MENU_ICON_TRASH,    //   … on the Recycle Bin (Menu.minimized = it is empty)
-                          MENU_NOTE_FILE,     // P-2026-11-29.35: Ghi chú's Tệp menu (menu bar, at (2, 39))
                           MENU_LOGOFF,        // P-2026-11-29.36: XP's Log Off Windows box (Chuyển · Đăng xuất · Hủy)
-                          MENU_SOL_GAME };    //   Xếp bài's Trò chơi menu (menu bar, at (2, 39))
+                          MENU_DROP };        // P-2026-11-29.37: a menu-bar drop-down (drop_core.h; Menu.drop)
 // The context menus drawn by xp_menu.cpp (items, separators, hover).
 inline bool contextMenu(MenuKind k) {
     return k == MENU_DESKTOP || k == MENU_WINDOW || k == MENU_TASKBAR || k == MENU_FILE_PHOTO || k == MENU_FILE_TRASH
-        || k == MENU_ICON_PROG || k == MENU_ICON_TRASH || k == MENU_NOTE_FILE || k == MENU_SOL_GAME;
+        || k == MENU_ICON_PROG || k == MENU_ICON_TRASH;
 }
 inline bool fileMenu(MenuKind k) { return k == MENU_FILE_PHOTO || k == MENU_FILE_TRASH; }
 constexpr int kMenuItemH = 17, kMenuSepH = 7, kMenuPad = 2;
@@ -431,7 +430,6 @@ constexpr int kMenuDeskW = 166, kMenuWinW = 128;
 constexpr int kMenuBarW = 177;                // P-2026-11-29.33 XP-Menu-Taskbar
 constexpr int kMenuPhotoW = 142, kMenuTrashW = 112;   // P-2026-11-29.33 XP-Menu-File
 constexpr int kMenuIconW = 112, kMenuBinW = 152;      // P-2026-11-29.34 XP-Menu-Icon
-constexpr int kMenuNoteW = 122;                       // P-2026-11-29.35 XP-Note-Menu
 // Desktop: 6 items, 3 separators → 127; window: 6 items, 1 separator → 113.
 // ── Alt+Tab (P-2026-11-28.29, XP-AltTab) ── the open windows, most recently used first: the top one, then
 // the others newest-opened first. Box W = max(12 + 40·cols, 160), H = 8 + 38·rows + 4 + 18 + 8, centred in
@@ -494,8 +492,6 @@ inline int menuW(MenuKind k) {
     if (k == MENU_FILE_TRASH) return kMenuTrashW;
     if (k == MENU_ICON_PROG) return kMenuIconW;
     if (k == MENU_ICON_TRASH) return kMenuBinW;
-    if (k == MENU_NOTE_FILE) return kMenuNoteW;
-    if (k == MENU_SOL_GAME) return 112;
     return k == MENU_START || k == MENU_TURNOFF || k == MENU_LOGOFF ? 240 : k == MENU_DESKTOP ? kMenuDeskW : kMenuWinW;
 }
 inline int menuH(MenuKind k) {
@@ -506,8 +502,6 @@ inline int menuH(MenuKind k) {
     if (k == MENU_FILE_TRASH) return 2 * kMenuPad + 4 * kMenuItemH + 3 * kMenuSepH;  // 93
     if (k == MENU_ICON_PROG) return 2 * kMenuPad + 5 * kMenuItemH + 2 * kMenuSepH;   // 103
     if (k == MENU_ICON_TRASH) return 2 * kMenuPad + 3 * kMenuItemH + 1 * kMenuSepH;  // 62
-    if (k == MENU_NOTE_FILE) return 2 * kMenuPad + 6 * kMenuItemH + 2 * kMenuSepH;   // 120
-    if (k == MENU_SOL_GAME) return 2 * kMenuPad + 4 * kMenuItemH + 2 * kMenuSepH;    // 86
     return k == MENU_DESKTOP ? 2 * kMenuPad + 6 * kMenuItemH + 3 * kMenuSepH
                              : 2 * kMenuPad + 6 * kMenuItemH + 1 * kMenuSepH;
 }

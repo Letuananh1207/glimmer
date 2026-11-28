@@ -18,4 +18,8 @@
 
 namespace XPMenu {
     void draw(const Control::Menu& m);
+    // P-2026-11-29.37: a menu-bar drop-down (MENU_DROP): the bar item lit (or ▾ pressed), the menu, its sub-menu.
+    void drop(const Control::Menu& m);
+    // What a drop-down covers: [0] the menu, [1] its sub-menu (w 0 = none), [2] the bar / the ▾ buttons.
+    void dropRects(const Control::Menu& m, int16_t r[3][4]);
 }

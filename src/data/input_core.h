@@ -15,6 +15,7 @@
 #include "photos_core.h"
 #include "pointer_core.h"
 #include "cursor_core.h"
+#include "drop_core.h"
 
 namespace InputCore {
 
@@ -98,6 +99,10 @@ struct Scene {
     bool trashEmpty = true;        // P-2026-11-29.34: Thùng rác has nothing (its menu's Dọn sạch dims)
     bool logon = false;            // P-2026-11-29.36: the welcome screen shows (logged off)
     bool slideshow = false;        //   the Picture Viewer's slide show is on screen
+    // P-2026-11-29.37: MENU_DROP — the drop-down and its sub-menu (n = 0: closed) as drawn; [hover] its item lit,
+    // [fitem] the sub-menu's. [modal] = the window has a box up (its menu bar does nothing, as XP).
+    Drop::Built drop, dropSub;
+    bool modal = false;
 };
 
 // Taskbar parts (y 214–239): start x 0–67; tray weather icon x 176–195 (weather skill); tray clock to the right.
@@ -149,6 +154,9 @@ enum Act : uint8_t {
     ACT_LOGON,         //   the welcome screen's user tile: back to the desktop
     ACT_SLIDE,         //   the slide show: [arg] = PhotoView::Show (prev, pause / play, next, delete, close)
     ACT_SOL_NEW,       //   Xếp bài › Trò chơi › Ván mới
+    ACT_DROP_OPEN,     // P-2026-11-29.37: drop-down [arg] (Drop::Menu) of window [prog] opens; [x] = its item lit (−1)
+    ACT_DROP_HOVER,    //   the open drop-down: item [arg] lit, [x] = its sub-menu open (−1), [y] = the sub's item lit
+    ACT_DROP,          //   a drop-down item chosen: [arg] = Drop::Label, [x] = its index, [prog] = the window
 };
 enum FileCmd : int8_t { FILE_OPEN, FILE_DELETE, FILE_RESTORE };
 
@@ -173,8 +181,6 @@ enum MenuItemId : uint8_t {
     MI_TOOLBARS, MI_CASCADE, MI_TILE_H, MI_TILE_V, MI_SHOW_DESKTOP, MI_TASKMGR, MI_LOCK, MI_BAR_PROPS,   // taskbar
     MI_FILE_OPEN, MI_FILE_WALLPAPER, MI_FILE_DELETE, MI_FILE_PROPS, MI_FILE_RESTORE, MI_FILE_CUT,        // a file
     MI_ICON_OPEN, MI_ICON_SHORTCUT, MI_ICON_DELETE, MI_ICON_RENAME, MI_ICON_PROPS, MI_BIN_EMPTY,         // an icon
-    MI_NOTE_NEW, MI_NOTE_OPEN, MI_NOTE_SAVE, MI_NOTE_SAVE_AS, MI_NOTE_PRINT, MI_NOTE_EXIT,               // Ghi chú
-    MI_SOL_NEW, MI_SOL_DRAW, MI_SOL_OPTIONS, MI_SOL_EXIT,                                                // Xếp bài
     MI_SEP = 0xFF,
 };
 // Rows top to bottom (MI_SEP = a separator); returns the count.
@@ -190,9 +196,6 @@ inline int menuRows(XPCore::MenuKind k, uint8_t* out) {
     static const uint8_t kIcon[] = {MI_ICON_OPEN, MI_SEP, MI_ICON_SHORTCUT, MI_ICON_DELETE, MI_ICON_RENAME, MI_SEP,
                                     MI_ICON_PROPS};
     static const uint8_t kBin[] = {MI_ICON_OPEN, MI_BIN_EMPTY, MI_SEP, MI_ICON_PROPS};
-    static const uint8_t kNote[] = {MI_NOTE_NEW, MI_NOTE_OPEN, MI_NOTE_SAVE, MI_NOTE_SAVE_AS, MI_SEP, MI_NOTE_PRINT,
-                                    MI_SEP, MI_NOTE_EXIT};
-    static const uint8_t kSol[] = {MI_SOL_NEW, MI_SEP, MI_SOL_DRAW, MI_SOL_OPTIONS, MI_SEP, MI_SOL_EXIT};
     const uint8_t* r = kWin;
     int n = (int)sizeof(kWin);
     switch (k) {
@@ -202,8 +205,6 @@ inline int menuRows(XPCore::MenuKind k, uint8_t* out) {
         case XPCore::MENU_FILE_TRASH: r = kTrash; n = (int)sizeof(kTrash); break;
         case XPCore::MENU_ICON_PROG:  r = kIcon;  n = (int)sizeof(kIcon);  break;
         case XPCore::MENU_ICON_TRASH: r = kBin;   n = (int)sizeof(kBin);   break;
-        case XPCore::MENU_NOTE_FILE:  r = kNote;  n = (int)sizeof(kNote);  break;
-        case XPCore::MENU_SOL_GAME:   r = kSol;   n = (int)sizeof(kSol);   break;
         default: break;
     }
     for (int i = 0; i < n; i++) out[i] = r[i];
@@ -222,8 +223,6 @@ inline uint8_t menuItem(XPCore::MenuKind k, int i) {
 inline int menuItems(XPCore::MenuKind k) {
     if (k == XPCore::MENU_ICON_PROG) return 5;
     if (k == XPCore::MENU_ICON_TRASH) return 3;
-    if (k == XPCore::MENU_NOTE_FILE) return 6;
-    if (k == XPCore::MENU_SOL_GAME) return 4;
     return k == XPCore::MENU_TASKBAR ? 8 : XPCore::fileMenu(k) ? 4 : 6;
 }
 // Lit (usable) items; the others are drawn dim and do nothing (Sắp xếp biểu tượng ▸: its sub-menu is not drawn).
@@ -231,7 +230,6 @@ inline bool menuEnabled(uint8_t id, bool minimized) {
     switch (id) {
         case MI_REFRESH: case MI_PROPS: case MI_CLOSE: case MI_SHOW_DESKTOP: case MI_TASKMGR: return true;
         case MI_FILE_OPEN: case MI_FILE_DELETE: case MI_FILE_RESTORE: case MI_ICON_OPEN: return true;
-        case MI_NOTE_OPEN: case MI_NOTE_EXIT: case MI_SOL_NEW: case MI_SOL_EXIT: return true;
         case MI_BIN_EMPTY: return !minimized;   // the Recycle Bin's menu: [minimized] = it is empty
         case MI_RESTORE: return minimized;
         case MI_MIN:     return !minimized;
@@ -275,10 +273,6 @@ inline Action menuChoose(const Scene& s, int i) {
             return s.menuProg == XPCore::kDeskTrash ? act(ACT_OPEN, XPCore::PROG_EXPLORER, kPlaceTrash)
                                                     : act(ACT_OPEN, s.menuProg);
         case MI_BIN_EMPTY:    return act(ACT_EMPTY_TRASH);
-        case MI_NOTE_OPEN:    return act(ACT_NOTE_OPEN, XPCore::PROG_NOTE);
-        case MI_NOTE_EXIT:    return act(ACT_CLOSE, XPCore::PROG_NOTE);
-        case MI_SOL_NEW:      return act(ACT_SOL_NEW, XPCore::PROG_SOL);
-        case MI_SOL_EXIT:     return act(ACT_CLOSE, XPCore::PROG_SOL);
         default:         return Action();
     }
 }
@@ -291,6 +285,44 @@ inline Action menuClick(const Scene& s, int x, int y) {
     return i >= 0 ? menuChoose(s, i) : Action();
 }
 
+// ── P-2026-11-29.37: menu-bar drop-downs (XP-Drop) ──
+inline Action dropHover(int prog, int hover, int sub, int subHover) {
+    Action a = act(ACT_DROP_HOVER, prog, hover);
+    a.x = (int16_t)sub;
+    a.y = (int16_t)subHover;
+    return a;
+}
+inline Action dropOpen(int prog, int menu, int hover = -1) {
+    Action a = act(ACT_DROP_OPEN, prog, menu);
+    a.x = (int16_t)hover;
+    return a;
+}
+inline Action dropChoose(int prog, const Drop::Built& b, int i) {
+    if (!Drop::usable(b, i)) return Action();   // a dim item: lit, does nothing (XP)
+    Action a = act(ACT_DROP, prog, Drop::labelOf(b, i));
+    a.x = (int16_t)i;
+    return a;
+}
+// A click with a drop-down open: its items / its sub-menu's act; ▸ opens the sub-menu; another item of the same
+// menu bar opens that menu, its own item closes it; anywhere else it closes (the click goes no further, as XP).
+inline Action dropClick(const Scene& s, int x, int y) {
+    const int prog = Drop::progOf(s.drop.menu);
+    if (s.dropSub.n && Drop::has(s.dropSub, x, y)) {
+        const int i = Drop::itemAt(s.dropSub, x, y);
+        return i < 0 ? Action() : dropChoose(prog, s.dropSub, i);
+    }
+    if (Drop::has(s.drop, x, y)) {
+        const int i = Drop::itemAt(s.drop, x, y);
+        if (i < 0) return Action();
+        const int sub = Drop::subOf(s.drop, i);
+        if (sub != Drop::M_NONE) return dropHover(prog, i, sub, -1);
+        return dropChoose(prog, s.drop, i);
+    }
+    const int bm = s.modal ? Drop::M_NONE : Drop::barMenuAt(prog, x, y);
+    if (bm != Drop::M_NONE && Drop::barIndex(s.drop.menu) >= 0)
+        return bm == s.drop.menu ? act(ACT_MENU_CLOSE) : dropOpen(prog, bm);
+    return act(ACT_MENU_CLOSE);
+}
 inline Action menuAt(XPCore::MenuKind k, int x, int y, int prog = XPCore::PROG_NONE, bool minimized = false) {
     Action a = act(ACT_MENU_OPEN, prog, k);
     XPCore::menuClamp(k, x, y);
@@ -391,6 +423,7 @@ inline Action leftClick(const Scene& s, int x, int y, bool dbl) {
         return Action();
     }
     if (s.menu == XPCore::MENU_START) return startClick(s, x, y);
+    if (s.menu == XPCore::MENU_DROP) return dropClick(s, x, y);
     if (XPCore::contextMenu(s.menu)) return menuClick(s, x, y);
     if (s.menu != XPCore::MENU_NONE) return Action();            // the Alt+Tab box: keys only
     if (y >= kBarY) {
@@ -404,6 +437,8 @@ inline Action leftClick(const Scene& s, int x, int y, bool dbl) {
     if (s.caption) {
         if (captionRect(kHotMin).has(x, y)) return act(ACT_MINIMIZE, s.shown);
         if (captionRect(kHotClose).has(x, y)) return act(ACT_CLOSE, s.shown);
+        const int dm = s.modal ? Drop::M_NONE : Drop::barMenuAt(s.shown, x, y);   // P-2026-11-29.37: the menu bar
+        if (dm != Drop::M_NONE) return dropOpen(s.shown, dm);
         return inside(s, x, y, false, dbl);
     }
     if (s.desktop) {
@@ -422,6 +457,7 @@ inline Action leftClick(const Scene& s, int x, int y, bool dbl) {
 // menu is not drawn). With a menu up: inside = as a left click, outside = it closes. Start / the box: nothing.
 inline Action rightClick(const Scene& s, int x, int y, uint32_t minMask) {
     using namespace PointerCore;
+    if (s.menu == XPCore::MENU_DROP) return dropClick(s, x, y);   // XP: a right click picks in a menu too
     if (XPCore::contextMenu(s.menu)) return menuClick(s, x, y);
     if (s.menu != XPCore::MENU_NONE) return Action();
     if (y >= kBarY) {
@@ -486,6 +522,38 @@ inline int nextUsable(const Scene& s, int i, int d) {
     return -1;
 }
 
+// Keys with a drop-down open (XP): ↑ ↓ walk (dim items too), → opens ▸ / the next bar menu, ← closes the sub-menu /
+// the bar menu before, Enter chooses, Esc closes one level.
+inline Action dropKey(const Scene& s, uint8_t k) {   // if-chain: a switch's jump table would sit in RAM
+    const int prog = Drop::progOf(s.drop.menu);
+    const bool inSub = s.dropSub.n > 0 && s.fitem >= 0;
+    if (k == KEY_ESC) return s.dropSub.n ? dropHover(prog, s.hover, Drop::M_NONE, -1) : act(ACT_MENU_CLOSE);
+    if (k == KEY_DOWN || k == KEY_TAB || k == KEY_UP) {
+        const int d = k == KEY_UP ? -1 : 1;
+        if (inSub) return dropHover(prog, s.hover, s.dropSub.menu, Drop::step(s.dropSub, s.fitem, d));
+        return dropHover(prog, Drop::step(s.drop, s.hover, d), Drop::M_NONE, -1);
+    }
+    if (k == KEY_RIGHT) {
+        const int sub = s.hover >= 0 && !s.dropSub.n ? Drop::subOf(s.drop, s.hover) : Drop::M_NONE;
+        if (sub != Drop::M_NONE) return dropHover(prog, s.hover, sub, 0);
+        const int next = Drop::nextBarMenu(s.drop.menu, 1);
+        return next == Drop::M_NONE ? Action() : dropOpen(prog, next, 0);
+    }
+    if (k == KEY_LEFT) {
+        if (s.dropSub.n) return dropHover(prog, s.hover, Drop::M_NONE, -1);
+        const int prev = Drop::nextBarMenu(s.drop.menu, -1);
+        return prev == Drop::M_NONE ? Action() : dropOpen(prog, prev, 0);
+    }
+    if (k == KEY_ENTER) {
+        if (inSub) return dropChoose(prog, s.dropSub, s.fitem);
+        if (s.hover < 0) return Action();
+        const int sub = Drop::subOf(s.drop, s.hover);
+        if (sub != Drop::M_NONE) return dropHover(prog, s.hover, sub, 0);
+        return dropChoose(prog, s.drop, s.hover);
+    }
+    return Action();
+}
+
 // What key [k] with [mods] does on [s] ([shownProg] = the window on screen, [altTabUp] = the box is up).
 inline Action keyAction(const Scene& s, uint8_t k, uint8_t mods, bool altTabUp) {
     using namespace PointerCore;
@@ -512,6 +580,7 @@ inline Action keyAction(const Scene& s, uint8_t k, uint8_t mods, bool altTabUp) 
     if (altTabUp) return k == KEY_ESC ? act(ACT_ALTTAB_CANCEL) : Action();
     if (k == KEY_DELETE && (mods & MOD_CTRL) && (mods & MOD_ALT)) return act(ACT_OPEN, XPCore::PROG_TASKMGR);
     if (k == KEY_WIN) return act(ACT_START);
+    if (s.menu == XPCore::MENU_DROP && !(k == KEY_F4 && (mods & MOD_ALT))) return dropKey(s, k);
     if (k == KEY_F4 && (mods & MOD_ALT)) {
         if (s.menu == XPCore::MENU_TURNOFF) return act(ACT_TURNOFF_CLOSE);
         if (s.shown >= 0 && !s.desktop) return act(ACT_CLOSE, s.shown);
@@ -634,6 +703,13 @@ inline CursorCore::Shape shapeAt(const Scene& s, int x, int y) {
         const bool row = subHit(s.start, s.all, x, y) >= 0 || startHit(s.start, s.all, x, y, s.folder) >= 0
                          || folderHit(s.start, s.all, s.folder, x, y) >= 0;
         return row || (y >= kBarY && x < kStartRight) ? CursorCore::SHAPE_HAND : CursorCore::SHAPE_ARROW;
+    }
+    if (s.menu == XPCore::MENU_DROP) {
+        const Drop::Built& b = s.dropSub.n && Drop::has(s.dropSub, x, y) ? s.dropSub : s.drop;
+        const int i = Drop::itemAt(b, x, y);
+        const bool bar = Drop::barMenuAt(Drop::progOf(s.drop.menu), x, y) != Drop::M_NONE;
+        return (i >= 0 && (Drop::usable(b, i) || Drop::subOf(b, i) != Drop::M_NONE)) || bar ? CursorCore::SHAPE_HAND
+                                                                                              : CursorCore::SHAPE_ARROW;
     }
     if (XPCore::contextMenu(s.menu)) {
         bool inside = false;

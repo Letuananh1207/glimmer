@@ -791,6 +791,56 @@ def menu(sc, kind, x, y, minimized=False, hover=None):
         sc.text("JBMono-11", "Alt+F4", x + w - 17, y + h - 17, X["BLACK"], "TR")
 
 
+# ── P-2026-11-29.37 XP-Drop: menu-bar drop-downs (xp_menu.cpp dropBox) ──
+# Rows: (label, flags) with flags a string of "d" dim, "b" bold, "c" ✓, "o" •, "a" ▸; None = a separator.
+DROP = {
+    "ex_file": (95, [("Mở", "b"), None, ("Xoá", ""), ("Đổi tên", "d"), ("Thuộc tính", ""), None, ("Đóng", "")]),
+    "ex_edit": (116, [("Hoàn tác", "d"), None, ("Cắt", "d"), ("Chép", "d"), ("Dán", "d"), None, ("Chọn hết", "d"),
+                      ("Đảo vùng chọn", "d")]),
+    "ex_view": (137, [("Thanh công cụ", "da"), ("Thanh trạng thái", "dc"), None, ("Hình thu nhỏ", "o"),
+                      ("Chi tiết", ""), None, ("Đi tới", "da"), ("Làm mới", "")]),
+    "ex_tools": (158, [("Tùy chọn thư mục...", "d")]),
+    "ex_help": (151, [("Trợ giúp và hỗ trợ", "d"), None, ("Giới thiệu glimmer", "")]),
+    "ex_back": (104, [("Ảnh của tôi", ""), ("Máy tính", "")]),
+    "ex_views": (109, [("Hình thu nhỏ", "o"), ("Chi tiết", "")]),
+}
+
+
+def drop_menu(sc, kind, x, y, hover=None):
+    w, rows = DROP[kind]
+    h = 4 + sum(7 if r is None else 17 for r in rows)
+    sc.rect(x, y, w, h, X["MENU_BORDER"])
+    sc.rect(x + 1, y + 1, w - 2, h - 2, X["WHITE"])
+    iy, item = y + 2, 0
+    for r in rows:
+        if r is None:
+            sc.hline(x + 2, iy + 3, w - 4, X["MENU_BORDER"])
+            iy += 7
+            continue
+        label, f = r
+        lit = item == hover
+        item += 1
+        if lit:
+            sc.rect(x + 2, iy, w - 4, 17, X["SELECT"])
+        c = X["WHITE"] if lit else X["MENU_BORDER"] if "d" in f else X["BLACK"]
+        bold = "b" in f
+        sc.text("JBMono-12B" if bold else "JBMono-11", label, x + 17, iy + (1 if bold else 2), c)
+        if "c" in f:
+            for gx, gy, gw, gh in MENU_GLYPH["check"]:
+                sc.rect(x + gx, iy + gy, gw, gh, c)
+        if "o" in f:
+            sc.hline(x + 7, iy + 6, 3, c); sc.rect(x + 6, iy + 7, 5, 3, c); sc.hline(x + 7, iy + 10, 3, c)
+        if "a" in f:
+            for k in range(4):
+                sc.vline(x + w - 10 + k, iy + 5 + k, 7 - 2 * k, c)
+        iy += 17
+
+
+def _pressed(sc, x, y, w, h):
+    sc.hline(x, y, w, X["MENU_BORDER"]); sc.vline(x, y, h, X["MENU_BORDER"])
+    sc.hline(x, y + h - 1, w, X["WHITE"]); sc.vline(x + w - 1, y, h, X["WHITE"])
+
+
 # ── System screens (src/core/display.cpp) ───────────────────────────────────
 _SRC_DISPLAY = (ROOT / "src" / "core" / "display.cpp").read_text(encoding="utf-8")
 
@@ -2446,7 +2496,7 @@ def _vscroll(sc, x, y, h, ty, th):
 
 def explorer(sc, place="computer", sel=-1, confirm=None, trash=(("p3.jpg", "32 KB", "14:02"),
                                                                    ("p5.jpg", "29 KB", "13:40")), hot=None,
-             back=False, fwd=False, top=0):
+             back=False, fwd=False, top=0, details=False, drop=None, bar_open=-1, drop_hover=None):
     title, icon = {"computer": ("Máy tính", "computer"), "photos": ("Ảnh của tôi", "pictures"),
                    "trash": ("Thùng rác", "trash_full" if trash else "trash")}[place]
     window(sc, title, icon)
@@ -2467,6 +2517,26 @@ def explorer(sc, place="computer", sel=-1, confirm=None, trash=(("p3.jpg", "32 K
         run_icon(sc, _xp_icon("Folder"), 10, 171)
         sc.text("JBMono-11", "Hình nền", 48, 176, X["BLACK"])
         _ex_status(sc, "3 đối tượng", "Máy tính")
+    elif place == "photos" and details:
+        sc.outline(6, 66, 228, 128, X["FIELD_BORDER"])
+        sc.rect(7, 67, 226, 15, X["BODY"])
+        sc.hline(7, 82, 226, hx("D0D0BF")); sc.hline(7, 83, 226, X["DIM"])
+        sc.rect(104, 70, 1, 10, X["DIM"]); sc.rect(150, 70, 1, 10, X["DIM"])
+        for t, tx in (("Tên", 12), ("Cỡ", 110), ("Loại", 156)):
+            sc.text("JBMono-11", t, tx, 68, X["BLACK"])
+        sizes = (31, 28, 32, 30, 24, 26, 25, 27)
+        for i in range(6):
+            y = 84 + 18 * i
+            lit = i == sel
+            fg = X["WHITE"] if lit else X["BLACK"]
+            if lit:
+                sc.rect(7, y, 210, 18, X["SELECT"])
+            run_icon(sc, _start_icon("Photo"), 10, y + 1)
+            sc.text("JBMono-11", EX_PHOTOS[i], 30, y + 2, fg)
+            sc.text("JBMono-11", f"{sizes[i]} KB", 110, y + 2, fg)
+            sc.text("JBMono-11", "Ảnh JPEG", 156, y + 2, fg)
+        _vscroll(sc, 217, 84, 109, 100, max(10, 77 * 6 // 8))
+        _ex_status(sc, "8 đối tượng · 214 KB", "Ảnh của tôi")
     elif place == "photos":
         for i, nm in enumerate(EX_PHOTOS):
             row = i // 3 - top
@@ -2529,6 +2599,16 @@ def explorer(sc, place="computer", sel=-1, confirm=None, trash=(("p3.jpg", "32 K
         _ex_status(sc, f"{len(trash)} đối tượng · 61 KB" if trash else "0 đối tượng", "Thùng rác")
     taskbar(sc, windows=["Claude", "Explorer" if place == "computer" else "Pictures" if place == "photos"
                          else ("TrashFull" if trash else "Trash")], top=None, tray_weather=True, badge=0)
+    if drop:   # P-2026-11-29.37: the bar item lit (or ▾ pressed), the menu
+        if drop == "ex_back":
+            _pressed(sc, 80, 42, 12, 20); drop_menu(sc, drop, 4, 62, drop_hover)
+        elif drop == "ex_views":
+            _pressed(sc, 142, 42, 28, 20); drop_menu(sc, drop, 127, 62, drop_hover)
+        else:
+            i = ["ex_file", "ex_edit", "ex_view", "ex_tools", "ex_help"].index(drop)
+            menu_bar(sc, ["Tệp", "Sửa", "Xem", "Công cụ", "Trợ giúp"], i)
+            w = DROP[drop][0]
+            drop_menu(sc, drop, min((2, 31, 60, 89, 146)[i], 236 - w), 39, drop_hover)
 
 
 SCREENS_EX = [
@@ -3164,6 +3244,24 @@ SCREENS_C = [
 
 # ── the catalogue: (title, note, draw, design image under design/panel/screens/@2x) ──
 FUN5 = ("agent", "photo", "weather", "clock", "fun")
+SCREENS_P37 = [   # P-2026-11-29.37 XP-Drop (Explorer)
+    ("Explorer › Tệp", "XP-Ex-MenuFile", lambda s: (explorer(s, "photos", sel=2, back=True, drop="ex_file", drop_hover=0),
+                                                    cursor(s, "arrow", 40, 47)), "XPExMenuFile"),
+    ("Explorer › Sửa", "XP-Ex-MenuEdit", lambda s: (explorer(s, "photos", sel=2, back=True, drop="ex_edit", drop_hover=0),
+                                                    cursor(s, "arrow", 70, 47)), "XPExMenuEdit"),
+    ("Explorer › Xem", "XP-Ex-MenuView", lambda s: (explorer(s, "photos", sel=2, back=True, drop="ex_view", drop_hover=3),
+                                                    cursor(s, "arrow", 140, 112)), "XPExMenuView"),
+    ("Explorer › Công cụ", "XP-Ex-MenuTools", lambda s: (explorer(s, "photos", sel=2, back=True, drop="ex_tools",
+                                                                  drop_hover=0), cursor(s, "arrow", 120, 47)), "XPExMenuTools"),
+    ("Explorer › Trợ giúp", "XP-Ex-MenuHelp", lambda s: (explorer(s, "photos", sel=2, back=True, drop="ex_help",
+                                                                  drop_hover=1), cursor(s, "arrow", 150, 71)), "XPExMenuHelp"),
+    ("Explorer ▾ Quay lại", "XP-Ex-BackDrop", lambda s: (explorer(s, "trash", sel=0, back=True, drop="ex_back",
+                                                                  drop_hover=0), cursor(s, "arrow", 96, 74)), "XPExBackDrop"),
+    ("Explorer Xem ▾", "XP-Ex-ViewDrop", lambda s: (explorer(s, "photos", sel=2, back=True, drop="ex_views",
+                                                             drop_hover=1), cursor(s, "arrow", 180, 88)), "XPExViewDrop"),
+    ("Explorer · Chi tiết", "XP-Ex-Details", lambda s: explorer(s, "photos", sel=2, back=True, details=True), "XPExDetails"),
+]
+
 SCREENS = [
     *SCREENS_A, *SCREENS_B, *SCREENS_C,
     ("Khởi động", "XP-Splash · ô 3 khối chạy (bước 3)", splash, "XPSplash"),
@@ -3207,6 +3305,7 @@ SCREENS = [
     *SCREENS_P34,                                                        # P-2026-11-29.34
     *SCREENS_P35,                                                        # P-2026-11-29.35
     *SCREENS_P36A,                                                       # P-2026-11-29.36 đợt A
+    *SCREENS_P37,                                                        # P-2026-11-29.37
 ]
 
 

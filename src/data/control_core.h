@@ -187,6 +187,9 @@ struct Menu {
     int8_t fitem = -1;
     // A window menu opened on the device (stage 3): the window it acts on.
     int8_t prog = XPCore::PROG_NONE;
+    // P-2026-11-29.37: MENU_DROP — which drop-down (Drop::Menu); [folder] = its sub-menu open (Drop::Menu, −1), [fitem]
+    // = the sub-menu's item lit.
+    int8_t drop = -1;
 };
 
 // ── Power (R-DK-20): the app's power button ────────────────────────────────
@@ -260,7 +263,8 @@ inline const char* powerName(Power p) {
 // Same menu in the same place, at most another item lit: only the menu
 // repaints (no repaint of the screen under it).
 inline bool sameMenu(const Menu& a, const Menu& b) {
-    return a.kind == b.kind && a.x == b.x && a.y == b.y && a.minimized == b.minimized && a.all == b.all;
+    return a.kind == b.kind && a.x == b.x && a.y == b.y && a.minimized == b.minimized && a.all == b.all
+        && a.drop == b.drop;
 }
 
 // Same as [sameMenu], with also the same item lit: nothing to repaint.

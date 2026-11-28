@@ -477,7 +477,12 @@ static void relightMenu(const Control::Menu& was) {
     } else if (now.kind == XPCore::MENU_TURNOFF) XPTurnOff::relight(was.hover, now.hover);
     else if (now.kind == XPCore::MENU_LOGOFF) XPTurnOff::relightLogOff(was.hover, now.hover);
     else if (now.kind == XPCore::MENU_ALTTAB) XPAltTab::relight(was, now);
-    else XPMenu::draw(now);
+    else if (now.kind == XPCore::MENU_DROP && was.folder >= 0 && was.folder != now.folder) {
+        int16_t r[3][4];   // P-2026-11-29.37: the sub-menu went: only its box repaints (the menu drawn with it)
+        XPMenu::dropRects(was, r);
+        repaintRect(r[1][0], r[1][1], r[1][2], r[1][3]);
+        XPMenu::draw(now);
+    } else XPMenu::draw(now);
 }
 
 // A context menu stays over the screen it was opened on (not on Night / cards).
@@ -784,6 +789,17 @@ bool mainSetMenu(const Control::Menu& m) {
         XP::setHot(PointerCore::kHotNone);              // a menu over the screen: nothing hot under it
         if (!wasOpen) repaintRect(r.x, r.y, r.w, r.h);
     }
+    if (wasOpen && g_menu.kind == XPCore::MENU_DROP && !hoverOnly) {
+        // P-2026-11-29.37: a drop-down goes (closed / another one): only the boxes it covered and the bar repaint.
+        int16_t r[3][4];
+        XPMenu::dropRects(g_menu, r);
+        g_menu = m;
+        for (int i = 0; i < 3; i++) if (r[i][2]) repaintRect(r[i][0], r[i][1], r[i][2], r[i][3]);
+        if (m.kind != XPCore::MENU_NONE) paintMenu();
+        if (Taskbar::shown()) Taskbar::update(barState(millis()), g_settings.clock24h);
+        Cursor::overlay();
+        return true;
+    }
     g_menu = m;
     if (hoverOnly) {
         if (m.kind != XPCore::MENU_NONE) relightMenu(was);   // another item lit (cursor / arrow keys)
@@ -805,6 +821,8 @@ bool mainSetMenu(const Control::Menu& m) {
 // ── The device is the computer (plan app/docs/tasks/2026-11-28-thiet-bi-la-may-tinh.md, stage 1) ──
 // Mouse v2: the app sends the buttons; what a click hits and does is worked out here (input_core.h).
 
+Drop::Ctx mainDropCtx();
+
 // What is on screen now, for input_core.
 static InputCore::Scene inputScene() {
     InputCore::Scene s;
@@ -818,6 +836,13 @@ static InputCore::Scene inputScene() {
     s.trashEmpty = Trash::count() == 0;
     s.logon = name && !strcmp(name, "LogOn");
     s.slideshow = name && !strcmp(name, "Slideshow");
+    s.modal = (s.shown == XPCore::PROG_SOL && g_sol.box) || (s.shown == XPCore::PROG_NOTE && g_note.open)
+           || (s.shown == XPCore::PROG_EXPLORER && g_explorerView.confirm != ExplorerCore::CONFIRM_NONE);
+    if (s.menu == XPCore::MENU_DROP) {   // P-2026-11-29.37
+        const Drop::Ctx c = mainDropCtx();
+        s.drop = Drop::build(g_menu.drop, c);
+        if (g_menu.folder >= 0) s.dropSub = Drop::build(g_menu.folder, c, &s.drop);
+    }
     s.bar = Taskbar::state();
     s.nIcons = s.desktop ? XPCore::deskIcons(g_settings.skillsOn.c_str(), s.icons) : 0;
     if (s.menu == XPCore::MENU_START) PointerCore::startLayout(mainStartInputs(), s.start);
@@ -1051,15 +1076,6 @@ static bool photoKey(const InputCore::Action& a) {
 }
 
 static bool solNoteClick(const InputCore::Action& a) {
-    if (a.prog == XPCore::PROG_SOL && !g_sol.box && XPCore::menuBarHit(Sol::kMenuChars, 2, a.x, a.y) == 0) {
-        Control::Menu m;   // P-2026-11-29.36: Trò chơi
-        m.kind = XPCore::MENU_SOL_GAME;
-        m.x = 2;
-        m.y = 39;
-        m.prog = XPCore::PROG_SOL;
-        mainSetMenu(m);
-        return true;
-    }
     if (a.prog == XPCore::PROG_SOL) {
         if (g_sol.box) {
             if (a.x >= 58 && a.x < 114 && a.y >= 140 && a.y < 161) { solDeal(); drawActive(); Cursor::overlay(); }
@@ -1088,15 +1104,6 @@ static bool solNoteClick(const InputCore::Action& a) {
             drawActive();
             Cursor::overlay();
         }
-        return true;
-    }
-    if (NoteCore::menuAt(a.x, a.y) == 0) {   // Tệp
-        Control::Menu m;
-        m.kind = XPCore::MENU_NOTE_FILE;
-        m.x = 2;
-        m.y = 39;
-        m.prog = XPCore::PROG_NOTE;
-        mainSetMenu(m);
         return true;
     }
     if (g_note.file[0]) {
@@ -1219,6 +1226,63 @@ static bool cplKey(const InputCore::Action& a) {
     }
 }
 
+static void explorerOpenPhoto(ExplorerCore::View v);
+
+// P-2026-11-29.37: what the window tells its drop-downs (dim / ✓ / • / ▾ Quay lại's places).
+Drop::Ctx mainDropCtx() {
+    Drop::Ctx c;
+    const ExplorerCore::View& v = g_explorerView;
+    c.exPlace = v.place;
+    c.exSel = v.sel >= 0 && v.place != ExplorerCore::PLACE_COMPUTER;
+    c.exDetails = v.details;
+    c.exNBack = v.nBack;
+    for (int i = 0; i < v.nBack && i < 4; i++) c.exBack[i] = v.back[i];
+    return c;
+}
+
+// An item of a drop-down chosen (the menu already gone): the window does it. True = the screen was repainted.
+static bool dropDo(int prog, uint8_t label, int index) {
+    using namespace Drop;
+    if (label == L_CLOSE || label == L_EXIT || label == L_EXIT_TM) { closeShown(prog); return true; }
+    if (prog == XPCore::PROG_EXPLORER) {
+        ExplorerCore::View v = g_explorerView;   // if-chains: a switch's jump table would sit in RAM
+        if (label == L_OPEN) {
+            if (v.place != ExplorerCore::PLACE_PHOTOS || v.sel < 0) return false;
+            explorerOpenPhoto(v);
+            return true;
+        }
+        if (label == L_RESTORE) { v.sel = -1; mainSetExplorer(v, "restore"); return true; }   // XP: no question
+        if (label == L_DELETE) {
+            v.confirm = v.place == ExplorerCore::PLACE_TRASH ? ExplorerCore::CONFIRM_PURGE : ExplorerCore::CONFIRM_DELETE;
+            mainSetExplorer(v, "");
+            return true;
+        }
+        if (label == L_THUMBS || label == L_DETAILS) {
+            v.details = label == L_DETAILS;
+            v.top = 0;
+            if (v.sel >= 0) v = ExplorerCore::move(v, 0, 0, Photos::total());   // the chosen file in sight
+            mainSetExplorer(v, "");
+            return true;
+        }
+        if (label == L_REFRESH) { drawActive(); Cursor::overlay(); return true; }
+        if (label >= L_PLACE0 && label <= L_PLACE2) {   // ▾ Quay lại: item [index] = [index] + 1 places back
+            for (int i = 0; i <= index; i++) v = ExplorerCore::goBack(v);
+            mainSetExplorer(v, "");
+            return true;
+        }
+        return false;
+    }
+    if (prog == XPCore::PROG_NOTE && label == L_OPENDOTS) {
+        g_note.open = true;
+        g_note.sel = 0;
+        drawActive();
+        Cursor::overlay();
+        return true;
+    }
+    if (prog == XPCore::PROG_SOL && label == L_NEWGAME) { solDeal(); drawActive(); Cursor::overlay(); return true; }
+    return false;
+}
+
 // Explorer opened at [place] (desktop icon, Start, the bin's menu): the window already open goes there (its
 // history keeps the place left, as XP's Quay lại); a new window starts with no history.
 static void explorerAt(uint8_t place) {
@@ -1315,6 +1379,11 @@ static void insideClick(const InputCore::Action& a) {
                 if (w.top != v.top) mainSetExplorer(w, "");
                 return;
             }
+            case ExplorerCore::HIT_BACK_DROP:   // P-2026-11-29.37: ▾ Quay lại / Xem ▾ — their menus
+            case ExplorerCore::HIT_VIEW_DROP:
+                applyClick(InputCore::dropOpen(XPCore::PROG_EXPLORER, h.kind == ExplorerCore::HIT_BACK_DROP
+                                                                          ? Drop::M_EX_BACK : Drop::M_EX_VIEWS));
+                return;
             case ExplorerCore::HIT_ITEM:
                 v.sel = h.value;
                 if (a.dbl && h.value >= 0 && v.place == ExplorerCore::PLACE_PHOTOS) { mainSetExplorer(v, ""); explorerOpenPhoto(v); return; }
@@ -1405,6 +1474,35 @@ static void applyClick(const InputCore::Action& a) {
             Control::closeWindow(g_windows, a.prog);
             mainShowChannel(g_windows.top >= 0 ? XPCore::progName(g_windows.top) : "Home");
             break;
+        case ACT_DROP_OPEN: {   // P-2026-11-29.37: a menu-bar drop-down (or ▾) opens
+            Control::Menu m;
+            m.kind = XPCore::MENU_DROP;
+            m.drop = a.arg;
+            m.prog = a.prog;
+            m.hover = (int8_t)a.x;
+            mainSetMenu(m);
+            break;
+        }
+        case ACT_DROP_HOVER: {
+            Control::Menu m = g_menu;
+            m.hover = a.arg;
+            m.folder = (int8_t)a.x;
+            m.fitem = (int8_t)a.y;
+            mainSetMenu(m);
+            break;
+        }
+        case ACT_DROP: {        // an item chosen: the menu goes, the window does it
+            const Control::Menu was = g_menu;
+            g_menu = Control::Menu();
+            if (!dropDo(a.prog, (uint8_t)a.arg, a.x)) {
+                int16_t r[3][4];
+                XPMenu::dropRects(was, r);
+                for (int i = 0; i < 3; i++) if (r[i][2]) repaintRect(r[i][0], r[i][1], r[i][2], r[i][3]);
+                if (Taskbar::shown()) Taskbar::update(barState(millis()), g_settings.clock24h);
+                Cursor::overlay();
+            }
+            break;
+        }
         case ACT_SOL_NEW:       // P-2026-11-29.36: Xếp bài › Trò chơi › Ván mới
             g_menu = Control::Menu();
             solDeal();
@@ -1768,6 +1866,34 @@ static void pointerTick() {
         }
     } else {
         ptrItem = -2;
+    }
+    // P-2026-11-29.37: over a drop-down (XP): its item lit (dim ones too), ▸ opens its sub-menu, the sub-menu's item
+    // lit; another item of the same menu bar opens that menu. Only when the pointer moves onto something else.
+    static int16_t ptrDrop = -1;
+    if (mouse && Cursor::deviceDriven() && g_menu.kind == XPCore::MENU_DROP) {
+        const Drop::Ctx c = mainDropCtx();
+        const Drop::Built b = Drop::build(g_menu.drop, c);
+        Drop::Built sb;
+        if (g_menu.folder >= 0) sb = Drop::build(g_menu.folder, c, &b);
+        const int prog = Drop::progOf(g_menu.drop);
+        const int bm = Drop::barIndex(g_menu.drop) >= 0 ? Drop::barMenuAt(prog, x, y) : Drop::M_NONE;
+        const int si = sb.n && Drop::has(sb, x, y) ? Drop::itemAt(sb, x, y) : -2;
+        const int it = si == -2 && Drop::has(b, x, y) ? Drop::itemAt(b, x, y) : -2;
+        const int16_t key = (int16_t)((bm + 2) * 1000 + (si + 2) * 30 + (it + 2));
+        if (key != ptrDrop) {
+            ptrDrop = key;
+            if (bm != Drop::M_NONE && bm != g_menu.drop) {
+                applyClick(InputCore::dropOpen(prog, bm));
+            } else if (si != -2) {
+                if (si != g_menu.fitem) applyClick(InputCore::dropHover(prog, g_menu.hover, g_menu.folder, si));
+            } else if (it != -2) {
+                const int sub = it >= 0 ? Drop::subOf(b, it) : Drop::M_NONE;
+                if (it != g_menu.hover || sub != g_menu.folder)
+                    applyClick(InputCore::dropHover(prog, it, sub, sub == g_menu.folder ? g_menu.fitem : -1));
+            }
+        }
+    } else {
+        ptrDrop = -1;
     }
     // Hot buttons: only with no menu over the screen, on a screen with the taskbar.
     int8_t hot = PointerCore::kHotNone;

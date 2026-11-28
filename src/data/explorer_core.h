@@ -33,6 +33,7 @@ struct View {
     uint8_t confirm = CONFIRM_NONE;
     uint8_t back[kHistory] = {}, nBack = 0;   // places to go back to (newest last)
     uint8_t fwd[kHistory] = {}, nFwd = 0;     // places Quay lại left (newest last)
+    bool details = false;      // P-2026-11-29.37: Ảnh của tôi shown as Chi tiết (Xem › Chi tiết), kept while open
 };
 
 // XP's Standard Buttons (P-2026-11-29.36): going to another place remembers this one for Quay lại and forgets Tiến.
@@ -116,6 +117,10 @@ inline bool thumbCell(int i, int top, int& x, int& y) {
 }
 inline int thumbRows(int photos) { return (photos + kThumbCols - 1) / kThumbCols; }
 inline int maxTop(int photos) { const int r = thumbRows(photos); return r > 1 ? r - 1 : 0; }
+// ── Ảnh của tôi as Chi tiết (P-2026-11-29.37 XP-Ex-Details) ── ListView (6, 66, 228×128), header (7, 67, 226×15),
+// rows 18 from y 84 (6 shown), the scroll bar (217, 84, 16×109); [top] = the first row shown.
+constexpr int kDetRowY = 84, kDetRowH = 18, kDetRows = 6, kDetBarX = 217, kDetBarH = 109;
+inline int maxTopDetails(int photos) { return photos > kDetRows ? photos - kDetRows : 0; }
 // The scroll bar's thumb (track y 80…179): height ∝ 1 / rows, at [top].
 struct Thumb { int16_t y, h; };
 inline Thumb scrollThumb(int photos, int top) {
@@ -125,6 +130,15 @@ inline Thumb scrollThumb(int photos, int top) {
     if (h < 10) h = 10;
     const int range = maxTop(photos);
     return {(int16_t)(80 + (track - h) * (top > range ? range : top) / range), (int16_t)h};
+}
+// Chi tiết: the track y 100…176, the thumb ∝ 6 / photos.
+inline Thumb detailsThumb(int photos, int top) {
+    const int track = kDetBarH - 32, y0 = kDetRowY + 16;
+    if (photos <= kDetRows) return {(int16_t)y0, (int16_t)track};
+    int h = track * kDetRows / photos;
+    if (h < 10) h = 10;
+    const int range = maxTopDetails(photos);
+    return {(int16_t)(y0 + (track - h) * (top > range ? range : top) / range), (int16_t)h};
 }
 
 // ── Thùng rác: buttons and rows ──
@@ -145,7 +159,8 @@ inline void deletedText(uint32_t at, long dayAt, long dayNow, int minOfDay, int 
 
 // Plan thiet-bi-la-may-tinh stage 5 (R-DK-28, was the app's): what a click on the window hits.
 enum HitKind : uint8_t { HIT_NONE, HIT_OPEN_PHOTOS, HIT_ITEM, HIT_EMPTY, HIT_RESTORE, HIT_YES, HIT_NO,
-                         HIT_BACK, HIT_FORWARD, HIT_UP, HIT_SCROLL };   // HIT_SCROLL value: −1 / +1 row, −2 / +2 page
+                         HIT_BACK, HIT_FORWARD, HIT_UP, HIT_SCROLL,     // HIT_SCROLL value: −1 / +1 row, −2 / +2 page
+                         HIT_BACK_DROP, HIT_VIEW_DROP };                // P-2026-11-29.37: ▾ Quay lại, Xem ▾
 struct Hit { uint8_t kind = HIT_NONE; int8_t value = -1; };
 inline Hit hitAt(const View& v, int x, int y, int photos, int trash) {
     Hit h;
@@ -155,14 +170,32 @@ inline Hit hitAt(const View& v, int x, int y, int photos, int trash) {
         if (in(kNoBtn, x, y)) return mk(HIT_NO);
         return h;
     }
-    if (y >= 40 && y < 63) {   // Standard Buttons: Quay lại (+ ▾), Tiến, Lên
-        if (x >= 4 && x < 92) return v.nBack ? mk(HIT_BACK) : h;
+    if (y >= 40 && y < 63) {   // Standard Buttons: Quay lại, its ▾ (80, 42, 12×20), Tiến, Lên, Xem ▾ (142, 42, 28×20)
+        if (x >= 80 && x < 92) return v.nBack ? mk(HIT_BACK_DROP) : h;
+        if (x >= 142 && x < 170) return mk(HIT_VIEW_DROP);
+        if (x >= 4 && x < 80) return v.nBack ? mk(HIT_BACK) : h;
         if (x >= 92 && x < 112) return v.nFwd ? mk(HIT_FORWARD) : h;
         if (x >= 114 && x < 134) return v.place != PLACE_COMPUTER ? mk(HIT_UP) : h;
         return h;
     }
     if (v.place == PLACE_COMPUTER) {
         if (x >= 8 && x < 230 && y >= 144 && y < 170) return mk(HIT_OPEN_PHOTOS);
+        return h;
+    }
+    if (v.place == PLACE_PHOTOS && v.details) {
+        if (y < kDetRowY || y >= kDetRowY + kDetBarH) return h;
+        if (x >= kDetBarX && x < kDetBarX + 16) {
+            const Thumb t = detailsThumb(photos, v.top);
+            if (y < kDetRowY + 16) return mk(HIT_SCROLL, -1);
+            if (y >= kDetRowY + kDetBarH - 16) return mk(HIT_SCROLL, 1);
+            if (y < t.y) return mk(HIT_SCROLL, -2);
+            if (y >= t.y + t.h) return mk(HIT_SCROLL, 2);
+            return h;
+        }
+        if (x >= 7 && x < kDetBarX) {
+            const int i = v.top + (y - kDetRowY) / kDetRowH;
+            return mk(HIT_ITEM, i < photos ? i : -1);
+        }
         return h;
     }
     if (v.place == PLACE_PHOTOS) {
@@ -195,15 +228,27 @@ inline Hit hitAt(const View& v, int x, int y, int photos, int trash) {
 }
 // A scroll bar click ([d] from HIT_SCROLL): one row / one page (1 row here).
 inline View scroll(View v, int d, int photos) {
-    int t = v.top + (d < -1 ? -1 : d > 1 ? 1 : d);
+    const int page = v.details ? kDetRows : 1;   // Chi tiết: a track click = a page of 6 rows
+    int t = v.top + (d < -1 ? -page : d > 1 ? page : d);
+    const int mt = v.details ? maxTopDetails(photos) : maxTop(photos);
     if (t < 0) t = 0;
-    if (t > maxTop(photos)) t = maxTop(photos);
+    if (t > mt) t = mt;
     v.top = (uint8_t)t;
     return v;
 }
 // Ảnh của tôi: [v] after an arrow ([dx], [dy] cells) among [photos]; rows scroll to keep the selection in sight.
 inline View move(View v, int dx, int dy, int photos) {
     if (photos <= 0) return v;
+    if (v.details) {   // Chi tiết: ↑ ↓ one row (← → nothing), the selection kept in the 6 rows
+        if (!dy && v.sel >= 0) return v;
+        int sel = v.sel < 0 ? 0 : v.sel + dy;
+        if (sel < 0) sel = 0;
+        if (sel > photos - 1) sel = photos - 1;
+        if (sel < v.top) v.top = (uint8_t)sel;
+        else if (sel >= v.top + kDetRows) v.top = (uint8_t)(sel - kDetRows + 1);
+        v.sel = (int8_t)sel;
+        return v;
+    }
     int sel = v.sel < 0 ? 0 : v.sel + dx + dy * kThumbCols;
     if (sel < 0) sel = 0;
     if (sel > photos - 1) sel = photos - 1;
