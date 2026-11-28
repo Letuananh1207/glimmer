@@ -1654,6 +1654,54 @@ void test_start_recent_and_full_sub_menu() {
     TEST_ASSERT_EQUAL(0, folderBox(L, F_ACCESSORIES).w);
 }
 
+// P-2026-11-29 (XP): keys walk into Start › All Programs and its folders; ← / Esc close one level.
+void test_start_keys() {
+    using namespace InputCore;
+    using namespace PointerCore;
+    Scene s;
+    s.menu = XPCore::MENU_START;
+    startLayout(startIn("agent,fun"), s.start);
+    const int allRow = startIndexOf(s.start, S_ALL);
+    s.hover = allRow;
+    Action a = keyAction(s, KEY_RIGHT, 0, false);                 // → on Tất cả chương trình
+    TEST_ASSERT_EQUAL(ACT_START_NAV, a.kind);
+    TEST_ASSERT_TRUE(a.min);
+    TEST_ASSERT_EQUAL(0, a.arg);
+    TEST_ASSERT_EQUAL(F_NONE, a.x);
+    TEST_ASSERT_EQUAL(ACT_START_NAV, keyAction(s, KEY_ENTER, 0, false).kind);
+    s.all = true;
+    s.sub = 0;                                                    // Phụ kiện
+    TEST_ASSERT_EQUAL(1, keyAction(s, KEY_DOWN, 0, false).arg);
+    TEST_ASSERT_EQUAL(s.start.subN - 1, keyAction(s, KEY_UP, 0, false).arg);   // wraps
+    a = keyAction(s, KEY_RIGHT, 0, false);                        // opens the folder, its item lit
+    TEST_ASSERT_EQUAL(F_ACCESSORIES, a.x);
+    TEST_ASSERT_EQUAL(0, a.y);
+    s.sub = 2;                                                    // Claude
+    a = keyAction(s, KEY_ENTER, 0, false);
+    TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
+    TEST_ASSERT_EQUAL(XPCore::PROG_CLAUDE, a.prog);
+    TEST_ASSERT_EQUAL(ACT_NONE, keyAction(s, KEY_RIGHT, 0, false).kind);   // a program has no sub-menu
+    a = keyAction(s, KEY_ESC, 0, false);                          // Esc: All Programs closes, Start stays
+    TEST_ASSERT_EQUAL(ACT_START_NAV, a.kind);
+    TEST_ASSERT_FALSE(a.min);
+    TEST_ASSERT_EQUAL(allRow, a.prog);
+    // In a folder: Enter opens its program, ← / Esc close only the folder.
+    s.sub = 1;
+    s.folder = F_GAMES;
+    a = keyAction(s, KEY_ENTER, 0, false);
+    TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
+    TEST_ASSERT_EQUAL(XPCore::PROG_MINES, a.prog);
+    a = keyAction(s, KEY_ESC, 0, false);
+    TEST_ASSERT_EQUAL(ACT_START_NAV, a.kind);
+    TEST_ASSERT_TRUE(a.min);
+    TEST_ASSERT_EQUAL(F_NONE, a.x);
+    TEST_ASSERT_EQUAL(1, a.arg);                                  // the folder row stays lit
+    // The left column: Esc still closes Start.
+    s.all = false;
+    s.folder = F_NONE;
+    TEST_ASSERT_EQUAL(ACT_MENU_CLOSE, keyAction(s, KEY_ESC, 0, false).kind);
+}
+
 // App design 2026-11-29.15: Shift+Tab = Tab backwards; with the Alt+Tab box up, one tile back.
 void test_shift_tab() {
     using namespace InputCore;
@@ -2662,6 +2710,7 @@ int main(int, char**) {
     RUN_TEST(test_start_folders_click);
     RUN_TEST(test_file_menus);
     RUN_TEST(test_shift_tab);
+    RUN_TEST(test_start_keys);
     RUN_TEST(test_desk_icons_fun);
     RUN_TEST(test_mines_view);
     RUN_TEST(test_pointer_turnoff_and_hot);

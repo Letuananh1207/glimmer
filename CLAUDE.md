@@ -161,7 +161,8 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   **Phụ kiện ▸** (Máy tính bỏ túi) and **Trò chơi ▸** (Dò mìn) — then every installed program; **no Thêm / gỡ** there
   (only in the right column). A folder's menu opens to the **left** (5, 2 + 20k, 140×24) after the pointer rests
   400 ms on its row (XP's MenuShowDelay) or at once on a click; `Control::Menu.folder` / `fitem`; closing it
-  repaints only its box. Icons: `tools/minesicons.py` → `src/ui/mines_icons.h` (cut from the P-.25 artboards).
+  repaints only its box. Keys (as XP): → / Enter on Tất cả chương trình opens it (first row lit), ↑ ↓ walk its rows,
+  → / Enter on a folder opens it, ← / Esc close one level (`ACT_START_NAV`). Icons: `tools/minesicons.py` → `src/ui/mines_icons.h` (cut from the P-.25 artboards).
 - **Dò mìn** (`ch_mines.cpp`, `mines_core.h`, P-2026-11-27.25): **the app keeps the game** (mines, flood
   open, win / loss); `POST /api/mines {board: 81 chars '.' 'F' 'P' '0'..'8' 'M' 'X' 'W', face, left, secs,
   run}` → the device repaints only the changed cells / face / LED and runs the seconds itself;

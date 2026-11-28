@@ -374,6 +374,7 @@ static int8_t g_autoHover = -1, g_autoSub = -1, g_autoFItem = -1;
 // MenuShowDelay); a click opens it at once. -2 = nothing pending.
 static int8_t g_folderWant = -2;
 static uint32_t g_folderAt = 0;
+static bool g_folderKeys = false;   // the keys opened / closed the folder: the pointer's rest leaves it until it moves
 static void repaintRect(int x, int y, int w, int h);
 
 static Control::Menu litMenu() {
@@ -748,6 +749,8 @@ static InputCore::Scene inputScene() {
     s.menuMin = g_menu.minimized;
     s.menuProg = g_menu.prog >= 0 ? g_menu.prog : s.shown;
     s.hover = g_menu.hover >= 0 ? g_menu.hover : g_autoHover;
+    s.sub = g_menu.sub >= 0 ? g_menu.sub : g_autoSub;
+    s.fitem = g_menu.fitem >= 0 ? g_menu.fitem : g_autoFItem;
     s.sel = g_windows.sel;
     return s;
 }
@@ -1026,6 +1029,18 @@ static void applyClick(const InputCore::Action& a) {
         case ACT_START_ALL:
             showMenu(XPCore::MENU_START, !g_menu.all);
             break;
+        case ACT_START_NAV: {   // P-2026-11-29: keys in Start › All Programs / its folders
+            Control::Menu m = g_menu;
+            m.all = a.min;
+            m.hover = a.prog;
+            m.sub = a.min ? a.arg : -1;
+            m.folder = a.min ? (int8_t)a.x : -1;
+            m.fitem = a.min ? (int8_t)a.y : -1;
+            g_folderWant = -2;
+            g_folderKeys = true;
+            mainSetMenu(m);
+            break;
+        }
         case ACT_FOLDER:
             if (g_menu.folder != a.arg) {
                 Control::Menu m = g_menu;
@@ -1195,6 +1210,7 @@ static void pointerTick() {
         g_autoHover = hv;
         g_autoSub = sb;
         g_autoFItem = fi;
+        g_folderKeys = false;
         // Stage 3: the pointer moved onto another row — it takes over from the arrow keys' pick.
         if (Cursor::deviceDriven()) g_menu.hover = g_menu.sub = g_menu.fitem = -1;
         if (g_menu.kind == XPCore::MENU_START || g_menu.kind == XPCore::MENU_TURNOFF) {
@@ -1203,7 +1219,7 @@ static void pointerTick() {
         }
     }
     // P-2026-11-29.33: resting 400 ms on an All Programs row opens its folder / closes the open one (XP).
-    if (want == -2 || want == g_menu.folder) {
+    if (want == -2 || want == g_menu.folder || g_folderKeys) {
         g_folderWant = -2;
     } else if (want != g_folderWant) {
         g_folderWant = want;

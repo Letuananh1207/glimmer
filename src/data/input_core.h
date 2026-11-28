@@ -82,6 +82,7 @@ struct Scene {
     XPCore::MenuKind menu = XPCore::MENU_NONE;
     bool all = false;              // Start: All Programs open
     int8_t folder = -1;            // Start › All Programs: the folder open (PointerCore::Folder)
+    int8_t sub = -1, fitem = -1;   // Start › All Programs: the row lit, the open folder's item lit
     XPCore::BarState bar;
     XPCore::DeskIcon icons[XPCore::kDeskMax];
     int nIcons = 0;
@@ -120,6 +121,8 @@ enum Act : uint8_t {
     ACT_START,         // start button: Start opens / closes
     ACT_START_ALL,     // Tất cả chương trình: the sub-menu opens / closes
     ACT_FOLDER,        // All Programs › a folder row: its menu opens ([arg] = PointerCore::Folder)
+    ACT_START_NAV,     // keys in Start: [min] = All Programs open, [arg] = its row lit, [x] = folder open, [y] = its
+                       // item lit, [prog] = left-column row lit (P-2026-11-29, as XP)
     ACT_START_CLOSE,   // a click outside Start: it closes
     ACT_SHOW_DESKTOP,  // Start › Desktop: every window down
     ACT_TURNOFF_BOX,   // Start › Khởi động lại / Tắt máy: XP's Tắt máy tính box
@@ -445,7 +448,7 @@ inline Action keyAction(const Scene& s, uint8_t k, uint8_t mods, bool altTabUp) 
         a.x = mods;
         return a;
     }
-    if (k == KEY_ESC) {
+    if (k == KEY_ESC && !(s.menu == XPCore::MENU_START && s.all)) {   // Start › All Programs: one level (below)
         if (s.menu == XPCore::MENU_TURNOFF) return act(ACT_TURNOFF_CLOSE);
         return s.menu != XPCore::MENU_NONE ? act(ACT_MENU_CLOSE) : Action();
     }
@@ -458,6 +461,43 @@ inline Action keyAction(const Scene& s, uint8_t k, uint8_t mods, bool altTabUp) 
         }
     }
     if (s.menu == XPCore::MENU_START) {
+        // P-2026-11-29 (XP): keys walk into All Programs and its folders; ← / Esc close one level.
+        auto nav = [](bool all, int sub, int folder, int fitem, int hover) {
+            Action a = act(ACT_START_NAV, hover, sub);
+            a.min = all; a.x = (int16_t)folder; a.y = (int16_t)fitem;
+            return a;
+        };
+        const int allRow = startIndexOf(s.start, S_ALL);
+        if (s.all && s.folder >= 0) {                                   // inside a folder (one item)
+            const int sub = folderRowOf(s.start, s.folder);
+            switch (k) {
+                case KEY_DOWN: case KEY_UP: case KEY_TAB: return nav(true, sub, s.folder, 0, allRow);
+                case KEY_ENTER: case KEY_RIGHT: return act(ACT_OPEN, folderProg(s.folder));
+                case KEY_LEFT: case KEY_ESC: return nav(true, sub, F_NONE, -1, allRow);
+                default: return Action();
+            }
+        }
+        if (s.all) {                                                    // All Programs
+            const int m = s.start.subN;
+            if (m <= 0) return Action();
+            const int f = s.sub >= 0 && s.sub < m ? folderOfSub(s.start.sub[s.sub]) : F_NONE;
+            switch (k) {
+                case KEY_DOWN: case KEY_TAB: return nav(true, s.sub < 0 ? 0 : (s.sub + 1) % m, F_NONE, -1, allRow);
+                case KEY_UP: return nav(true, s.sub <= 0 ? m - 1 : s.sub - 1, F_NONE, -1, allRow);
+                case KEY_RIGHT:
+                    return f != F_NONE ? nav(true, s.sub, f, 0, allRow) : Action();
+                case KEY_ENTER: {
+                    if (s.sub < 0 || s.sub >= m) return Action();
+                    if (f != F_NONE) return nav(true, s.sub, f, 0, allRow);
+                    const int p = progOfSub(s.start.sub[s.sub]);
+                    return p >= 0 ? act(ACT_OPEN, p) : Action();
+                }
+                case KEY_LEFT: case KEY_ESC: return nav(false, -1, F_NONE, -1, allRow);
+                default: return Action();
+            }
+        }
+        if ((k == KEY_RIGHT || k == KEY_ENTER) && s.hover >= 0 && s.hover == allRow)
+            return nav(true, 0, F_NONE, -1, allRow);                    // XP: opens with its first row lit
         const int n = s.start.n;
         switch (k) {
             case KEY_DOWN: case KEY_TAB: return act(ACT_HOVER, XPCore::PROG_NONE, s.hover < 0 ? 0 : (s.hover + 1) % n);
