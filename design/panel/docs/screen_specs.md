@@ -1844,6 +1844,8 @@ Nguồn `source/Photo-Empty.dc.html` · ảnh `screens/@2x/PhotoEmpty.png`
 
 ## 17. Kiểu XP (Luna) — giao diện toàn máy
 
+> **P-2026-11-29.34 — Thêm / gỡ chương trình, Cài đặt, Vùng, Thẻ agent, menu biểu tượng desktop:** xem mục XP-AddRemove.
+
 > **P-2026-11-29.33 — menu thanh tác vụ, menu tệp, Phụ kiện / Trò chơi trong Start:** xem mục XP-Menu-Taskbar, XP-Menu-File.
 
 > **P-2026-11-28.32 — Máy tính / Ảnh của tôi / Thùng rác:** cửa sổ Explorer kiểu XP, hộp xác nhận xoá, biểu tượng Thùng rác đầy — xem mục XP-Explorer.
@@ -2843,6 +2845,57 @@ trình khác — biểu tượng (6, hàng+2), chữ TL (28, hàng+3), 105 px v�
 | Thùng rác (`XPMenuFileTrash`) | `Khôi phục` · — · `Cắt` (mờ) · — · `Xoá` (→ hỏi `Xoá hẳn`) · — · **`Thuộc tính`** (mờ) | 112 |
 
 Vị trí: góc trên-trái tại điểm chuột phải, dời vào trong cho phải ≤ 236 (trong cửa sổ) và đáy ≤ 195 (trên thanh trạng thái).
+
+### XP-AddRemove, XP-Control, XP-Region, XP-AgentCards, XP-Menu-Icon — P-2026-11-29.34
+
+> **P-2026-11-29.34 — Thêm / gỡ chương trình, Cài đặt (Control Panel), menu biểu tượng desktop.** Phiếu
+> `docs/phieu_panel/2026-11-29-cai-dat-them-go-menu-bieu-tuong.md`.
+
+Nguồn `source/XP-AddRemove|XP-AddRemove-Confirm|XP-AddRemove-Last|XP-AddRemove-Add|XP-Control|XP-Region|XP-AgentCards|
+XP-Menu-IconProg|XP-Menu-IconTrash|XP-Menu-IconTrashEmpty.dc.html` · ảnh cùng tên bỏ gạch (`XPAddRemove.png`…). Cửa sổ XP
+thường (□ tắt), nút đẩy kiểu Task Manager, hộp xác nhận kiểu P-.32, menu kiểu XP-Menu / P-.33. Biểu tượng 32 = biểu tượng
+16 của Start ×2 (riêng Thẻ agent = Clawd ×2 36×20).
+
+**Thêm / gỡ chương trình** (XP *Add or Remove Programs*; tiêu đề `Thêm / gỡ chương trình` 154 px, biểu tượng hộp CD 16):
+
+- Thanh trái (2, 22, 46×192) `#6375D6`, hàng trên `#8DA0EE`. Nút lớn k = 0 `Đã cài` (biểu tượng CD ×2), k = 1 `Thêm`
+  (thư mục ×2): biểu tượng 32 tại (9, 28 + 54k), nhãn `JBMono-11` căn giữa x 2–47 tại y 61 + 54k. Nút chọn: (5, y−2, 40×48)
+  `#8DA0EE` + (6, y−1, 38×46) `#B9C8F5`, nhãn black; không chọn: nhãn white. (Bỏ "Thành phần Windows" của XP.)
+- Danh sách (48, 22, 190×192) white. Đầu: `Chương trình đang cài:` (154) / `Chưa cài (chọn để thêm):` (168) xpLabel TL (54, 26).
+- Dòng từ y 44, mỗi gói (skill): thường 20 px — biểu tượng 16 (54, +2), tên 11 TL (74, +3). Chọn: cao `20 + 13 × n + 28`
+  (n = số dòng mô tả + ghi chú), nền (50, y, 186×h) xpSelect; biểu tượng (54, +3); tên `JBMono-12B` white (74, +3); mô tả
+  11 white TL (74, +20 + 13i): Agent `Claude, Codex, AI,` / `Xu hướng, Agents`; Ảnh `Ảnh, hình nền`; Thời tiết `Thời tiết,
+  Dự báo`; Đồng hồ `Ngày và giờ`; Giải trí `Dò mìn,` / `Máy tính bỏ túi`. Nút `Gỡ` / `Thêm` (178, y + h − 25, 52×21).
+  Dòng sau: y + h + 2. (Bỏ "Cỡ" / "Dùng" của XP: máy không có số.)
+- **Gói cuối** (`XPAddRemoveLast`, R-SK-1): `Gỡ` mờ + ghi chú `Cần giữ ít nhất` / `một chương trình.` `#DCE6F8` sau mô tả.
+- **Hỏi gỡ** (`XPAddRemoveConfirm`): hộp (18, 60, 204×110) như P-.32, tiêu đề `Gỡ chương trình` (105), biểu tượng gói ×2 tại
+  (28, 90), `Gỡ Thời tiết?` / `Cửa sổ và khay của` / `nó sẽ đóng.` TL (68, 88 / 102 / 116), `Có` (58, 140, 56×21) chọn sẵn,
+  `Không` (126, 140). Có → bỏ skill khỏi `skills_on`, đóng cửa sổ của nó, biểu tượng / Start / khay theo đó.
+- **Thêm** (`XPAddRemoveAdd`): nút trái `Thêm` chọn; danh sách gói chưa cài; nút `Thêm` → bật skill.
+
+**Cài đặt** (`XPControl`; XP *Control Panel* Classic view; tiêu đề `Cài đặt` 49, biểu tượng Cài đặt 16 của Start): thân
+white như Explorer, thanh trạng thái `5 đối tượng` · `Cài đặt`. Lưới 3 cột, ô 76×78 từ (6, 28): biểu tượng 32 căn giữa ô tại
+y +4…+36; nhãn `JBMono-11` căn giữa ô tại y +42; mục chọn: nhãn trên nền xpSelect (rộng chữ + 2) chữ white.
+Mục (nhấp đúp mở): `Hiển thị` → Thuộc tính màn hình (P-.30: chế độ đêm, giờ, tối khi rảnh) · `Ngày và giờ` → Đồng hồ ·
+`Thêm / gỡ` → Thêm / gỡ chương trình · `Vùng` → hộp Vùng và ngôn ngữ · `Thẻ agent` → hộp Thẻ agent.
+
+**Vùng và ngôn ngữ** (`XPRegion`; XP *Regional and Language Options*; tiêu đề 112, biểu tượng quả địa cầu 16): trang
+(6, 26, 228×154); groupbox `Định dạng giờ` (12, 38, 216×66): nút chọn tròn 12×11 tại (20, 52) `24 giờ` + `14:32` xpLabel
+(130, 52); (20, 74) `12 giờ SA / CH` (98) + `2:32 CH` xpLabel (150, 88) = setting `clock24h`. Groupbox `Ví dụ` (12, 120,
+216×50): `Giờ:  14:32` (20, 134), `Ngày: Thứ Năm 26/11/2026` (20, 150) — đổi theo lựa chọn. OK / Hủy / Áp dụng như P-.30.
+
+**Thẻ agent** (`XPAgentCards`; tiêu đề 63, biểu tượng Clawd): groupbox `Thẻ duyệt và câu hỏi` (12, 38, 216×64): ☑ (20, 50)
+`Giữ màn tới khi trả lời` (161) = `pinApprovals`, `(không thì giữ 30 giây)` xpLabel (38, 64); ☑ (20, 82) `Hiện danh sách
+Agents` (147) = `showAgents`. Groupbox `Ban đêm` (12, 114, 216×60): ☐ (20, 128) `Hiện thẻ duyệt, câu hỏi` (161) =
+`agentNightShow`; `Thẻ khẩn, lỗi luôn hiện.` xpLabel (20, 152). OK / Hủy / Áp dụng.
+
+**Menu biểu tượng desktop** (chuột phải cũng chọn biểu tượng; góc trên-trái tại điểm bấm, dời vào trong cho phải ≤ 239,
+đáy ≤ 213):
+
+| biểu tượng | mục | rộng |
+|---|---|---|
+| chương trình (`XPMenuIconProg`) | **`Mở`** · — · `Tạo lối tắt` / `Xoá` / `Đổi tên` (mờ: desktop do máy dựng) · — · `Thuộc tính` (mờ) | 112 |
+| Thùng rác (`XPMenuIconTrash`, `XPMenuIconTrashEmpty`) | **`Mở`** · `Dọn sạch Thùng rác` (mờ khi rỗng; → hộp `Xoá hẳn N mục?`) · — · `Thuộc tính` (mờ) | 152 |
 
 ### XP-Pointer — con trỏ, mục sáng, nút hot, tắt máy (app là chuột / bàn phím / nút nguồn)
 

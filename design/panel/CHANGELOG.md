@@ -5,6 +5,33 @@ màn và việc cần làm — không ghi đường dẫn file hay cách code. P
 
 ---
 
+## P-2026-11-29.34 — Thêm / gỡ chương trình, Cài đặt và menu biểu tượng desktop kiểu Windows XP
+
+- **Cửa sổ mới Thêm / gỡ chương trình** (`source/XP-AddRemove*.dc.html`; `screen_specs.md` §17 mục XP-AddRemove; ảnh
+  `XPAddRemove.png`, `XPAddRemoveConfirm.png`, `XPAddRemoveLast.png`, `XPAddRemoveAdd.png`) — theo *Add or Remove
+  Programs*: thanh trái `Đã cài` / `Thêm`; danh sách gói, dòng chọn mở rộng có mô tả + nút `Gỡ` / `Thêm`; hộp `Gỡ chương
+  trình`; gói cuối → `Gỡ` mờ + `Cần giữ ít nhất một chương trình.`
+- **Cửa sổ mới Cài đặt** (`source/XP-Control.dc.html`; ảnh `XPControl.png`) — Control Panel Classic view: Hiển thị · Ngày
+  và giờ · Thêm / gỡ · Vùng · Thẻ agent (nhấp đúp mở).
+- **Hộp mới Vùng và ngôn ngữ** (`source/XP-Region.dc.html`; ảnh `XPRegion.png`): 24 giờ / 12 giờ SA/CH (`clock24h`) + ví dụ.
+- **Hộp mới Thẻ agent** (`source/XP-AgentCards.dc.html`; ảnh `XPAgentCards.png`): Giữ màn tới khi trả lời
+  (`pinApprovals`), Hiện danh sách Agents (`showAgents`), Ban đêm: Hiện thẻ duyệt, câu hỏi (`agentNightShow`).
+- **Menu biểu tượng desktop** (`source/XP-Menu-Icon*.dc.html`; ảnh `XPMenuIconProg.png`, `XPMenuIconTrash.png`,
+  `XPMenuIconTrashEmpty.png`): chương trình **Mở** · Tạo lối tắt / Xoá / Đổi tên (mờ) · Thuộc tính (mờ); Thùng rác
+  **Mở** · Dọn sạch Thùng rác (mờ khi rỗng) · Thuộc tính (mờ).
+- Chế độ đêm, giờ, tối khi rảnh: không vẽ hộp riêng — đã ở Thuộc tính màn hình › Bảo vệ màn hình (P-.30). Độ sáng đêm
+  (`nightBright`) chưa có chỗ trên máy.
+- Máy chưa có: Start › `Cài đặt` / `Thêm / gỡ` chưa mở gì; chuột phải biểu tượng chỉ chọn.
+- Phiếu: `docs/phieu_panel/2026-11-29-cai-dat-them-go-menu-bieu-tuong.md`
+- Cần firmware: Prog mới (AddRemove, Control, Region, AgentCards), menu kind `icon`; màu `#6375D6`, `#8DA0EE`, `#B9C8F5`,
+  `#DCE6F8`; biểu tượng quả địa cầu 16; gỡ / thêm skill trên máy (lưu `skills_on`, R-SK-1/2).
+
+**Việc cần làm trong code:**
+- Start › `Thêm / gỡ` và `Cài đặt` mở 2 cửa sổ mới; biểu tượng Cài đặt mở cửa sổ / hộp tương ứng.
+- Thêm / gỡ: chọn dòng, Gỡ → hộp → bỏ skill (đóng cửa sổ của nó), Thêm → bật skill; gói cuối không gỡ được.
+- Vùng / Thẻ agent: OK / Áp dụng lưu setting như Thuộc tính màn hình.
+- Chuột phải biểu tượng desktop → chọn + menu; Mở = nhấp đúp; Dọn sạch Thùng rác → hộp xác nhận.
+
 ## P-2026-11-29.33 — Menu chuột phải thanh tác vụ và tệp, Máy tính bỏ túi trong Start
 
 - **Menu thanh tác vụ** (`source/XP-Menu-Taskbar.dc.html`; `screen_specs.md` §17 mục XP-Menu-Taskbar; ảnh

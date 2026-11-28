@@ -2095,7 +2095,50 @@
       "rowH": 17,
       "sepH": 7,
       "check": "7x6 at (x+5, row+5)",
-      "defaultFont": "JBMono-12B"
+      "defaultFont": "JBMono-12B",
+      "icon": {
+        "prog": [
+          [
+            "Mở",
+            "bold"
+          ],
+          "-",
+          [
+            "Tạo lối tắt",
+            "dim"
+          ],
+          [
+            "Xoá",
+            "dim"
+          ],
+          [
+            "Đổi tên",
+            "dim"
+          ],
+          "-",
+          [
+            "Thuộc tính",
+            "dim"
+          ]
+        ],
+        "progW": 112,
+        "trash": [
+          [
+            "Mở",
+            "bold"
+          ],
+          [
+            "Dọn sạch Thùng rác",
+            "dim when empty"
+          ],
+          "-",
+          [
+            "Thuộc tính",
+            "dim"
+          ]
+        ],
+        "trashW": 152
+      }
     },
     "open": {
       "use": "P-2026-11-26.16 — thứ tự lên màn của cửa sổ",
@@ -3927,6 +3970,119 @@
         ]
       },
       "trashFullIcon": "bitmap 32×23 = P-.19 + 3 tờ giấy (viền #8A8A8A) — source/XP-Desk-TrashFull.dc.html"
+    },
+    "addRemove": {
+      "xp": "Add or Remove Programs",
+      "title": "Thêm / gỡ chương trình",
+      "leftBar": {
+        "rect": [
+          2,
+          22,
+          46,
+          192
+        ],
+        "fill": "#6375D6",
+        "top": "#8DA0EE",
+        "btnSel": [
+          "#8DA0EE",
+          "#B9C8F5"
+        ],
+        "buttons": [
+          "Đã cài",
+          "Thêm"
+        ],
+        "step": 54
+      },
+      "list": {
+        "rect": [
+          48,
+          22,
+          190,
+          192
+        ],
+        "firstRow": 44,
+        "rowH": 20,
+        "selH": "20+13n+28",
+        "btn": [
+          52,
+          21
+        ]
+      },
+      "noteColor": "#DCE6F8",
+      "desc": {
+        "agent": [
+          "Claude, Codex, AI,",
+          "Xu hướng, Agents"
+        ],
+        "photo": [
+          "Ảnh, hình nền"
+        ],
+        "weather": [
+          "Thời tiết, Dự báo"
+        ],
+        "clock": [
+          "Ngày và giờ"
+        ],
+        "fun": [
+          "Dò mìn,",
+          "Máy tính bỏ túi"
+        ]
+      },
+      "confirm": {
+        "box": [
+          18,
+          60,
+          204,
+          110
+        ],
+        "title": "Gỡ chương trình"
+      }
+    },
+    "controlPanel": {
+      "xp": "Control Panel (Classic view)",
+      "title": "Cài đặt",
+      "cell": [
+        76,
+        78
+      ],
+      "cols": 3,
+      "origin": [
+        6,
+        28
+      ],
+      "items": [
+        "Hiển thị",
+        "Ngày và giờ",
+        "Thêm / gỡ",
+        "Vùng",
+        "Thẻ agent"
+      ]
+    },
+    "region": {
+      "xp": "Regional and Language Options",
+      "title": "Vùng và ngôn ngữ",
+      "setting": "clock24h",
+      "radio": [
+        12,
+        11
+      ]
+    },
+    "agentCards": {
+      "title": "Thẻ agent",
+      "settings": {
+        "pinApprovals": [
+          20,
+          50
+        ],
+        "showAgents": [
+          20,
+          82
+        ],
+        "agentNightShow": [
+          20,
+          128
+        ]
+      }
     }
   }
 }
