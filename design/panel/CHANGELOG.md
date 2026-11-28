@@ -5,6 +5,40 @@ màn và việc cần làm — không ghi đường dẫn file hay cách code. P
 
 ---
 
+## P-2026-11-29.37 — Menu thả cho mọi thanh menu, Dò mìn có thanh menu
+
+- **Menu thả chung** (`screen_specs.md` §17 mục XP-Drop; token `themeXP.dropMenu`): bấm một mục thanh menu → menu XP
+  ngay dưới (y 39), mục 17 / vạch 7, ✓ / • / ▸, mục mờ vẫn sáng dưới con trỏ nhưng không làm gì; tràn phải → dời trái
+  (mép ≤ 236); menu con không đủ chỗ → mở sang trái. Không ghi phím tắt. Trợ giúp mọi chương trình: Chủ đề trợ giúp (mờ) ·
+  — · Giới thiệu <tên> (hộp ở phiếu Giới thiệu).
+- **Explorer** (`source/XP-Ex-MenuFile|MenuEdit|MenuView|MenuTools|MenuHelp`, `XP-Ex-BackDrop`, `XP-Ex-ViewDrop`,
+  `XP-Ex-Details`): Tệp Mở · Xoá · Đổi tên (mờ) · Thuộc tính · Đóng; Sửa cả menu mờ; Xem Hình thu nhỏ / Chi tiết + Làm
+  mới; Công cụ mờ; ▾ Quay lại = danh sách chỗ đã qua; Xem ▾ = 2 cách xem; **cách xem Chi tiết** cho Ảnh của tôi (Tên | Cỡ |
+  Loại, thanh cuộn).
+- **Máy tính bỏ túi** (`XP-Calc-MenuEdit|MenuView|MenuHelp`): Chép / Dán (bộ nhớ tạm RAM riêng), Chuẩn • · Khoa học (mờ)
+  · Nhóm chữ số ✓.
+- **Trình quản lý tác vụ** (`XP-TM-MenuFile|MenuOptions|MenuView|MenuWindow|MenuHelp`): Thoát; Thu nhỏ khi dùng ✓; Làm
+  mới ngay · Tốc độ cập nhật ▸ Cao / Thường / Thấp / Tạm dừng; Cửa sổ › Thu nhỏ · Đưa lên trước.
+- **Ghi chú** (`XP-Note-MenuEdit|MenuFormat|MenuView|MenuHelp`) và **Xếp bài** (`XP-Sol-MenuHelp`): Sửa / Định dạng / Xem
+  mờ (chỉ xem; Tự xuống dòng luôn bật → Thanh trạng thái mờ như XP); Trợ giúp.
+- **Dò mìn** (`XP-Mines-Bar`, `XP-Mines-MenuGame`, `XP-Mines-MenuHelp`; token `themeXP.mines.p37`): thanh menu Trò chơi ·
+  Trợ giúp; **ô 16 → 15 px** để bàn vẫn vừa: bảng đếm (49, 42, 141×29), bàn (49, 72, 141×141), ô (52 + 15c, 75 + 15r);
+  Trò chơi: Ván mới · Sơ cấp ✓ · Trung cấp / Cao cấp / Tùy chỉnh (mờ) · Dấu hỏi (mờ) · Thoát.
+- Phiếu: `docs/phieu_panel/2026-11-29-menu-tha-thanh-menu.md`
+- Đổi luật: Dò mìn bỏ "không có thanh menu" của P-.25 (ô 15 px); Trợ giúp của Trình quản lý tác vụ ghi `Giới thiệu Quản lý
+  tác vụ` (tên đầy đủ quá 236 px).
+- Cần firmware: dữ liệu mới — cách xem Chi tiết theo thư mục, bộ nhớ tạm + nhóm chữ số của Máy tính bỏ túi, tốc độ cập nhật
+  và "Thu nhỏ khi dùng" của Trình quản lý tác vụ (RAM, không lưu).
+
+**Việc cần làm trong code:**
+- Mọi cửa sổ có thanh menu: bấm mục → mở menu thả (bảng hằng trong flash), sáng mục dưới con trỏ, phím ↑ ↓ ← → Enter Esc,
+  chọn mục → làm việc như mô tả trong XP-Drop; đóng = vẽ lại phần bị che; `/api/state` báo menu đang mở.
+- Explorer: ▾ Quay lại / Xem ▾ (nút lõm + menu), cách xem Chi tiết cho Ảnh của tôi, Làm mới, Đóng; Tệp theo tệp đang chọn.
+- Máy tính bỏ túi: Chép / Dán, Nhóm chữ số. Trình quản lý tác vụ: Thoát, Thu nhỏ khi dùng, Làm mới ngay, tốc độ cập nhật
+  (0,5 / 1 / 4 s / dừng), Thu nhỏ / Đưa lên trước tác vụ đang chọn.
+- Kênh `Mines`: thanh menu, ô 15 px, bố cục mới; Trò chơi › Ván mới / Thoát.
+- Mục `Giới thiệu …` mở hộp Giới thiệu khi phiếu đó áp xong (trước đó: không làm gì).
+
 ## P-2026-11-29.36 — Soát lại theo Windows XP thật: Ảnh, thanh menu, Explorer, Start, Đăng xuất
 
 - **Ảnh** (`source/XP-Photo-Viewer.dc.html`, `XP-Photo-Slideshow.dc.html`; `screen_specs.md` §17 mục XP-Fix): cửa sổ =

@@ -1,6 +1,7 @@
 # Phiếu màn thiết bị: Menu thả cho mọi thanh menu XP (+ thanh menu Dò mìn, ▾ của Explorer)
 
-- Trạng thái: chờ thiết kế
+- Trạng thái: đã vẽ (P-2026-11-29.37) — chờ áp
+- Đã vẽ: P-2026-11-29.37
 - Ngày: 2026-11-29 · Nguồn: yêu cầu người dùng "làm tiếp chương trình XP còn thiếu" (bạn chọn: Hoàn thiện menu, Hộp
   Thuộc tính, Giới thiệu + Trợ giúp); người dùng 2026-11-28: tính năng mới phải dùng trọn, giống hệt Windows XP
 

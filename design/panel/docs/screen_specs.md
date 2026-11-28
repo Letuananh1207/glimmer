@@ -1844,6 +1844,8 @@ Nguồn `source/Photo-Empty.dc.html` · ảnh `screens/@2x/PhotoEmpty.png`
 
 ## 17. Kiểu XP (Luna) — giao diện toàn máy
 
+> **P-2026-11-29.37 — menu thả:** mọi mục thanh menu (Explorer, Máy tính bỏ túi, Trình quản lý tác vụ, Ghi chú, Xếp bài) mở menu thả XP; ▾ Quay lại / Xem ▾ của Explorer; cách xem Chi tiết; Dò mìn có thanh menu (ô 15 px) — xem mục XP-Drop.
+
 > **P-2026-11-29.36 — soát lại theo XP thật:** Ảnh = Picture Viewer (không tự chuyển) + Trình chiếu; thanh menu cho Máy tính bỏ túi / Xếp bài / Trình quản lý tác vụ; Explorer có thanh nút; Start (ghim, hay dùng 32 px, cột phải, Đăng xuất); Thùng rác góc dưới phải — xem mục XP-Fix.
 
 > **P-2026-11-29.35 — Xếp bài, Ghi chú, Phụ kiện / Trò chơi 2 mục:** xem mục XP-Sol, XP-Note.
@@ -3008,6 +3010,79 @@ chữ (24, 45), ▾ (84, 50)) · Tiến (94, 44; xám khi không có) · Lên (1
   (222, 64, 16×132).
 - Thùng rác: dải nút (2, 64, 236×26); ListView (6, 92, 228×102).
 
+### XP-Drop — menu thả của thanh menu (P-2026-11-29.37)
+
+> **P-2026-11-29.37 — mọi mục thanh menu mở menu thả như XP; Dò mìn có thanh menu.** Phiếu
+> `docs/phieu_panel/2026-11-29-menu-tha-thanh-menu.md`. Thành phần XP thật: *menu bar drop-down* (Explorer, Calculator,
+> Task Manager, Notepad, Solitaire, Minesweeper).
+
+Nguồn / ảnh: `XP-Ex-MenuFile|MenuEdit|MenuView|MenuTools|MenuHelp`, `XP-Ex-BackDrop`, `XP-Ex-ViewDrop`, `XP-Ex-Details`,
+`XP-Calc-MenuEdit|MenuView|MenuHelp`, `XP-TM-MenuFile|MenuOptions|MenuView|MenuWindow|MenuHelp`,
+`XP-Note-MenuEdit|MenuFormat|MenuView|MenuHelp`, `XP-Sol-MenuHelp`, `XP-Mines-Bar`, `XP-Mines-MenuGame`, `XP-Mines-MenuHelp`
+(`source/<tên>.dc.html`, `screens/@2x/<tên bỏ gạch>.png`).
+
+**Khung chung** (= menu XP P-.14 / P-.33):
+- Viền 1 px `#ACA899`, nền white; đệm trên / dưới 2 px; mục cao 17, vạch ngăn 7 (đường 1 px `#ACA899` tại +3, cách mép 2).
+- Chữ `JBMono-11` TL (x+17, mục+2) black; mục mờ xpDim `#ACA899`; mục mặc định `JBMono-12B`. ✓ bitmap 7×6 tại (x+5,
+  mục+5); • chấm 5×5 tại (x+6, mục+6) (chọn một trong nhóm); ▸ tam giác 4×7 tại (x+w−10, mục+5).
+- Mục dưới con trỏ: xpSelect `#316AC5` (x+2, mục, w−4, 17), chữ / dấu white — **cả mục mờ** (như XP), nhưng mục mờ không làm gì.
+- Rộng = `7 × số ký tự dài nhất + 25` (+12 khi có ▸). Đặt tại (x mục thanh menu, 39); tràn → x = 236 − rộng. Không ghi phím tắt.
+- Mục thanh menu đang mở: xpSelect (x, 22, 7 × ký tự + 8, 17) chữ white. Đóng menu = vẽ lại vùng menu che.
+- Menu con (▸) mở bên phải (x + w − 3, mục − 2); không đủ chỗ → bên trái (x − rộng con + 3). Mục cha giữ sáng.
+- Phím (trong menu đang mở): ↑ ↓ đi mục (bỏ vạch, đi qua mục mờ), → mở menu con / sang menu kế, ← đóng menu con / sang
+  menu trước, Enter chọn, Esc đóng. Nhấp ra ngoài = đóng.
+
+**Trợ giúp** (mọi chương trình): `Chủ đề trợ giúp` (mờ) · — · `Giới thiệu <tên>` → hộp Giới thiệu (phiếu
+`2026-11-29-gioi-thieu-tro-giup.md`). Tên: `Máy tính bỏ túi` (rộng 207, x 29), `Quản lý tác vụ` (200, x 36 — "Trình quản lý
+tác vụ" quá 236), `Ghi chú` (151, x 85), `Xếp bài` (151, x 66), `Dò mìn` (144, x 66), Explorer `Giới thiệu glimmer` (151, x 85;
+mục đầu `Trợ giúp và hỗ trợ` mờ).
+
+**Explorer** (thanh `Tệp` 2 · `Sửa` 31 · `Xem` 60 · `Công cụ` 89 · `Trợ giúp` 146):
+- Tệp (2, 39, 95): **`Mở`** · — · `Xoá` (→ Xác nhận xoá, P-.32) · `Đổi tên` (mờ) · `Thuộc tính` (→ hộp Thuộc tính, phiếu
+  riêng) · — · `Đóng`. Mục theo tệp đang chọn; không chọn gì → Mở / Xoá / Thuộc tính mờ. Ở Thùng rác: `Khôi phục` thay `Mở`.
+- Sửa (31, 39, 116): `Hoàn tác` · — · `Cắt` · `Chép` · `Dán` · — · `Chọn hết` · `Đảo vùng chọn` — **cả menu mờ** (máy chọn
+  một tệp, không có bộ nhớ tạm).
+- Xem (60, 39, 137): `Thanh công cụ ▸` (mờ) · `✓ Thanh trạng thái` (mờ) · — · `• Hình thu nhỏ` / `Chi tiết` · — · `Đi tới ▸`
+  (mờ) · `Làm mới` (đọc lại thư mục, vẽ lại nội dung).
+- Công cụ (78, 39, 158): `Tùy chọn thư mục...` (mờ).
+- **▾ Quay lại** (nhấp ▾ (84, 50)): nút lõm (80, 42, 12×20; viền `#ACA899` trên-trái, white dưới-phải); menu (4, 62, 104)
+  = các chỗ trong `back` mới nhất trên (≤ 4); chọn → nhảy tới đó (như XP: chỗ bỏ qua sang `forward`).
+- **Xem ▾** (nhấp (144…170, 44)): nút lõm (142, 42, 28×20); menu (127, 62, 109): `• Hình thu nhỏ` · `Chi tiết`.
+- **Chi tiết** (`XPExDetails`, Ảnh của tôi): ListView field (6, 66, 228×128); đầu cột (7, 67, 226×15) xpBody, vạch
+  `#ACA899` x 104 / 150; `Tên` (12, 68) · `Cỡ` (110, 68) · `Loại` (156, 68); dòng 18 từ y 84: biểu tượng ảnh 16 (10, +1), tên
+  (30, +2), cỡ `32 KB` (110), `Ảnh JPEG` (156); chọn = xpSelect (7, y, 210, 18); thanh cuộn XP (217, 84, 16×109); 6 dòng thấy.
+  Cách xem nhớ trong RAM theo thư mục (Thùng rác chỉ có Chi tiết).
+
+**Máy tính bỏ túi** (`Sửa` 2 · `Xem` 31 · `Trợ giúp` 60):
+- Sửa (2, 39, 53): `Chép` (số đang hiện vào bộ nhớ tạm của Máy tính bỏ túi, RAM 16 B) · `Dán` (mờ khi trống; dán = gõ số đó).
+- Xem (31, 39, 102): `• Chuẩn` · `Khoa học` (mờ) · — · `Nhóm chữ số` (✓ khi bật: `56,088.`; lưu trong RAM của cửa sổ).
+
+**Trình quản lý tác vụ** (`Tệp` 2 · `Tùy chọn` 31 · `Xem` 95 · `Cửa sổ` 124 · `Trợ giúp` 174):
+- Tệp (2, 39, 207): `Tác vụ mới (Chạy...)` (mờ) · — · `Thoát Trình quản lý tác vụ` (= đóng cửa sổ).
+- Tùy chọn (31, 39, 137): `✓ Luôn ở trên` (mờ) · `✓ Thu nhỏ khi dùng` (bật: Chuyển tới / Đưa lên trước thì thu nhỏ Trình
+  quản lý tác vụ) · `Ẩn khi thu nhỏ` (mờ).
+- Xem (94, 39, 142): `Làm mới ngay` · `Tốc độ cập nhật ▸` · — · `Chọn cột...` (mờ). Menu con (16, 56, 81): `Cao` (0,5 s) ·
+  `• Thường` (1 s) · `Thấp` (4 s) · `Tạm dừng` (đồ thị / số đứng yên).
+- Cửa sổ (120, 39, 116): `Xếp ngang` · `Xếp dọc` (mờ) · `Thu nhỏ` · `Phóng to` (mờ) · `Xếp chồng` (mờ) · `Đưa lên trước` —
+  tác động lên tác vụ đang chọn ở tab Ứng dụng; tab khác → cả menu mờ.
+
+**Ghi chú** (`Tệp` 2 · `Sửa` 31 · `Định dạng` 60 · `Xem` 131 · `Trợ giúp` 160):
+- Sửa (31, 39, 81): `Cắt` · `Chép` · `Dán` · `Xoá` · — · `Tìm...` · — · `Chọn hết` — cả menu mờ (chỉ xem).
+- Định dạng (60, 39, 116): `✓ Tự xuống dòng` (mờ, luôn bật) · `Phông chữ...` (mờ).
+- Xem (99, 39, 137): `Thanh trạng thái` (mờ — như XP khi Tự xuống dòng bật).
+
+**Xếp bài** — Trợ giúp (66, 39, 151) như trên.
+
+**Dò mìn có thanh menu** (`XPMinesBar`; thay bố cục P-.25, ô 16 → **15 px**):
+- Thanh menu (2, 22, 236×18) `Trò chơi` (2, w 64) · `Trợ giúp` (66, w 64); thân `#C0C0C0` (2, 40, 236×174).
+- Bảng đếm lõm 2 px (49, 42, 141×29), nền `#C0C0C0`; LED 41×25 (lõm 1 px) tại (53, 44) / (145, 44); mặt cười 26×26 (107, 43).
+- LED 7 đoạn (trong 39×23, mỗi số 13 px): đoạn 2 px vát, cách đầu 1 px — a y 1–2, g y 10–12, d y 20–21, cột trái x 1–2,
+  phải x 10–11; sáng `#FF0000`, tắt `#480000`.
+- Bàn lõm 3 px (49, 72, 141×141); ô (c, r) tại (52 + 15c, 75 + 15r), 15×15: chưa mở nổi 2 px; đã mở vạch `#808080` trên +
+  trái; số `JBMono-16B` căn giữa ô; cờ 9×9 tại (+3, +3); mìn 13×13 tại (+1, +1).
+- Trò chơi (2, 39, 109): `Ván mới` · — · `✓ Sơ cấp` · `Trung cấp` / `Cao cấp` / `Tùy chỉnh...` (mờ — 16×16 không vừa 240 px)
+  · — · `Dấu hỏi (?)` (mờ) · — · `Thoát`.
+
 ### XP-Pointer — con trỏ, mục sáng, nút hot, tắt máy (app là chuột / bàn phím / nút nguồn)
 
 > **P-2026-11-27.24 — Con trỏ chuột, mục đang sáng, tắt máy theo XP thật.**
@@ -3295,6 +3370,8 @@ trái), danh sách *most frequently used* ở cột trái Start, biểu tượng
 - Một trò chơi → để thẳng `Dò mìn`; có trò thứ hai → thư mục `Trò chơi ▸` như XP (vẽ sau).
 
 ### XP-Mines — Dò mìn (kênh `Mines`, skill Giải trí `fun`)
+
+> **P-2026-11-29.37 — có thanh menu `Trò chơi · Trợ giúp`:** ô 15 px, bảng đếm (49, 42), bàn (49, 72, 141×141) — thay tọa độ dưới đây; xem mục XP-Drop.
 
 > **P-2026-11-27.25 — Dò mìn như Minesweeper của XP.**
 

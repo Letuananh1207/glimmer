@@ -3475,6 +3475,39 @@
         "text": "Dò mìn",
         "font": "JBMono-12B",
         "w": 42
+      },
+      "p37": {
+        "menuBar": [
+          "Trò chơi",
+          "Trợ giúp"
+        ],
+        "cell": 15,
+        "counter": [
+          49,
+          42,
+          141,
+          29
+        ],
+        "ledLeft": [
+          53,
+          44
+        ],
+        "ledRight": [
+          145,
+          44
+        ],
+        "face": [
+          107,
+          43
+        ],
+        "board": [
+          49,
+          72,
+          141,
+          141
+        ],
+        "cellAt": "52+15c, 75+15r",
+        "led": "segments 2 px, tapered, 1 px gaps"
       }
     },
     "taskMgr": {
@@ -4046,6 +4079,34 @@
           "Công cụ",
           "Trợ giúp"
         ]
+      },
+      "details": {
+        "list": [
+          6,
+          66,
+          228,
+          128
+        ],
+        "header": [
+          7,
+          67,
+          226,
+          15
+        ],
+        "cols": {
+          "Tên": 12,
+          "Cỡ": 110,
+          "Loại": 156
+        },
+        "row": 18,
+        "firstRow": 84,
+        "scroll": [
+          217,
+          84,
+          16,
+          109
+        ],
+        "since": "P-2026-11-29.37"
       }
     },
     "addRemove": {
@@ -4355,6 +4416,43 @@
         "Hủy"
       ],
       "welcome": "log-on layout (P-.9) + tile Clawd, 'Để bắt đầu, nhấp tên bạn'"
+    },
+    "dropMenu": {
+      "xp": "menu bar drop-down",
+      "at": "menu bar item x, y 39; x = 236 - w when it overflows",
+      "border": "#ACA899",
+      "fill": "#FFFFFF",
+      "item": 17,
+      "separator": 7,
+      "pad": 2,
+      "text": [
+        17,
+        2
+      ],
+      "width": "7*longest+25 (+12 with submenu)",
+      "hot": "xpSelect, also on dim items",
+      "check": [
+        5,
+        5
+      ],
+      "radio": {
+        "at": [
+          6,
+          6
+        ],
+        "size": [
+          5,
+          5
+        ]
+      },
+      "subArrow": "x+w-10, item+5",
+      "submenu": "right at x+w-3, else left at x-w2+3; y = item-2",
+      "help": [
+        "Chủ đề trợ giúp (dim)",
+        "—",
+        "Giới thiệu <tên>"
+      ],
+      "since": "P-2026-11-29.37"
     }
   }
 }
