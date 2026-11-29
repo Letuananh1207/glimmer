@@ -477,6 +477,9 @@ static void handleApiGetSettings() {
     d[F("wallpaperMode")] = s.wallpaperMode;
     d[F("wallpaperPhoto")] = s.wallpaperPhoto;   // P-2026-11-29.39
     d[F("trayClock")]     = s.trayClock;
+    d[F("deskSort")]      = s.deskSort;       // P-2026-11-29.40
+    d[F("deskIcons")]     = s.deskIcons;
+    d[F("quickLaunch")]   = s.quickLaunch;
     d[F("nightMode")]     = s.nightMode;
     d[F("nightStartMin")] = s.nightStartMin;
     d[F("nightEndMin")]   = s.nightEndMin;
@@ -585,6 +588,9 @@ static void applyIfPresent(Settings& s, JsonDocument& d) {
     applyStr("wallpaperPhoto", s.wallpaperPhoto);
     if (s.wallpaperMode == 3 && !s.wallpaperPhoto.length()) s.wallpaperMode = 1;
     applyBool("trayClock",    s.trayClock);
+    applyU8 ("deskSort",      s.deskSort, 0, 1);   // P-2026-11-29.40
+    applyBool("deskIcons",    s.deskIcons);
+    applyBool("quickLaunch",  s.quickLaunch);
     applyBool("useFahrenheit", s.useFahrenheit);
     applyFloat("weatherLat", s.weatherLat);
     applyFloat("weatherLon", s.weatherLon);

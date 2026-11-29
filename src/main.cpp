@@ -488,7 +488,12 @@ static void relightMenu(const Control::Menu& was) {
     } else if (now.kind == XPCore::MENU_TURNOFF) XPTurnOff::relight(was.hover, now.hover);
     else if (now.kind == XPCore::MENU_LOGOFF) XPTurnOff::relightLogOff(was.hover, now.hover);
     else if (now.kind == XPCore::MENU_ALTTAB) XPAltTab::relight(was, now);
-    else if (now.kind == XPCore::MENU_DROP && was.folder >= 0 && was.folder != now.folder) {
+    else if (XPCore::contextMenu(now.kind) && was.folder >= 0 && was.folder != now.folder) {
+        int16_t r[4];   // P-2026-11-29.40: the sub-menu went: only its box repaints (the menu drawn with it)
+        XPMenu::ctxSubRect(was, r);
+        if (r[2]) repaintRect(r[0], r[1], r[2], r[3]);
+        XPMenu::draw(now);
+    } else if (now.kind == XPCore::MENU_DROP && was.folder >= 0 && was.folder != now.folder) {
         int16_t r[3][4];   // P-2026-11-29.37: the sub-menu went: only its box repaints (the menu drawn with it)
         XPMenu::dropRects(was, r);
         repaintRect(r[1][0], r[1][1], r[1][2], r[1][3]);
@@ -861,6 +866,10 @@ static InputCore::Scene inputScene() {
     s.logon = name && !strcmp(name, "LogOn");
     s.slideshow = name && !strcmp(name, "Slideshow");
     s.about = aboutShown();
+    if (XPCore::contextMenu(s.menu) && g_menu.folder >= 0) {   // P-2026-11-29.40: its sub-menu
+        s.dropCtx = mainDropCtx();
+        s.dropSub = g_menu.folder;
+    }
     s.modal = s.about || (s.shown == XPCore::PROG_SOL && g_sol.box) || (s.shown == XPCore::PROG_NOTE && g_note.open)
            || (s.shown == XPCore::PROG_EXPLORER && g_explorerView.confirm != ExplorerCore::CONFIRM_NONE);
     if (s.menu == XPCore::MENU_DROP) {   // P-2026-11-29.37
@@ -1266,6 +1275,8 @@ Drop::Ctx mainDropCtx() {
     c.exNBack = v.nBack;
     for (int i = 0; i < v.nBack && i < 4; i++) c.exBack[i] = v.back[i];
     c.about = true;   // P-2026-11-29.38
+    c.deskIcons = g_settings.deskIcons;       // P-2026-11-29.40
+    c.quickLaunch = g_settings.quickLaunch;
     c.props = true;   // P-2026-11-29.39
     c.calcClip = g_calc.hasClip;
     c.calcGroup = g_calc.group;
@@ -1349,6 +1360,14 @@ static void taskToFront(int p) {
 static bool dropDo(int prog, uint8_t label, int index) {
     using namespace Drop;
     if (label == L_CLOSE || label == L_EXIT || label == L_EXIT_TM) { closeShown(prog); return true; }
+    if (label == L_SORT_NAME || label == L_SORT_TYPE || label == L_SHOW_ICONS || label == L_QUICK) {   // P-.40
+        if (label == L_SORT_NAME || label == L_SORT_TYPE) g_settings.deskSort = label == L_SORT_NAME ? 1 : 0;
+        else if (label == L_SHOW_ICONS) g_settings.deskIcons = !g_settings.deskIcons;
+        else g_settings.quickLaunch = !g_settings.quickLaunch;
+        Storage::save(g_settings);
+        mainSettingsChanged();
+        return false;
+    }
     if (label == L_ABOUT) {   // P-2026-11-29.38: the box over this window, its numbers read now
         g_about.prog = (int8_t)prog;
         g_about.heapKB = (uint16_t)(ESP.getFreeHeap() / 1024);
@@ -1648,6 +1667,11 @@ static void applyClick(const InputCore::Action& a) {
         }
         case ACT_DROP: {        // an item chosen: the menu goes, the window does it
             const Control::Menu was = g_menu;
+            if (was.kind != XPCore::MENU_DROP) {   // P-.40: a context menu's sub-menu — the menu goes as it always did
+                dropDo(a.prog, (uint8_t)a.arg, a.x);
+                showMenu(XPCore::MENU_NONE);
+                break;
+            }
             g_menu = Control::Menu();
             if (!dropDo(a.prog, (uint8_t)a.arg, a.x)) {
                 int16_t r[3][4];
@@ -2024,22 +2048,45 @@ static void pointerTick() {
     }
     // Stage 3: a context menu the device opened lights the item under the pointer (dim ones too, as XP); only when
     // the pointer moves onto another item, so an arrow key's pick stays while it rests.
-    static int8_t ptrItem = -2;
+    static int8_t ptrItem = -2, ptrSub = -2;
+    static uint32_t subAt = 0;   // P-2026-11-29.40: ▸ opens its sub-menu after the pointer rests 400 ms (XP)
     if (mouse && Cursor::deviceDriven() && XPCore::contextMenu(g_menu.kind)) {
         int mx = g_menu.x, my = g_menu.y;
         XPCore::menuClamp(g_menu.kind, mx, my);
+        const bool hasSub = g_menu.kind == XPCore::MENU_DESKTOP || g_menu.kind == XPCore::MENU_TASKBAR;
+        int8_t si = -2;
+        if (g_menu.folder >= 0) {   // over the open sub-menu: its item lit
+            const Drop::Built p = Drop::ctxParent(mx, my, XPCore::menuW(g_menu.kind));
+            const Drop::Built sb = Drop::build(g_menu.folder, mainDropCtx(), &p);
+            if (Drop::has(sb, x, y)) si = (int8_t)Drop::itemAt(sb, x, y);
+        }
         bool inside = false;
-        const int8_t it = (int8_t)InputCore::menuItemAt(g_menu.kind, mx, my, x, y, inside);
-        if (it != ptrItem) {
-            ptrItem = it;
-            if (it != g_menu.hover) {
-                g_menu.hover = it;
-                XPMenu::draw(g_menu);
-                Cursor::overlay();
+        const int8_t it = si != -2 ? g_menu.hover : (int8_t)InputCore::menuItemAt(g_menu.kind, mx, my, x, y, inside);
+        if (si != -2) {
+            if (si != ptrSub) {
+                ptrSub = si;
+                if (si != g_menu.fitem) applyClick(InputCore::dropHover(XPCore::PROG_NONE, g_menu.hover, g_menu.folder, si));
             }
+        } else if (it != ptrItem || ptrSub != -2) {
+            ptrItem = it;
+            ptrSub = -2;
+            if (it != g_menu.hover || (g_menu.folder >= 0 && it != 0 && it >= 0)) {
+                Control::Menu m = g_menu;
+                m.hover = it;
+                if (it >= 0 && it != 0) { m.folder = -1; m.fitem = -1; }   // another item: the sub-menu goes
+                mainSetMenu(m);
+            }
+            subAt = hasSub && it == 0 && g_menu.folder < 0 ? millis() + 400 : 0;
+        }
+        if (subAt && (int32_t)(millis() - subAt) >= 0) {
+            subAt = 0;
+            if (g_menu.hover == 0 && g_menu.folder < 0)
+                applyClick(InputCore::dropHover(XPCore::PROG_NONE, 0, g_menu.kind == XPCore::MENU_DESKTOP
+                                                                      ? Drop::M_DESK_ARRANGE : Drop::M_BAR_TOOLBARS, -1));
         }
     } else {
-        ptrItem = -2;
+        ptrItem = ptrSub = -2;
+        subAt = 0;
     }
     // P-2026-11-29.37: over a drop-down (XP): its item lit (dim ones too), ▸ opens its sub-menu, the sub-menu's item
     // lit; another item of the same menu bar opens that menu. Only when the pointer moves onto something else.
@@ -2523,6 +2570,9 @@ void setup() {
     Wallpaper::setMode(g_settings.wallpaperMode);   // P-2026-11-28.30
     Wallpaper::setCenter(g_settings.wallpaperPhoto.c_str());   // P-2026-11-29.39
     XPCore::trayClock() = g_settings.trayClock;
+    XPCore::quickLaunch() = g_settings.quickLaunch;   // P-2026-11-29.40
+    XPCore::deskShow() = g_settings.deskIcons;
+    XPCore::deskByName() = g_settings.deskSort == 1;
     Trash::begin();                                 // P-2026-11-28.32 (after Photos: it re-adopts nothing)
     Api::refreshCred(g_settings, g_claude, g_codex);
 
@@ -2740,9 +2790,19 @@ void mainSettingsChanged() {
     Display::setInvert(g_settings.invertDisplay);
     Wallpaper::setMode(g_settings.wallpaperMode);      // P-2026-11-28.30
     Wallpaper::setCenter(g_settings.wallpaperPhoto.c_str());   // P-2026-11-29.39
-    if (XPCore::trayClock() != g_settings.trayClock) {          //   Hiện đồng hồ: the tray narrows / widens
+    // Hiện đồng hồ (P-.39), Khởi chạy nhanh (P-.40): the taskbar's layout changes — drawn again.
+    if (XPCore::trayClock() != g_settings.trayClock || XPCore::quickLaunch() != g_settings.quickLaunch) {
         XPCore::trayClock() = g_settings.trayClock;
+        XPCore::quickLaunch() = g_settings.quickLaunch;
         if (Taskbar::shown()) { Taskbar::draw(barState(millis()), g_settings.clock24h); Cursor::overlay(); }
+    }
+    if (XPCore::deskShow() != g_settings.deskIcons || XPCore::deskByName() != (g_settings.deskSort == 1)) {
+        XPCore::deskShow() = g_settings.deskIcons;   // P-2026-11-29.40: the desktop's icons
+        XPCore::deskByName() = g_settings.deskSort == 1;
+        if (g_activeCount && isHome(kChannels[g_activeIdx[g_activePtr]].name) && g_menu.kind == XPCore::MENU_NONE) {
+            drawActive();
+            Cursor::overlay();
+        }
     }
     Storage::applyTimezone(g_settings);
     applyBrightness();

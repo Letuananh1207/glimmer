@@ -222,6 +222,7 @@ inline bool logOnTurnOff(int x, int y) { return rect(6, 214, 104, 22).has(x, y);
 // ── Hot buttons (XP Luna hot tracking) ──────────────────────────────────────
 
 constexpr int8_t kHotNone = -1, kHotMin = 10, kHotClose = 11;   // 0.. = taskbar slot
+constexpr int8_t kHotQuick = 12;   // P-2026-11-29.40: Khởi chạy nhanh › Hiện màn nền (a flat button, lit under the mouse)
 
 inline Rect captionRect(int8_t hot) {
     if (hot == kHotMin) return rect(184, 3, 16, 16);
@@ -231,6 +232,7 @@ inline Rect captionRect(int8_t hot) {
 
 inline Rect hotRect(int8_t hot) {
     if (hot >= 0 && hot < XPCore::kSlots) return rect(XPCore::buttonX(hot), XPCore::kBtnY, XPCore::kBtnW, XPCore::kBtnH);
+    if (hot == kHotQuick) return rect(73, 217, 20, 20);
     return captionRect(hot);
 }
 
@@ -239,6 +241,7 @@ inline Rect hotRect(int8_t hot) {
 inline int8_t hotAt(const XPCore::BarState& bar, bool caption, int x, int y) {
     for (int i = 0; i < XPCore::slotsFor(bar.trayWeather); i++)
         if (bar.prog[i] >= 0 && hotRect((int8_t)i).has(x, y)) return (int8_t)i;
+    if (XPCore::quickLaunch() && hotRect(kHotQuick).has(x, y)) return kHotQuick;
     if (caption) {
         if (captionRect(kHotMin).has(x, y)) return kHotMin;
         if (captionRect(kHotClose).has(x, y)) return kHotClose;

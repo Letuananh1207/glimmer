@@ -42,6 +42,11 @@ inline Icon& propsIcon() { static Icon i = ICON_PICTURES; return i; }
 inline char* propsTitle() { static char t[40] = "Thuộc tính"; return t; }
 // P-2026-11-29.39 (XP-Prop-Taskbar): Hiện đồng hồ — the tray clock shows (setting showClock; main.cpp keeps it).
 inline bool& trayClock() { static bool on = true; return on; }
+// P-2026-11-29.40 (XP-CtxMore): Khởi chạy nhanh on the taskbar (setting quickLaunch), the desktop's icons shown
+// (deskIcons) and their order (deskSort: 0 by type = the packs, 1 by name). main.cpp keeps them.
+inline bool& quickLaunch() { static bool on = false; return on; }
+inline bool& deskShow() { static bool on = true; return on; }
+inline bool& deskByName() { static bool on = false; return on; }
 
 // Which button a channel presses (by kChannels[] name). Attention cards are
 // Claude windows (their button lights orange instead when the card needs you).
@@ -167,7 +172,9 @@ inline Icon progIcon(int p) {
 
 // Button geometry (token themeXP.taskbar.buttons): 28×20 at x 71 + 30k, y 217.
 constexpr int kBtnX0 = 71, kBtnStep = 30, kBtnW = 28, kBtnH = 20, kBtnY = 217;
-inline int buttonX(int slot) { return kBtnX0 + kBtnStep * slot; }
+// P-2026-11-29.40: with Khởi chạy nhanh the buttons start at x 99 (its grips x 70 / 94, Hiện màn nền (75, 219)).
+constexpr int kBtnX0Quick = 99;
+inline int buttonX(int slot) { return (quickLaunch() ? kBtnX0Quick : kBtnX0) + kBtnStep * slot; }
 
 // Badge glyph: 0 → none (-1), 1..9 → that digit, > 9 → 10 ('+').
 inline int badgeGlyph(int count) {
@@ -210,7 +217,7 @@ inline int trayX(bool weather) {
     return weather ? kTrayXWeather + kTrayClockW : 236;
 }
 inline int trayIconX(bool weather) { return trayX(weather) + 4; }   // the weather icon 16×14
-inline int slotsFor(bool weather) { return weather ? 3 : kSlots; }
+inline int slotsFor(bool weather) { return (weather ? 3 : kSlots) - (quickLaunch() ? 1 : 0); }
 
 // Slots from the open windows [open] (opening order, [n] of them): the last
 // [slots] (≤ kSlots); [top] pressed when it is the program on screen ([shown]).
@@ -355,11 +362,18 @@ constexpr int kDeskTrash = -2;              // DeskIcon::prog of the trash
 constexpr int kDeskPerCol = 4;
 struct DeskIcon { int8_t prog; int16_t cx, y; };
 inline int deskIcons(const char* skillsOn, DeskIcon* out) {
+    if (!deskShow()) return 0;                               // P-2026-11-29.40: Hiện biểu tượng off — the trash too (XP)
     int8_t col1[kDeskMax]; int n1 = 0;
-    if (Skill::inList(skillsOn, "agent")) { col1[n1++] = PROG_CLAUDE; col1[n1++] = PROG_CODEX; }
-    if (Skill::inList(skillsOn, "photo")) col1[n1++] = PROG_PHOTO;
+    const bool agent = Skill::inList(skillsOn, "agent"), photo = Skill::inList(skillsOn, "photo");
     const bool fun = Skill::inList(skillsOn, "fun");
-    const bool funCol1 = fun && n1 + 1 <= kDeskPerCol;      // room for Dò mìn
+    const bool funCol1 = fun && (agent ? 2 : 0) + (photo ? 1 : 0) + 1 <= kDeskPerCol;   // room for Dò mìn
+    if (deskByName()) {   // P-2026-11-29.40 Sắp xếp › Tên: Vietnamese order — Ảnh · Claude · Codex · Dò mìn
+        if (photo) col1[n1++] = PROG_PHOTO;
+        if (agent) { col1[n1++] = PROG_CLAUDE; col1[n1++] = PROG_CODEX; }
+    } else {              // › Loại: the packs (as before)
+        if (agent) { col1[n1++] = PROG_CLAUDE; col1[n1++] = PROG_CODEX; }
+        if (photo) col1[n1++] = PROG_PHOTO;
+    }
     if (funCol1) col1[n1++] = PROG_MINES;
     int n = 0;
     for (int i = 0; i < n1; i++) out[n++] = {col1[i], 40, (int16_t)(8 + 48 * i)};

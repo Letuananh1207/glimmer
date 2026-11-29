@@ -57,6 +57,10 @@ Settings Storage::load() {
     s.wallpaperPhoto = doc[F("wallpaper_photo")] | "";
     if (s.wallpaperMode == 3 && !s.wallpaperPhoto.length()) s.wallpaperMode = 1;
     s.trayClock     = doc[F("tray_clock")]     | true;
+    s.deskSort      = doc[F("desk_sort")]      | 0;
+    if (s.deskSort > 1) s.deskSort = 0;
+    s.deskIcons     = doc[F("desk_icons")]     | true;
+    s.quickLaunch   = doc[F("quick_launch")]   | false;
     // Night: minute-precision window + mode. Older configs stored whole hours
     // and an on/off dim flag; translate those once on load.
     if (!doc[F("night_mode")].isNull()) {
@@ -131,6 +135,9 @@ bool Storage::save(const Settings& s) {
     doc[F("wallpaper_mode")]= s.wallpaperMode;
     doc[F("wallpaper_photo")] = s.wallpaperPhoto;
     doc[F("tray_clock")]    = s.trayClock;
+    doc[F("desk_sort")]     = s.deskSort;
+    doc[F("desk_icons")]    = s.deskIcons;
+    doc[F("quick_launch")]  = s.quickLaunch;
     doc[F("night_mode")]      = s.nightMode;
     doc[F("night_start_min")] = s.nightStartMin;
     doc[F("night_end_min")]   = s.nightEndMin;

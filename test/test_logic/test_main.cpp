@@ -1694,6 +1694,8 @@ void test_menu_bar() {
     TEST_ASSERT_EQUAL(Drop::L_EXIT, a.arg);
 }
 
+static InputCore::Scene deskScene(const char* skills);
+
 // P-2026-11-29.39 XP-Prop: the Thuộc tính window, Hiện đồng hồ (the tray), Đặt làm hình nền in Display Properties.
 void test_props() {
     using namespace Props;
@@ -1755,6 +1757,51 @@ void test_props() {
     DisplayCore::Saved sv{3, 0, 80, true, true};
     TEST_ASSERT_EQUAL(3, DisplayCore::hitAt(dv, sv, false, 120, 63 + 2 * 16 + 4).value);
     TEST_ASSERT_EQUAL(1, DisplayCore::hitAt(dv, sv, false, 120, 63 + 16 + 4).value);
+    // P-2026-11-29.40 XP-CtxMore: Sắp xếp biểu tượng ▸ (sub-menu against the right edge), the icons by name / hidden,
+    // Khởi chạy nhanh (buttons from x 99, one slot less, its Hiện màn nền).
+    {
+    using namespace InputCore;
+    Drop::Ctx c{};
+    c.deskIcons = true;
+    const Drop::Built par = Drop::ctxParent(4, 30, 166);
+    const Drop::Built ar = Drop::build(Drop::M_DESK_ARRANGE, c, &par);
+    TEST_ASSERT_EQUAL(106, ar.x); TEST_ASSERT_EQUAL(30, ar.y); TEST_ASSERT_EQUAL(137, ar.h);
+    TEST_ASSERT_TRUE(ar.flags[Drop::rowOf(ar, 6)] & Drop::CHECK);      // ✓ Hiện biểu tượng
+    const Drop::Built par2 = Drop::ctxParent(62, 35, 177);
+    TEST_ASSERT_EQUAL(2, Drop::build(Drop::M_BAR_TOOLBARS, c, &par2).x);
+    Scene d = deskScene("agent,weather,clock");
+    d.menu = XPCore::MENU_DESKTOP;
+    d.menuX = 4; d.menuY = 30;
+    d.dropSub = Drop::M_DESK_ARRANGE;
+    d.dropCtx = c;
+    Action a = leftClick(d, 150, 30 + 2 + 8, false);                    // Tên (in the sub-menu, over its parent)
+    TEST_ASSERT_EQUAL(ACT_DROP, a.kind);
+    TEST_ASSERT_EQUAL(Drop::L_SORT_NAME, a.arg);
+    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(d, 150, 30 + 2 + 17 + 8, false).kind);   // Kích thước: dim
+    d.fitem = 0;
+    TEST_ASSERT_EQUAL(ACT_DROP_HOVER, keyAction(d, KEY_LEFT, 0, false).kind);        // ← closes it
+    TEST_ASSERT_EQUAL(Drop::M_NONE, keyAction(d, KEY_LEFT, 0, false).x);
+    XPCore::DeskIcon ic[XPCore::kDeskMax];
+    XPCore::deskByName() = true;
+    TEST_ASSERT_EQUAL(5, XPCore::deskIcons("agent,photo,fun", ic));
+    TEST_ASSERT_EQUAL(XPCore::PROG_PHOTO, ic[0].prog);                   // Ảnh · Claude · Codex · Dò mìn
+    TEST_ASSERT_EQUAL(XPCore::PROG_CLAUDE, ic[1].prog);
+    TEST_ASSERT_EQUAL(XPCore::PROG_MINES, ic[3].prog);
+    XPCore::deskByName() = false;
+    TEST_ASSERT_EQUAL(XPCore::PROG_CLAUDE, (XPCore::deskIcons("agent,photo,fun", ic), ic[0].prog));
+    XPCore::deskShow() = false;
+    TEST_ASSERT_EQUAL(0, XPCore::deskIcons("agent,photo,fun", ic));      // the trash too (XP)
+    XPCore::deskShow() = true;
+    XPCore::quickLaunch() = true;
+    TEST_ASSERT_EQUAL(99, XPCore::buttonX(0));
+    TEST_ASSERT_EQUAL(2, XPCore::slotsFor(true));
+    TEST_ASSERT_EQUAL(3, XPCore::slotsFor(false));
+    Scene q = deskScene("agent,weather,clock");
+    TEST_ASSERT_EQUAL(ACT_SHOW_DESKTOP, leftClick(q, 80, 225, false).kind);
+    TEST_ASSERT_EQUAL(PointerCore::kHotQuick, PointerCore::hotAt(q.bar, false, 80, 225));
+    XPCore::quickLaunch() = false;
+    TEST_ASSERT_EQUAL(71, XPCore::buttonX(0));
+    }
 }
 
 // P-2026-11-29.37 XP-Drop: every menu bar's drop-downs — place, rows, the window's state, mouse and keys.
@@ -3196,14 +3243,18 @@ void test_taskbar_menu() {
     m.menuX = 70; m.menuY = 86;
     // Rows: Thanh cong cu (dim), sep, 3 x Xep cua so (dim), Hien man nen, sep, Trinh quan ly tac vu, sep, Khoa, Thuoc tinh (dim).
     const int y0 = 86 + XPCore::kMenuPad;
-    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(m, 100, y0 + 8, false).kind);
+    a = leftClick(m, 100, y0 + 8, false);                          // P-2026-11-29.40: Thanh công cụ ▸ opens
+    TEST_ASSERT_EQUAL(ACT_DROP_HOVER, a.kind);
+    TEST_ASSERT_EQUAL(Drop::M_BAR_TOOLBARS, a.x);
     TEST_ASSERT_EQUAL(ACT_NONE, leftClick(m, 100, y0 + 17 + 7 + 8, false).kind);           // Xếp chồng: dim
     a = leftClick(m, 100, y0 + 17 + 7 + 3 * 17 + 8, false);
     TEST_ASSERT_EQUAL(ACT_SHOW_DESKTOP, a.kind);
     a = leftClick(m, 100, y0 + 5 * 17 + 2 * 7 + 8, false);
     TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
     TEST_ASSERT_EQUAL(XPCore::PROG_TASKMGR, a.prog);
-    // Keys: Down from nothing lights Hien man nen (the first usable), then Trinh quan ly tac vu.
+    // Keys: Down from nothing lights Thanh công cụ (usable since P-.40), then Hien man nen, Trinh quan ly tac vu.
+    TEST_ASSERT_EQUAL(0, keyAction(m, KEY_DOWN, 0, false).arg);
+    m.hover = 0;
     TEST_ASSERT_EQUAL(4, keyAction(m, KEY_DOWN, 0, false).arg);
     m.hover = 4;
     TEST_ASSERT_EQUAL(5, keyAction(m, KEY_DOWN, 0, false).arg);

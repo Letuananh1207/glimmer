@@ -654,7 +654,7 @@ _BTN_PROG = {"claude": "Claude", "photo": "Photo", "weather": "Weather", "clock"
 
 
 def taskbar(sc, *, active="claude", windows=None, top=None, flash=False, badge=1, clock="14:32",
-            tray_weather=False, start_down=False, **_old):
+            tray_weather=False, start_down=False, quick=False, **_old):
     """Taskbar::draw. windows = open programs in opening order (last 4 shown — last 3 with the
     weather tray, P-2026-11-26.15), top = the one on top (pressed while it shows). Legacy callers
     pass active = the button of the only open window."""
@@ -662,7 +662,8 @@ def taskbar(sc, *, active="claude", windows=None, top=None, flash=False, badge=1
         windows = [_BTN_PROG[active]] if active else []
         top = windows[0] if windows else None
     tray_x = 176 if tray_weather else 196
-    windows = windows[-(3 if tray_weather else 4):]
+    windows = windows[-((3 if tray_weather else 4) - (1 if quick else 0)):]
+    x0 = 99 if quick else 71   # P-2026-11-29.40: Khởi chạy nhanh
     task_bands(sc, 0, tray_x, 0, 25)
     for r in range(26):                                   # start button
         edge = 67 - START_INSET[r]
@@ -675,8 +676,13 @@ def taskbar(sc, *, active="claude", windows=None, top=None, flash=False, badge=1
     draw_flag(sc, 7, 221, 1)
     sc.bits(START_BITS, 41, 26, 222, X["START_SHADOW"])
     sc.bits(START_BITS, 41, 25, 221, X["WHITE"])
+    if quick:
+        for gx in (70, 94):
+            for y in range(218, 234, 3):
+                sc.rect(gx, y, 2, 2, hx("5A8EE8")); sc.pixel(gx + 1, y + 1, hx("0B3CA8"))
+        color_icon(sc, "display", 75, 219)
     for slot, prog in enumerate(windows):
-        x = 71 + 30 * slot
+        x = x0 + 30 * slot
         claude = prog == "Claude"
         look = "flash" if claude and flash else "pressed" if prog == top else "normal"
         edge, fill = {"flash": ("FLASH_EDGE", "FLASH"), "pressed": ("BTN_PRESSED_EDGE", "BTN_PRESSED"),
@@ -724,7 +730,7 @@ MENU_GLYPH = {
               (7, 10, 1, 1)],
 }
 # P-2026-11-29.33 (xp_menu.cpp): (label, dim, arrow, glyph, bold)
-MENU_BAR = [("Thanh công cụ", True, True), None, ("Xếp chồng cửa sổ", True, False),
+MENU_BAR = [("Thanh công cụ", False, True), None, ("Xếp chồng cửa sổ", True, False),
             ("Xếp ngang cửa sổ", True, False), ("Xếp dọc cửa sổ", True, False), ("Hiện màn nền", False, False), None,
             ("Trình quản lý tác vụ", False, False), None, ("Khoá thanh tác vụ", True, False, "check"),
             ("Thuộc tính", False, False)]
@@ -1183,10 +1189,17 @@ DESK_TRASH = [0x07F8, 0x0FFC, 0x1FFE, 0x0AA8, 0x0AA8, 0x0AA8, 0x0AA8, 0x0AA8, 0x
 
 
 # XPCore::deskIcons (P-2026-11-26.14 XP-Desk): column 0 Claude, Codex, Ảnh, trash; column 1 Thời tiết, Đồng hồ.
+DESK = {"by_name": False, "show": True}   # P-2026-11-29.40: Sắp xếp › Tên, ✓ Hiện biểu tượng
+
+
 def desk_icons(skills, one_col=True):
     """XPCore::deskIcons — P-2026-11-26.17: one column x 40, no Weather / Clock (older designs: one_col=False).
     P-2026-11-27.25: Dò mìn before the trash, or column 2 (120, 8) when column 1 has 4 already."""
-    col0 = (["Claude", "Codex"] if "agent" in skills else []) + (["Photo"] if "photo" in skills else [])
+    if not DESK["show"]:
+        return []
+    agent = ["Claude", "Codex"] if "agent" in skills else []
+    photo = ["Photo"] if "photo" in skills else []
+    col0 = photo + agent if DESK["by_name"] else agent + photo
     if "fun" in skills and len(col0) + 1 <= 4:
         col0.append("Mines")
     out = [(p, 40, 8 + 48 * i) for i, p in enumerate(col0)]
@@ -3421,6 +3434,39 @@ SCREENS_P39 = [
     ("Đặt làm hình nền", "XP-Desk-PhotoCenter", lambda s: desktop(s, one_col=True, center=2), "XPDeskPhotoCenter"),
 ]
 
+# ── P-2026-11-29.40 XP-CtxMore ──
+DROP["desk_arrange"] = (130, [("Tên", ""), ("Kích thước", "d"), ("Loại", ""), ("Sửa đổi", "d"), None,
+                              ("Tự sắp xếp", "dc"), ("Căn theo lưới", "dc"), None, ("Hiện biểu tượng", "c")])
+DROP["bar_toolbars"] = (130, [("Địa chỉ", "d"), ("Liên kết", "d"), ("Màn nền", "d"), ("Khởi chạy nhanh", "")])
+
+
+def _with_desk(by_name=False, show=True):
+    def wrap(f):
+        def run(s):
+            DESK.update(by_name=by_name, show=show)
+            try:
+                f(s)
+            finally:
+                DESK.update(by_name=False, show=True)
+        return run
+    return wrap
+
+
+SCREENS_P40 = [
+    ("Sắp xếp biểu tượng ▸", "XP-Menu-DeskArrange",
+     lambda s: (desktop(s, one_col=True), menu(s, "desktop", 4, 30, hover=0), drop_menu(s, "desk_arrange", 106, 30, 0),
+                cursor(s, "arrow", 130, 40)), "XPMenuDeskArrange"),
+    ("Desktop · theo tên", "XP-Desk-SortName", _with_desk(by_name=True)(lambda s: desktop(s, one_col=True)), "XPDeskSortName"),
+    ("Desktop · không biểu tượng", "XP-Desk-NoIcons", _with_desk(show=False)(lambda s: desktop(s, one_col=True)),
+     "XPDeskNoIcons"),
+    ("Thanh công cụ ▸", "XP-Menu-Toolbars",
+     lambda s: (desktop(s, one_col=True), menu(s, "taskbar", 62, 35, hover=0), drop_menu(s, "bar_toolbars", 2, 35, 3),
+                cursor(s, "arrow", 60, 95)), "XPMenuToolbars"),
+    ("Khởi chạy nhanh", "XP-Taskbar-QuickLaunch",
+     lambda s: (desktop(s, one_col=True), taskbar(s, windows=["Claude", "Photo"], top=None, tray_weather=True, badge=0,
+                                                 quick=True)), "XPTaskbarQuickLaunch"),
+]
+
 SCREENS_P37 = [   # P-2026-11-29.37 XP-Drop (Explorer)
     ("Explorer › Tệp", "XP-Ex-MenuFile", lambda s: (explorer(s, "photos", sel=2, back=True, drop="ex_file", drop_hover=0),
                                                     cursor(s, "arrow", 40, 47)), "XPExMenuFile"),
@@ -3511,6 +3557,7 @@ SCREENS = [
     *SCREENS_P37,                                                        # P-2026-11-29.37
     *SCREENS_P38,                                                        # P-2026-11-29.38
     *SCREENS_P39,                                                        # P-2026-11-29.39
+    *SCREENS_P40,                                                        # P-2026-11-29.40
 ]
 
 

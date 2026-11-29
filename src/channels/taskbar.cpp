@@ -3,6 +3,7 @@
 // P-2026-11-26.14: one button per open window, no slide progress).
 
 #include "taskbar.h"
+#include "pointer_core.h"
 #include "xp.h"
 #include "display.h"
 #include "theme.h"
@@ -135,6 +136,20 @@ void paintTray(bool weather) {
     paintClock();
 }
 
+// P-2026-11-29.40 (XP-Taskbar-QuickLaunch): grips at x 70 / 94 (2×2 #5A8EE8 + a #0B3CA8 dot, every 3 px from y 218),
+// Hiện màn nền 16 at (75, 219), a flat button: an edge only while the mouse is on it.
+void paintQuick() {
+    if (!quickLaunch()) return;
+    bands(68, 31, 0, 25);
+    for (int gx : {70, 94})
+        for (int y = 218; y <= 233; y += 3) {
+            tft.fillRect(gx, y, 2, 2, 0x5C7D);        // #5A8EE8
+            tft.drawPixel(gx + 1, y + 1, 0x09F5);     // #0B3CA8
+        }
+    if (XP::hot() == PointerCore::kHotQuick) tft.drawRect(73, 217, 20, 20, TASK_HI);
+    XP::drawColorIcon(ICON_DISPLAY, 75, 219);
+}
+
 }  // namespace
 
 namespace Taskbar {
@@ -144,6 +159,7 @@ void draw(const BarState& s, bool h24) {
     s_shown = true;
     bands(0, trayX(s.trayWeather), 0, 25);   // behind the start's rounded edge + gaps between buttons
     paintStart(s.startDown);
+    paintQuick();
     for (int i = 0; i < slotsFor(s.trayWeather); i++) if (s.prog[i] >= 0) paintSlot(i, s);
     clockText(h24, s_clock, sizeof(s_clock));
     paintTray(s.trayWeather);
@@ -168,6 +184,7 @@ void repaint() {
     if (!s_shown) return;
     bands(0, trayX(s_state.trayWeather), 0, 25);
     paintStart(s_state.startDown);
+    paintQuick();
     for (int i = 0; i < slotsFor(s_state.trayWeather); i++) if (s_state.prog[i] >= 0) paintSlot(i, s_state);
     paintTray(s_state.trayWeather);
 }

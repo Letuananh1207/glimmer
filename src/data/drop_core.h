@@ -37,6 +37,8 @@ enum Label : uint8_t {
     L_NEW, L_OPENDOTS, L_SAVE, L_SAVEAS, L_PRINT, L_EXIT, L_FIND, L_WRAP, L_FONT,   // Ghi chú (Thoát: all games too)
     L_NEWGAME, L_DRAW, L_OPTIONS,                                            // Xếp bài
     L_BEGINNER, L_INTER, L_EXPERT, L_CUSTOM, L_MARKS,                        // Dò mìn
+    L_SORT_NAME, L_SORT_SIZE, L_SORT_TYPE, L_SORT_DATE, L_AUTO, L_GRID, L_SHOW_ICONS,   // P-.40 Sắp xếp biểu tượng ▸
+    L_ADDRESS, L_LINKS, L_DESKBAR, L_QUICK,                                  //   Thanh công cụ ▸
     L_COUNT,
     L_SEP = 0xFF,
 };
@@ -50,6 +52,7 @@ enum Menu : int8_t {
     M_NOTE_FILE, M_NOTE_EDIT, M_NOTE_FORMAT, M_NOTE_VIEW, M_NOTE_HELP,
     M_SOL_GAME, M_SOL_HELP,
     M_MINES_GAME, M_MINES_HELP,
+    M_DESK_ARRANGE, M_BAR_TOOLBARS,   // P-2026-11-29.40: sub-menus of the desktop / taskbar context menus
     M_COUNT
 };
 
@@ -107,6 +110,12 @@ const uint8_t kRows[][2] DROP_PROGMEM = {
     {L_MARKS, DIM}, {L_SEP, 0}, {L_EXIT, 0},
     // M_MINES_HELP (144)
     {L_HELPTOPICS, DIM}, {L_SEP, 0}, {L_ABOUT, 0},
+    // M_DESK_ARRANGE (130): Tên / Loại = one-off orders (no •, as XP); Kích thước / Sửa đổi: shortcuts have neither;
+    // ✓ Tự sắp xếp / Căn theo lưới: always (no dragging)
+    {L_SORT_NAME, 0}, {L_SORT_SIZE, DIM}, {L_SORT_TYPE, 0}, {L_SORT_DATE, DIM}, {L_SEP, 0}, {L_AUTO, DIM | CHECK},
+    {L_GRID, DIM | CHECK}, {L_SEP, 0}, {L_SHOW_ICONS, 0},
+    // M_BAR_TOOLBARS (130)
+    {L_ADDRESS, DIM}, {L_LINKS, DIM}, {L_DESKBAR, DIM}, {L_QUICK, 0},
 };
 // Per menu: first row, row count, width, owner program, its menu-bar item (−1 = not a bar menu).
 struct Spec { uint8_t first, count, w; int8_t prog, bar; };
@@ -125,6 +134,7 @@ const Spec kSpecs[M_COUNT] DROP_PROGMEM = {
     {80, 3, 151, XPCore::PROG_NOTE, 4},
     {83, 6, 112, XPCore::PROG_SOL, 0},      {89, 3, 151, XPCore::PROG_SOL, 1},
     {92, 10, 109, XPCore::PROG_MINES, 0},   {102, 3, 144, XPCore::PROG_MINES, 1},
+    {105, 9, 130, XPCore::PROG_NONE, -1},   {114, 4, 130, XPCore::PROG_NONE, -1},
 };
 inline Spec spec(int m) {
     Spec s;
@@ -178,6 +188,7 @@ struct Ctx {
     bool calcClip, calcGroup;
     bool tmMinOnUse, tmTask;      // Trình quản lý tác vụ: Ứng dụng with a task chosen
     uint8_t tmSpeed;              // 0 Cao, 1 Thường, 2 Thấp, 3 Tạm dừng
+    bool deskIcons, quickLaunch;  // P-2026-11-29.40: ✓ Hiện biểu tượng, ✓ Khởi chạy nhanh
 };
 
 constexpr int kMaxRows = 10;
@@ -263,6 +274,10 @@ inline Built build(int m, const Ctx& c, const Built* parent = nullptr) {
             setFlag(f, DIM, !c.tmTask);
         } else if (l >= L_HIGH && l <= L_PAUSED) {
             setFlag(f, DOT, l - L_HIGH == c.tmSpeed);
+        } else if (l == L_SHOW_ICONS) {
+            setFlag(f, CHECK, c.deskIcons);
+        } else if (l == L_QUICK) {
+            setFlag(f, CHECK, c.quickLaunch);
         }
     }
     b.h = (int16_t)rowsH(b);
@@ -275,8 +290,10 @@ inline Built build(int m, const Ctx& c, const Built* parent = nullptr) {
             if (parent->flags[i] & ARROW) { pi = k; break; }
             k++;
         }
-        const int right = parent->x + parent->w - 3;
-        b.x = (int16_t)(right + b.w <= 236 ? right : parent->x - b.w + 3);
+        const int right = parent->x + parent->w - 3, left = parent->x - b.w + 3;
+        // P-2026-11-29.40: room on neither side → against the screen edge on the wider side, over its parent (XP).
+        b.x = (int16_t)(right + b.w <= 236 ? right : left >= 2 ? left : 240 - parent->x - parent->w >= parent->x
+                                                                         ? 236 - b.w : 2);
         b.y = (int16_t)(itemTop(*parent, pi) - 2);
     } else {
         const Bar bar = barOf(s.prog);
@@ -292,6 +309,15 @@ inline int subOf(const Built& b, int i) {
     const int r = rowOf(b, i);
     if (r < 0 || !(b.flags[r] & ARROW) || (b.flags[r] & DIM)) return M_NONE;
     return b.label[r] == L_SPEED ? M_TM_SPEED : M_NONE;
+}
+// P-2026-11-29.40: a context menu (x, y, w) as the parent of its sub-menu (its ▸ is the first item).
+inline Built ctxParent(int x, int y, int w) {
+    Built p{};
+    p.n = 1;
+    p.label[0] = L_OPEN;
+    p.flags[0] = ARROW;
+    p.x = (int16_t)x; p.y = (int16_t)y; p.w = (int16_t)w;
+    return p;
 }
 
 inline bool has(const Built& b, int x, int y) { return b.n && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h; }

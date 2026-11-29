@@ -213,7 +213,10 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   (`pinApprovals`, `showAgents`, `agentNightShow`) with OK / Hủy / Áp dụng as Display. Right click on a desktop icon
   selects it + `MENU_ICON_PROG` (112: **Mở** · Tạo lối tắt / Xoá / Đổi tên / Thuộc tính dim) / `MENU_ICON_TRASH` (152:
   **Mở** · Dọn sạch Thùng rác → Explorer › Thùng rác with its confirm, dim when empty = `Menu.minimized`); `/api/state`
-  `menu: "icon"`. `Control::Windows::minMask` is 32-bit (PROG_COUNT ≤ 32). Start › Số liệu still does nothing.
+  `menu: "icon"`. P-2026-11-29.40: the desktop / taskbar menus' ▸ (Sắp xếp biểu tượng, Thanh công cụ) open drop_core
+  sub-menus (`M_DESK_ARRANGE`, `M_BAR_TOOLBARS`) in `Menu.folder` / `fitem`, after 400 ms on the row or at once on a
+  click / →; placed by `Drop::ctxParent` (no room either side → against the wider screen edge, over the parent).
+  `Control::Windows::minMask` is 32-bit (PROG_COUNT ≤ 32). Start › Số liệu still does nothing.
   **P-2026-11-29.35** (skill `fun`): **Xếp bài** (`ch_sol.cpp`, pure `sol_core.h`, `g_sol` ~90 B: all 52 cards in one array
   pile after pile; draw one, click to pick / click to place, double click → foundation, XP Standard score + clock, the
   device spots a win / no move left → Có / Không box; a new deal when the window opens while not running — the app has
@@ -513,7 +516,9 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
 ## Settings round-trip — four files
 
 (`trayClock` / `tray_clock`, P-2026-11-29.39 = Thuộc tính Thanh tác vụ › Hiện đồng hồ — not the old `showClock`, which
-is the Clock window. `XPCore::trayClock()` follows it: off → `trayX` + 43, no tray clock to click, buttons keep their place.)
+is the Clock window. `XPCore::trayClock()` follows it: off → `trayX` + 43, no tray clock to click, buttons keep their place.
+P-2026-11-29.40: `deskSort` (0 Loại, 1 Tên), `deskIcons`, `quickLaunch` → `XPCore::deskByName()` / `deskShow()` /
+`quickLaunch()`; Khởi chạy nhanh moves the window buttons to x 99 with one slot less (`buttonX`, `slotsFor`).)
 
 1. `src/core/storage.h` — field + default in `Settings`.
 2. `src/core/storage.cpp` — `doc["snake_key"] | default` on load,

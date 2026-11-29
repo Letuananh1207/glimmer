@@ -49,7 +49,7 @@ struct Row {
 };
 
 const Row kDesktop[] PROGMEM = {
-    {kArrange, false, true, false, G_NONE},
+    {kArrange, false, true, false, G_NONE},   // P-2026-11-29.40: its sub-menu (drop_core M_DESK_ARRANGE)
     {kRefresh, false, false, false, G_NONE},
     {nullptr, false, false, false, G_NONE},
     {kPaste, true, false, false, G_NONE},
@@ -64,7 +64,7 @@ const Row kDesktop[] PROGMEM = {
 // properties window is not drawn yet.
 // P-2026-11-29.33 (XP-Menu-Taskbar): XP's own list; ✓ on Khoá thanh tác vụ (the taskbar is always locked).
 const Row kTaskbar[] PROGMEM = {
-    {kToolbars, true, true, false, G_NONE},
+    {kToolbars, false, true, false, G_NONE},   // P-2026-11-29.40: its sub-menu (M_BAR_TOOLBARS)
     {nullptr, false, false, false, G_NONE},
     {kCascade, true, false, false, G_NONE},
     {kTileH, true, false, false, G_NONE},
@@ -235,11 +235,23 @@ const char kD59[] PROGMEM = "Trung cấp";
 const char kD60[] PROGMEM = "Cao cấp";
 const char kD61[] PROGMEM = "Tùy chỉnh...";
 const char kD62[] PROGMEM = "Dấu hỏi (?)";
+const char kD63[] PROGMEM = "Tên";                    // P-2026-11-29.40 XP-Menu-DeskArrange
+const char kD64[] PROGMEM = "Kích thước";
+const char kD65[] PROGMEM = "Loại";
+const char kD66[] PROGMEM = "Sửa đổi";
+const char kD67[] PROGMEM = "Tự sắp xếp";
+const char kD68[] PROGMEM = "Căn theo lưới";
+const char kD69[] PROGMEM = "Hiện biểu tượng";
+const char kD70[] PROGMEM = "Địa chỉ";                // XP-Menu-Toolbars
+const char kD71[] PROGMEM = "Liên kết";
+const char kD72[] PROGMEM = "Màn nền";
+const char kD73[] PROGMEM = "Khởi chạy nhanh";
 const char* const kDropLabels[Drop::L_COUNT] PROGMEM = {
     kD00, kD01, kD02, kD03, kD04, kD05, kD06, kD07, kD08, kD09, kD10, kD11, kD12, kD13, kD14, kD15,
     kD16, kD17, kD18, kD19, kD20, kD21, kD22, kD23, kD24, kD25, kD26, kD27, kD28, kD29, kD30, kD31,
     kD32, kD33, kD34, kD35, kD36, kD37, kD38, kD39, kD40, kD41, kD42, kD43, kD44, kD45, kD46, kD47,
-    kD48, kD49, kD50, kD51, kD52, kD53, kD54, kD55, kD56, kD57, kD58, kD59, kD60, kD61, kD62,
+    kD48, kD49, kD50, kD51, kD52, kD53, kD54, kD55, kD56, kD57, kD58, kD59, kD60, kD61, kD62, kD63,
+    kD64, kD65, kD66, kD67, kD68, kD69, kD70, kD71, kD72, kD73,
 };
 static_assert(sizeof(kDropLabels) / sizeof(kDropLabels[0]) == Drop::L_COUNT, "a label per Drop::Label");
 // "Giới thiệu <tên>" (XP-Drop: Trình quản lý tác vụ's is "Quản lý tác vụ", the whole name is wider than 236).
@@ -330,6 +342,16 @@ void drop(const Control::Menu& m) {
     if (m.folder >= 0) dropBox(Drop::build(m.folder, c, &b), prog, m.fitem);
 }
 
+void ctxSubRect(const Control::Menu& m, int16_t r[4]) {
+    r[2] = 0;
+    if (m.folder < 0 || (m.kind != MENU_DESKTOP && m.kind != MENU_TASKBAR)) return;
+    int x = m.x, y = m.y;
+    menuClamp(m.kind, x, y);
+    const Drop::Built p = Drop::ctxParent(x, y, menuW(m.kind));
+    const Drop::Built s = Drop::build(m.folder, mainDropCtx(), &p);
+    r[0] = s.x; r[1] = s.y; r[2] = s.w; r[3] = s.h;
+}
+
 void dropRects(const Control::Menu& m, int16_t r[3][4]) {
     const Drop::Ctx c = mainDropCtx();
     const Drop::Built b = Drop::build(m.drop, c);
@@ -353,12 +375,13 @@ void draw(const Control::Menu& m) {
     const int w = menuW(m.kind), h = menuH(m.kind);
     tft.fillRect(x, y, w, h, MENU_BORDER);
     tft.fillRect(x + 1, y + 1, w - 2, h - 2, WHITE);
-    if (m.kind == MENU_DESKTOP) {
-        rows(kDesktop, sizeof(kDesktop) / sizeof(kDesktop[0]), x, y, w, m.hover);
-        return;
-    }
-    if (m.kind == MENU_TASKBAR) {
-        rows(kTaskbar, sizeof(kTaskbar) / sizeof(kTaskbar[0]), x, y, w, m.hover);
+    if (m.kind == MENU_DESKTOP || m.kind == MENU_TASKBAR) {
+        if (m.kind == MENU_DESKTOP) rows(kDesktop, sizeof(kDesktop) / sizeof(kDesktop[0]), x, y, w, m.hover);
+        else rows(kTaskbar, sizeof(kTaskbar) / sizeof(kTaskbar[0]), x, y, w, m.hover);
+        if (m.folder >= 0) {   // P-2026-11-29.40: Sắp xếp biểu tượng ▸ / Thanh công cụ ▸
+            const Drop::Built p = Drop::ctxParent(x, y, w);
+            dropBox(Drop::build(m.folder, mainDropCtx(), &p), PROG_NONE, m.fitem);
+        }
         return;
     }
     if (m.kind == MENU_FILE_PHOTO) {
