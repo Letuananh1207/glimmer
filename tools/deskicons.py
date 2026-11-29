@@ -69,6 +69,9 @@ SETS = [
         ("Docs16", 4, 3, "XP-Explorer-Docs.dc.html"), ("PicFolder", 10, 86, "XP-Explorer-Docs.dc.html"),
         ("Net16", 4, 3, "XP-Net-Status.dc.html"),
         ("NetConn", 12, 86, "XP-Explorer-Net.dc.html"), ("NetWave", 38, 86, "XP-Explorer-Net.dc.html"),
+        # P-2026-11-29.45 XP-Run: Chạy 16 (Start) / 32 (the box), the error 32, the magnifier 16 (Tìm kiếm).
+        ("Run16", 156, 164, "XP-Start-RunSearch.dc.html"), ("Search16", 156, 143, "XP-Start-RunSearch.dc.html"),
+        ("Run32", 16, 78, "XP-Run.dc.html"), ("Err32", 18, 100, "XP-Run-Error.dc.html"),
     ]),
 ]
 

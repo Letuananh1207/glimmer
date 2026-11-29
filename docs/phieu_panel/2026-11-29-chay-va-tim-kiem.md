@@ -1,6 +1,6 @@
 # Phiếu màn thiết bị: Chạy... và Tìm kiếm
 
-- Trạng thái: đã vẽ (P-2026-11-29.45) — chờ áp
+- Trạng thái: đã áp (P-2026-11-29.45) — thiếu Windows+R (gói phím của app chưa có phím chữ)
 - Đã vẽ: P-2026-11-29.45
 - Ngày: 2026-11-29 · Nguồn: yêu cầu người dùng "làm tiếp chương trình XP còn thiếu"; người dùng 2026-11-28: tính năng mới
   phải dùng trọn, giống hệt Windows XP

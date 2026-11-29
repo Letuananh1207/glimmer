@@ -79,6 +79,63 @@ inline void mapCase(char* s, bool toUpper, bool skipFirst = false) {
     }
 }
 
+// P-2026-11-29.45 (Chạy, Tìm kiếm): a letter without its Vietnamese marks, lower case ('a'..'z'), else 0 — Latin-1
+// à..ý, ă đ ĩ ũ ơ ư and the U+1EA0–1EF9 block (ạ..ỷ: a 24, e 16, i 4, o 24, u 14, y 8 in a row).
+inline char baseLetter(uint32_t c) {
+    if (c < 0x80) return c >= 'A' && c <= 'Z' ? (char)(c + 32) : (char)c;
+    if (c >= 0xC0 && c <= 0xFE && c != 0xD7 && c != 0xF7) {
+        const uint32_t l = c | 0x20u;   // à..þ
+        if (l <= 0xE5) return 'a';
+        if (l == 0xE7) return 'c';
+        if (l >= 0xE8 && l <= 0xEB) return 'e';
+        if (l >= 0xEC && l <= 0xEF) return 'i';
+        if (l == 0xF1) return 'n';
+        if (l >= 0xF2 && l <= 0xF6) return 'o';
+        if (l >= 0xF9 && l <= 0xFC) return 'u';
+        if (l == 0xFD) return 'y';
+        return 0;
+    }
+    if (c == 0x102 || c == 0x103) return 'a';
+    if (c == 0x110 || c == 0x111) return 'd';
+    if (c == 0x128 || c == 0x129) return 'i';
+    if (c == 0x168 || c == 0x169 || c == 0x1AF || c == 0x1B0) return 'u';
+    if (c == 0x1A0 || c == 0x1A1) return 'o';
+    if (c >= 0x1EA0 && c <= 0x1EB7) return 'a';
+    if (c >= 0x1EB8 && c <= 0x1EC7) return 'e';
+    if (c >= 0x1EC8 && c <= 0x1ECB) return 'i';
+    if (c >= 0x1ECC && c <= 0x1EE3) return 'o';
+    if (c >= 0x1EE4 && c <= 0x1EF1) return 'u';
+    if (c >= 0x1EF2 && c <= 0x1EF9) return 'y';
+    return 0;
+}
+// [s] folded into [out] (n bytes, NUL-ended): lower case, Vietnamese marks dropped ("Dò Mìn" → "do min"); a letter
+// with no ASCII base is kept as '?'. Returns the length.
+inline size_t fold(const char* s, char* out, size_t n) {
+    if (!n) return 0;
+    const uint8_t* p = (const uint8_t*)(s ? s : "");
+    size_t k = 0;
+    while (*p && k + 1 < n) {
+        uint32_t c;
+        int len;
+        if (*p < 0x80)                                        { c = *p; len = 1; }
+        else if ((*p & 0xE0) == 0xC0 && isCont((char)p[1]))  { c = ((*p & 0x1Fu) << 6) | (p[1] & 0x3F); len = 2; }
+        else if ((*p & 0xF0) == 0xE0 && isCont((char)p[1]) && isCont((char)p[2]))
+            { c = ((*p & 0x0Fu) << 12) | ((p[1] & 0x3Fu) << 6) | (p[2] & 0x3F); len = 3; }
+        else { c = 0; len = 1; while (isCont((char)p[len])) len++; }
+        const char b = baseLetter(c);
+        out[k++] = b ? b : '?';
+        p += len;
+    }
+    out[k] = 0;
+    return k;
+}
+// Code points in [s].
+inline size_t chars(const char* s) {
+    size_t n = 0;
+    for (; s && *s; s++) if (!isCont(*s)) n++;
+    return n;
+}
+
 inline void upper(char* s) { mapCase(s, true); }
 // Sentence case: first character kept, the rest lowered.
 inline void sentence(char* s) { mapCase(s, false, true); }

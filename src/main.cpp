@@ -59,6 +59,11 @@
 #include "notes.h"
 #include "trash.h"
 #include "xp_alttab.h"
+#include "run_core.h"
+#include "search_core.h"
+#include "xp_run.h"
+#include <LittleFS.h>
+#include <new>
 #include "cursor.h"
 #include <coredecls.h>
 
@@ -125,6 +130,11 @@ extern bool chHelpEnabled(const ChannelCtx&); extern void chHelpDraw(const Chann
 extern bool chNetStatEnabled(const ChannelCtx&); extern void chNetStatDraw(const ChannelCtx&);   // P-2026-11-29.44
 extern void chNetStatTick(const ChannelCtx&);
 extern bool chNetStatPointer(int x, int y);
+extern bool chSearchEnabled(const ChannelCtx&); extern void chSearchDraw(const ChannelCtx&);   // P-2026-11-29.45
+extern void chSearchField();
+extern void chSearchList();
+extern void chSearchCaret(bool on);
+extern bool chSearchPointer(int x, int y);
 extern XPCore::Icon chExplorerPlaceIcon(uint8_t place);
 extern void chHelpPage();
 extern bool chHelpPointer(int x, int y);
@@ -194,6 +204,7 @@ static const Channel kChannels[] = {
     { "FreeCell", chFreeCellEnabled, chFreeCellDraw, nullptr,        "fun" },     // FreeCell (P-2026-11-29.41)
     { "Help",     chHelpEnabled,     chHelpDraw,     nullptr        },     // Trợ giúp và hỗ trợ (P-2026-11-29.42)
     { "NetStatus", chNetStatEnabled, chNetStatDraw, chNetStatTick  },     // Trạng thái kết nối (P-2026-11-29.44)
+    { "Search",   chSearchEnabled,   chSearchDraw,   nullptr        },     // Kết quả tìm kiếm (P-2026-11-29.45)
     { "LogOn",    chLogOnEnabled,    chLogOnDraw,    nullptr        },     // P-2026-11-29.36 (system)
     { "Slideshow",chSlideEnabled,    chSlideDraw,    nullptr,        "photo" },   // P-2026-11-29.36
 };
@@ -248,6 +259,10 @@ static FreeCell::Game   g_fc{};           // P-2026-11-29.41: FreeCell's game (~
 static Help::View       g_help{};         // P-2026-11-29.42: the help page shown, its scroll, its history
 static NetStat::View    g_netStat{};      // P-2026-11-29.44: Trạng thái kết nối's tab
 static uint32_t         g_wifiSince = 0;  //   millis() the Wi-Fi link came up (0 = not connected)
+static RunCore::Box*      g_run = nullptr;      // P-2026-11-29.45: the Run box (on the heap only while it is up)
+static SearchCore::State* g_search = nullptr;   //   Kết quả tìm kiếm (on the heap only while its window is open)
+static uint32_t           g_caretAt = 0;        //   the caret's next blink (500 ms, XP)
+static bool               g_caretOn = true;
 static uint8_t          g_tmSpeed = 1;
 static volatile uint32_t g_ntpLast = 0;
 static bool        g_wantHome    = true;  // boot: the desktop as soon as it can show
@@ -576,9 +591,27 @@ static bool aboutShown() {
     return XPCore::progOf(kChannels[g_activeIdx[g_activePtr]].name) == g_about.prog && !g_contentDue;
 }
 
+// P-2026-11-29.45: the Run box is up over the screen (not over a card / the night face / a window still opening).
+static bool runShown() {
+    if (!g_run || !g_activeCount || g_contentDue || g_power.p != Control::POWER_ON) return false;
+    const char* name = kChannels[g_activeIdx[g_activePtr]].name;
+    return XPCore::buttonFor(name) != XPCore::BTN_NO_BAR && strcmp(name, "Attention");
+}
+// The bottom of its list (0 = closed / the error box): the list may reach over the taskbar.
+static int runListBottom() {
+    if (!runShown() || g_run->err) return 0;
+    const int h = RunCore::listH(*g_run);
+    return h ? RunCore::kListY + h : 0;
+}
+SearchCore::State* mainSearch() { return g_search; }
+int mainRunState() { return !g_run ? 0 : g_run->err ? 2 : 1; }
+bool mainSearchCaret() { return g_caretOn; }
+static void caretReset() { g_caretOn = true; g_caretAt = millis() + 500; }
+
 // A context menu stays over the screen it was opened on (not on Night / cards).
 static void drawMenuOver(const char* name) {
     if (aboutShown()) XPAbout::draw(g_about);
+    if (runShown()) { caretReset(); XPRun::draw(*g_run); }
     if (g_menu.kind == XPCore::MENU_NONE) return;
     if (XPCore::buttonFor(name) == XPCore::BTN_NO_BAR || !strcmp(name, "Attention")) g_menu = Control::Menu();
     else paintMenu();
@@ -673,7 +706,7 @@ static void repaintRect(int x, int y, int w, int h) {
     g_prof[6] = g_prof[7] = 0;
 #endif
     const Channel& ch = kChannels[g_activeIdx[g_activePtr]];
-    if (!g_contentDue && g_menu.kind == XPCore::MENU_NONE && ch.tick && !aboutShown()) ch.tick(makeCtx());
+    if (!g_contentDue && g_menu.kind == XPCore::MENU_NONE && ch.tick && !aboutShown() && !runShown()) ch.tick(makeCtx());
     PROF_AT(0);
     Display::beginRepaint(x, y, w, h);
     PROF_AT(1);
@@ -691,6 +724,7 @@ static void repaintRect(int x, int y, int w, int h) {
     if (y + h > Layout::TASKBAR_Y) Taskbar::repaint();
     PROF_AT(3);
     if (!underStart && aboutShown()) XPAbout::draw(g_about);
+    if (!underStart && runShown()) XPRun::draw(*g_run);   // P-2026-11-29.45 (its list may reach over the taskbar)
     if (g_menu.kind != XPCore::MENU_NONE) paintMenu();
     PROF_AT(4);
     Display::endRepaint();
@@ -743,6 +777,12 @@ bool mainShowChannel(const char* name) {
             if (!strcasecmp(name, "Note") && !Control::isOpen(g_windows, XPCore::PROG_NOTE)) noteFresh();
             if (!strcasecmp(name, "NetStatus") && !Control::isOpen(g_windows, XPCore::PROG_NETSTAT))
                 g_netStat = NetStat::View{NetStat::TAB_GENERAL, -1};   // P-2026-11-29.44: on Chung, as XP
+            if (!strcasecmp(name, "Search") && !Control::isOpen(g_windows, XPCore::PROG_SEARCH)) {
+                // P-2026-11-29.45: a new Search window starts empty (as XP), its state on the heap while it is open.
+                if (!g_search) g_search = new (std::nothrow) SearchCore::State;
+                if (g_search) SearchCore::reset(*g_search);
+                caretReset();
+            }
             if (strcasecmp(kChannels[g_activeIdx[g_activePtr]].name, name)) {   // P-2026-11-29.34: fresh, as XP
                 if (!strcasecmp(name, "AddRemove")) g_cpl.ar = Cpl::AddRemove();
                 if (!strcasecmp(name, "Control")) g_cpl.ctl = -1;
@@ -950,6 +990,9 @@ static InputCore::Scene inputScene() {
     s.logon = name && !strcmp(name, "LogOn");
     s.slideshow = name && !strcmp(name, "Slideshow");
     s.about = aboutShown();
+    s.run = runShown();                               // P-2026-11-29.45
+    s.runErr = s.run && g_run->err;
+    s.runListB = (int16_t)runListBottom();
     if (XPCore::contextMenu(s.menu) && g_menu.folder >= 0) {   // P-2026-11-29.40: its sub-menu
         s.dropCtx = mainDropCtx();
         s.dropSub = g_menu.folder;
@@ -1627,6 +1670,225 @@ static Mines::Game g_minesGame;      // stage 4: Dò mìn's game, kept by the de
 static void minesShow() { mainSetMines(Mines::viewOf(g_minesGame, millis())); }
 static void minesNewGame() { g_minesGame = Mines::Game(); minesShow(); }   // Trò chơi › Ván mới = the face (XP)
 
+// ── P-2026-11-29.45: Chạy... (XP's Run box) and Kết quả tìm kiếm ──
+static void showMenu(XPCore::MenuKind k, bool all);
+static_assert(RunCore::K_TAB == InputCore::KEY_TAB && RunCore::K_BACKSPACE == InputCore::KEY_BACKSPACE
+              && RunCore::K_F4 == InputCore::KEY_F4, "RunCore / SearchCore keys are InputCore's numbers");
+
+// The programs a search / a Run command finds by their window title (installed ones only).
+static const int8_t kNamedProgs[] PROGMEM = {
+    XPCore::PROG_CLAUDE, XPCore::PROG_CODEX, XPCore::PROG_AI, XPCore::PROG_TREND, XPCore::PROG_AGENTS,
+    XPCore::PROG_PHOTO, XPCore::PROG_WEATHER, XPCore::PROG_CLOCK, XPCore::PROG_MINES, XPCore::PROG_CALC,
+    XPCore::PROG_SOL, XPCore::PROG_NOTE, XPCore::PROG_FREECELL, XPCore::PROG_TASKMGR, XPCore::PROG_CONTROL,
+    XPCore::PROG_HELP,
+};
+static constexpr int kNamedN = sizeof(kNamedProgs);
+
+// /run.txt (rule P-2026-11-29.45): ≤ 5 commands, newest first, read when the box opens.
+static void runReadHistory(RunCore::Box& b) {
+    b.nh = 0;
+    File f = LittleFS.open(F("/run.txt"), "r");
+    if (!f) return;
+    char buf[RunCore::kHist * TextField::kBytes + 8];
+    const size_t n = f.read((uint8_t*)buf, sizeof(buf) - 1);
+    f.close();
+    buf[n] = 0;
+    RunCore::readHistory(b, buf);
+}
+static void runSaveHistory(const RunCore::Box& b) {
+    char buf[RunCore::kHist * TextField::kBytes + 8];
+    const size_t n = RunCore::historyText(b, buf, sizeof(buf));
+    File f = LittleFS.open(F("/run.txt"), "w");
+    if (!f) return;
+    f.write((const uint8_t*)buf, n);
+    f.close();
+}
+
+// Start › Chạy... (Windows+R): the box with the last command selected (XP), over what is on screen.
+static void runOpen() {
+    if (!g_run) {
+        g_run = new (std::nothrow) RunCore::Box;
+        if (!g_run) return;
+        TextField::clear(g_run->f);
+        runReadHistory(*g_run);
+    }
+    RunCore::open(*g_run);
+    caretReset();
+    if (g_menu.kind != XPCore::MENU_NONE) { showMenu(XPCore::MENU_NONE, false); return; }   // Start goes: the screen + the box
+    if (runShown()) { XPRun::draw(*g_run); Cursor::overlay(); }
+}
+// The box goes: only its area repaints (and its list's).
+static void runClose() {
+    const int lb = runListBottom();
+    delete g_run;
+    g_run = nullptr;
+    const int bottom = lb > RunCore::kY + RunCore::kH ? lb : RunCore::kY + RunCore::kH;
+    repaintRect(RunCore::kX, RunCore::kY, RunCore::kW, bottom - RunCore::kY);
+    Cursor::overlay();
+}
+// OK / Enter: the command opens its program (the box goes, the command is remembered), else XP's "not found" box.
+static void runExec() {
+    char cmd[TextField::kBytes], q[TextField::kBytes];
+    memcpy(cmd, g_run->f.s, sizeof(cmd));
+    RunCore::normalize(cmd, q, sizeof(q));
+    RunCore::Target t{XPCore::PROG_NONE, -1};
+    int photo = -1;
+    bool found = RunCore::lookup(q, t);
+    for (int i = 0; !found && i < kNamedN; i++) {   // a program's window title ("thời tiết", "xem ảnh")
+        const int8_t p = (int8_t)pgm_read_byte(&kNamedProgs[i]);
+        char f[48];
+        Utf8::fold(XPCore::frameOf(XPCore::progName(p)).title, f, sizeof(f));
+        if (!strcmp(f, q)) { t.prog = p; t.arg = -1; found = true; }
+    }
+    for (int i = 0; !found && i < Photos::total(); i++) {   // a photo's name (p3.jpg, mau1.jpg)
+        char file[16], shown[24], f[24];
+        Photos::name(i, file, sizeof(file));
+        ExplorerCore::shownName(file, shown, sizeof(shown));
+        Utf8::fold(shown, f, sizeof(f));
+        if (!strcmp(f, q)) { photo = i; found = true; break; }
+        Utf8::fold(file, f, sizeof(f));
+        if (!strcmp(f, q)) { photo = i; found = true; }
+    }
+    // A program of a pack that is off is not there (XP: not found).
+    if (found && photo < 0 && !progInstalled(t.prog)) found = false;
+    if (found && photo >= 0 && !progInstalled(XPCore::PROG_PHOTO)) found = false;
+    if (!found) {
+        const int lb = runListBottom();
+        g_run->err = true;
+        g_run->list = -1;
+        const int bottom = lb > RunCore::kY + RunCore::kH ? lb : RunCore::kY + RunCore::kH;
+        repaintRect(RunCore::kX, RunCore::kY, RunCore::kW, bottom - RunCore::kY);
+        Cursor::overlay();
+        return;
+    }
+    char keep[TextField::kBytes];   // what is remembered: the text as typed, without outer spaces
+    const char* s = cmd;
+    while (*s == ' ') s++;
+    Utf8::copy(keep, sizeof(keep), s);
+    for (size_t l = strlen(keep); l && keep[l - 1] == ' ';) keep[--l] = 0;
+    RunCore::remember(*g_run, keep);
+    runSaveHistory(*g_run);
+    delete g_run;
+    g_run = nullptr;
+    if (photo >= 0) {
+        chPhotoShowIndex(photo);
+        if (!mainShowChannel("Photo")) { drawActive(); Cursor::overlay(); }
+        return;
+    }
+    applyClick(InputCore::act(InputCore::ACT_OPEN, t.prog, t.arg));   // installed (above): it draws, the box gone
+}
+// What a click / key did to the box.
+static void runAfter(RunCore::Do d, int listWas, bool emptyWas) {
+    if (!g_run) return;
+    switch (d) {
+        case RunCore::DO_FIELD: {
+            caretReset();
+            XPRun::field(*g_run, true);
+            if (RunCore::empty(*g_run) != emptyWas) XPRun::okButton(*g_run);
+            if (RunCore::listH(*g_run) < listWas) repaintRect(RunCore::kFieldX, RunCore::kListY, RunCore::kFieldW, listWas);
+            else XPRun::list(*g_run);
+            Cursor::overlay();
+            break;
+        }
+        case RunCore::DO_RUN: runExec(); break;
+        case RunCore::DO_CLOSE: runClose(); break;
+        case RunCore::DO_ERR_CLOSE:
+            RunCore::errClosed(*g_run);
+            caretReset();
+            repaintRect(RunCore::kErrX, RunCore::kErrY, RunCore::kErrW, RunCore::kErrH);
+            Cursor::overlay();
+            break;
+        default: break;
+    }
+}
+
+// The Search window on screen with nothing over it.
+static bool searchOnScreen() {
+    return g_search && onScreen(XPCore::PROG_SEARCH) && !runShown() && !aboutShown();
+}
+// Tìm: the name's part in Ảnh của tôi, Thùng rác, Ghi chú, then the programs (XP's order of the places).
+static void searchRun() {
+    SearchCore::State& s = *g_search;
+    char q[TextField::kBytes];
+    memcpy(q, s.f.s, sizeof(q));
+    SearchCore::begin(s);
+    char file[16], name[40];
+    for (int i = 0; i < Photos::total(); i++) {
+        Photos::name(i, file, sizeof(file));
+        ExplorerCore::shownName(file, name, sizeof(name));
+        if (SearchCore::matches(name, q)) SearchCore::add(s, SearchCore::K_PHOTO, (uint8_t)i, name);
+    }
+    for (int i = 0; i < Trash::count(); i++) {
+        ExplorerCore::Entry e;
+        if (!Trash::at(i, e)) continue;
+        ExplorerCore::shownName(e.name, name, sizeof(name));
+        if (SearchCore::matches(name, q)) SearchCore::add(s, SearchCore::K_TRASH, (uint8_t)i, name);
+    }
+    Notes::Info notes[Notes::kMaxFiles];
+    const int nn = Notes::list(notes, Notes::kMaxFiles);
+    for (int i = 0; i < nn; i++) {
+        snprintf_P(name, sizeof(name), PSTR("%s.txt"), notes[i].name);
+        if (SearchCore::matches(name, q)) SearchCore::add(s, SearchCore::K_NOTE, (uint8_t)i, name);
+    }
+    for (int i = 0; i < kNamedN; i++) {
+        const int8_t p = (int8_t)pgm_read_byte(&kNamedProgs[i]);
+        if (!progInstalled(p)) continue;
+        const char* title = XPCore::frameOf(XPCore::progName(p)).title;
+        if (SearchCore::matches(title, q)) SearchCore::add(s, SearchCore::K_PROG, (uint8_t)p, title);
+    }
+    if (onScreen(XPCore::PROG_SEARCH)) { chSearchList(); Cursor::overlay(); }
+}
+// A row opened (double click / Enter): as Explorer would open it.
+static void searchOpenHit() {
+    const SearchCore::State& s = *g_search;
+    if (s.sel < 0 || s.sel >= s.n) return;
+    const SearchCore::Hit h = s.hits[s.sel];
+    switch (h.kind) {
+        case SearchCore::K_PHOTO:
+            if (h.idx < Photos::total()) { chPhotoShowIndex(h.idx); mainShowChannel("Photo"); }
+            break;
+        case SearchCore::K_TRASH:   // Explorer › Thùng rác with that file selected
+            explorerAt(ExplorerCore::PLACE_TRASH);
+            g_explorerView.sel = (int8_t)h.idx;
+            mainShowChannel("Explorer");
+            break;
+        case SearchCore::K_NOTE: {  // Ghi chú with that note
+            Notes::Info notes[Notes::kMaxFiles];
+            const int nn = Notes::list(notes, Notes::kMaxFiles);
+            if (h.idx >= nn || !mainShowChannel("Note")) break;
+            strncpy(g_note.file, notes[h.idx].name, sizeof(g_note.file) - 1);
+            g_note.file[sizeof(g_note.file) - 1] = 0;
+            g_note.top = 0;
+            g_note.open = false;
+            if (!g_contentDue) { drawActive(); Cursor::overlay(); }
+            break;
+        }
+        default:
+            applyClick(InputCore::act(InputCore::ACT_OPEN, h.idx, h.idx == XPCore::PROG_EXPLORER ? 0 : -1));
+    }
+}
+static void searchDo(SearchCore::Do d) {
+    if (!searchOnScreen()) return;
+    switch (d) {
+        case SearchCore::DO_FIELD: caretReset(); chSearchField(); Cursor::overlay(); break;
+        case SearchCore::DO_LIST:  caretReset(); chSearchList(); Cursor::overlay(); break;
+        case SearchCore::DO_FIND:  searchRun(); break;
+        case SearchCore::DO_OPEN:  searchOpenHit(); break;
+        default: break;
+    }
+}
+// Typed text (R-DK-34): into the box that has the caret — the Run box, else the Search window's field.
+static void typeText(const char* t, int n) {
+    if (n <= 0) return;
+    if (runShown() && g_menu.kind == XPCore::MENU_NONE) {
+        const int lw = RunCore::listH(*g_run);
+        const bool ew = RunCore::empty(*g_run);
+        runAfter(RunCore::text(*g_run, t, n), lw, ew);
+    } else if (searchOnScreen()) {
+        searchDo(SearchCore::text(*g_search, t, n));
+    }
+}
+
 // Stage 4: a click inside Ngày và Giờ / Dò mìn (was the app's clock_rules / mines_rules).
 static void insideClick(const InputCore::Action& a) {
     if (cplClick(a) || solNoteClick(a) || photoClick(a)) return;
@@ -1702,6 +1964,10 @@ static void insideClick(const InputCore::Action& a) {
             case Props::HIT_CLOCK: g_props.clock = !g_props.clock; drawActive(); Cursor::overlay(); return;
             default: return;
         }
+    }
+    if (a.prog == XPCore::PROG_SEARCH) {    // P-2026-11-29.45
+        if (g_search && a.arg == 0) searchDo(SearchCore::click(*g_search, a.x, a.y, a.dbl));
+        return;
     }
     if (a.prog == XPCore::PROG_NETSTAT) {   // P-2026-11-29.44: the tabs, Đóng, Sửa chữa
         const NetStat::Hit h = NetStat::hitAt(g_netStat, a.x, a.y);
@@ -1873,6 +2139,23 @@ static void applyClick(const InputCore::Action& a) {
             if (a.arg == Props::K_PROGRAM) propsOpen(Props::program(a.prog));
             else if (a.arg == Props::K_BIN) propsOpen(Props::bin());
             else propsOpen(Props::taskbar(g_settings.trayClock));
+            break;
+        case ACT_RUN_BOX:       // P-2026-11-29.45: Start › Chạy...
+            runOpen();
+            break;
+        case ACT_RUN:
+            if (g_run) {
+                const int lw = RunCore::listH(*g_run);
+                const bool ew = RunCore::empty(*g_run);
+                runAfter(RunCore::click(*g_run, a.x, a.y), lw, ew);
+            }
+            break;
+        case ACT_RUN_KEY:
+            if (g_run) {
+                const int lw = RunCore::listH(*g_run);
+                const bool ew = RunCore::empty(*g_run);
+                runAfter(RunCore::key(*g_run, (uint8_t)a.arg, (a.x & InputCore::MOD_ALT) != 0), lw, ew);
+            }
             break;
         case ACT_ABOUT_CLOSE:   // P-2026-11-29.38: only the box's area repaints (the window under it, its menu bar)
             g_about.prog = -1;
@@ -2098,6 +2381,10 @@ static void insideKey(const InputCore::Action& a) {
         if (v.page != g_help.page || v.scroll != g_help.scroll) helpChanged(v);
         return;
     }
+    if (a.prog == XPCore::PROG_SEARCH) {    // P-2026-11-29.45: the field / the list (Tab between them, as XP)
+        if (g_search) searchDo(SearchCore::key(*g_search, (uint8_t)k));
+        return;
+    }
     if (a.prog == XPCore::PROG_NETSTAT) {   // P-2026-11-29.44: Enter / Esc = Đóng (XP's default button), ← → the tabs
         if (k == KEY_ENTER || k == KEY_ESC) closeShown(XPCore::PROG_NETSTAT);
         else if (k == KEY_LEFT || k == KEY_RIGHT) netStatTab(k == KEY_LEFT ? NetStat::TAB_GENERAL : NetStat::TAB_SUPPORT);
@@ -2164,10 +2451,9 @@ static void inputTick() {
     const int n = Cursor::takePresses(pr, 4);
     InputCore::KeyPress ks[4];
     const int nk = Cursor::takeKeys(ks, 4);
-    // R-DK-34: typed text — its bytes leave the queue with their key, ready or not; no box takes them yet (the Run /
-    // Search box is not drawn, input.stage stays 5).
-    for (int i = 0; i < nk; i++) if (ks[i].key == InputCore::KEY_TEXT) Cursor::takeText(nullptr, ks[i].mods);
     const bool ready = g_activeCount && g_power.p == Control::POWER_ON && cursorAllowed();
+    // R-DK-34: typed text — its bytes leave the queue with their key (in order, below); not ready → dropped.
+    if (!ready) for (int i = 0; i < nk; i++) if (ks[i].key == InputCore::KEY_TEXT) Cursor::takeText(nullptr, ks[i].mods);
     if (g_menu.kind == XPCore::MENU_ALTTAB && (int32_t)(millis() - g_altCommitAt) >= 0) altTabCommit();
     if (g_calcUpAt && (int32_t)(millis() - g_calcUpAt) >= 0) {   // Máy tính bỏ túi: the pressed key lets go
         g_calcUpAt = 0;
@@ -2184,7 +2470,12 @@ static void inputTick() {
         applyClick(InputCore::leftClick(inputScene(), x, y, dbl));
     }
     for (int i = 0; i < nk; i++) {
-        if (ks[i].key == InputCore::KEY_TEXT) continue;   // R-DK-34: taken above
+        if (ks[i].key == InputCore::KEY_TEXT) {   // R-DK-34 / P-2026-11-29.45: into the box with the caret
+            char t[InputCore::kTextMax + 1];
+            const int n = Cursor::takeText(t, ks[i].mods);
+            typeText(t, n);
+            continue;
+        }
         // Alt+Tab, or Shift+Tab while the box is up (= Alt+Shift+Tab: one tile back, the box stays).
         const bool altTab = ks[i].key == InputCore::KEY_TAB
                             && ((ks[i].mods & InputCore::MOD_ALT)
@@ -2337,7 +2628,7 @@ static void pointerTick() {
         hot = PointerCore::hotAt(Taskbar::state(), caption, x, y);
     }
     // P-2026-11-28.28–.31: a window's own buttons under the mouse (hot ring); it repaints only those.
-    if (g_menu.kind == XPCore::MENU_NONE && !g_contentDue && g_activeCount && !aboutShown()) {   // P-.38: not under it
+    if (g_menu.kind == XPCore::MENU_NONE && !g_contentDue && g_activeCount && !aboutShown() && !runShown()) {   // P-.38 / .45: not under a box
         const char* name = kChannels[g_activeIdx[g_activePtr]].name;
         const int px = mouse ? x : -1, py = mouse ? y : -1;
         if (!strcmp(name, "TaskMgr") && chTaskMgrPointer(px, py)) Cursor::overlay();
@@ -2346,6 +2637,7 @@ static void pointerTick() {
         if (!strcmp(name, "Props") && chPropsPointer(px, py)) Cursor::overlay();   // P-2026-11-29.39
         if (!strcmp(name, "Help") && chHelpPointer(px, py)) Cursor::overlay();     // P-2026-11-29.42
         if (!strcmp(name, "NetStatus") && chNetStatPointer(px, py)) Cursor::overlay();   // P-2026-11-29.44
+        if (!strcmp(name, "Search") && chSearchPointer(px, py)) Cursor::overlay();       // P-2026-11-29.45
         if (!strcmp(name, "Explorer") && chExplorerPointer(px, py)) Cursor::overlay();
         if (!strcmp(name, "Photo") && chPhotoPointer(px, py)) Cursor::overlay();
         if (!strcmp(name, "Slideshow") && chSlidePointer(px, py)) Cursor::overlay();
@@ -2953,13 +3245,27 @@ void loop() {
         lastTick = now;
         auto tickFn = kChannels[g_activeIdx[g_activePtr]].tick;
         // A context menu is over the window: nothing may paint under / over it.
-        if (tickFn && g_menu.kind == XPCore::MENU_NONE && !aboutShown()) { tickFn(makeCtx()); Cursor::overlay(); }
+        if (tickFn && g_menu.kind == XPCore::MENU_NONE && !aboutShown() && !runShown()) { tickFn(makeCtx()); Cursor::overlay(); }
+    }
+    // P-2026-11-29.45: the caret blinks (500 ms, XP) — only its 1×12 column repaints; a closed Search window lets its
+    // state go.
+    if (!g_apMode && !booting && (int32_t)(now - g_caretAt) >= 0) {
+        g_caretAt = now + 500;
+        g_caretOn = !g_caretOn;
+        if (runShown() && g_menu.kind == XPCore::MENU_NONE && !g_run->err) { XPRun::caret(*g_run, g_caretOn); Cursor::overlay(); }
+        else if (searchOnScreen()) { chSearchCaret(g_caretOn); Cursor::overlay(); }
+    }
+    if (g_search && !Control::isOpen(g_windows, XPCore::PROG_SEARCH) && strcmp(mainActiveChannelName(), "Search")) {
+        delete g_search;
+        g_search = nullptr;
     }
 
     // Taskbar ~4 Hz: repaints only a button whose window / look / badge
     // changed, and the tray clock once a minute (no-op on Night).
     static uint32_t lastBar = 0;
-    if (!g_apMode && !booting && g_menu.kind != XPCore::MENU_TURNOFF && now - lastBar >= 250) {
+    // (Not while the Run box's list reaches over it: the list is on top, as XP's drop-down.)
+    if (!g_apMode && !booting && g_menu.kind != XPCore::MENU_TURNOFF && runListBottom() <= Layout::TASKBAR_Y
+        && now - lastBar >= 250) {
         lastBar = now;
         Taskbar::update(barState(now), g_settings.clock24h);
         Cursor::overlay();

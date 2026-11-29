@@ -1313,7 +1313,8 @@ COLOR_ICON = {"taskmgr": ("xp", "TaskMgr"), "calc": ("xp", "Calc"), "computer": 
               "display": ("start", "Desktop"), "pictures": ("start", "Photo"),
               "addremove": ("start", "AddRemove"), "control": ("start", "Settings"), "globe": ("xp", "Globe"),
               "sol": ("xp", "Sol"), "note": ("xp", "Note"), "freecell": ("xp", "FreeCell"), "help": ("xp", "Help16"),
-              "docs": ("xp", "Docs16"), "net": ("xp", "Net16")}
+              "docs": ("xp", "Docs16"), "net": ("xp", "Net16"),
+              "search": ("xp", "Search16")}
 
 
 def color_icon(sc, icon, x, y, scale=1):
@@ -1407,7 +1408,12 @@ def start_menu(sc, skills=("agent", "photo", "weather", "clock"), all_open=False
     sc.hline(157, 83, 78, X["DIVIDER"])
     run_icon(sc, si("Settings"), 156, 90); sc.text("JBMono-11", "Cài đặt", 175, 91, navy)
     sc.hline(157, 112, 78, X["DIVIDER"])                                                       # P-2026-11-29.42
-    run_icon(sc, _xp_icon("Help16"), 156, 122); sc.text("JBMono-11", "Trợ giúp", 175, 123, navy)
+    for label, ic, ry in (("Trợ giúp", "Help16", 119), ("Tìm kiếm", "Search16", 140), ("Chạy...", "Run16", 161)):
+        lit = hover == label                                                                   # P-2026-11-29.45
+        if lit:
+            sc.rect(153, ry, 86, 21, sel)
+        run_icon(sc, _xp_icon(ic), 156, ry + 3)
+        sc.text("JBMono-11", label, 175, ry + 4, X["WHITE"] if lit else navy)
     for b, c in enumerate(("4285F4", "2B72E8", "1C64DC", "1758D0", "134CC2")):
         sc.rect(0, 190 + 5 * b, 240, 4 if b == 4 else 5, hx(c))
     sc.hline(0, 190, 240, X["TASK_HI"])
@@ -3710,6 +3716,124 @@ SCREENS_P44 = [
      lambda s: (net_status(s, 1, "repair"), cursor(s, "arrow", 196, 170)), "XPNetSupport"),
 ]
 
+# ── P-2026-11-29.45 XP-Run (xp_run.cpp, ch_search.cpp) ──
+PROG_ICON["Search"] = "search"
+
+
+def text_box(sc, ix, iy, iw, t, sel=False, caret=False):
+    """XPRun::textBox: white (ix, iy, iw×16), the text at (ix+2, iy+1), selected = xpSelect behind it, caret 1×12."""
+    sc.rect(ix, iy, iw, 16, X["WHITE"])
+    if sel and t:
+        sc.rect(ix + 2, iy + 1, 7 * len(t), 14, X["SELECT"])
+        sc.text("JBMono-11", t, ix + 2, iy + 1, X["WHITE"])
+        return
+    if t:
+        sc.text("JBMono-11", t, ix + 2, iy + 1, X["BLACK"])
+    if caret:
+        sc.rect(ix + 2 + 7 * len(t), iy + 2, 1, 12, X["BLACK"])
+
+
+def _box_frame(sc, y, h, title):
+    sc.rect(8, y, 224, h, X["FRAME"])
+    for i, c in enumerate(("3D95FF", "2B80F5", "1C6BE8", "0F5BDC")):
+        sc.rect(8, y + 5 * i, 224, 5, hx(c))
+    sc.rect(10, y + 20, 220, h - 22, X["BODY"])
+    sc.text("JBMono-12B", title, 14, y + 3, X["WHITE"])
+    sc.rect(214, y + 3, 14, 14, X["CLOSE"])
+    for i in range(8):
+        sc.pixel(217 + i, y + 6 + i, X["WHITE"]); sc.pixel(224 - i, y + 6 + i, X["WHITE"])
+
+
+def run_box(sc, t="calc", sel=True, caret=False, rows=(), lit=0, err=False):
+    """XPRun::draw — the Run box (8, 50, 224×132), its list (rows), the error box over it."""
+    _box_frame(sc, 50, 132, "Chạy")
+    run_icon(sc, _xp_icon("Run32"), 16, 78)
+    for k, ln in enumerate(("Gõ tên chương trình, thư", "mục, tài liệu và máy sẽ", "mở nó cho bạn.")):
+        sc.text("JBMono-11", ln, 56, 78 + 13 * k, X["BLACK"])
+    sc.text("JBMono-11", "Mở:", 16, 124, X["BLACK"])
+    sc.rect(44, 121, 180, 18, X["FIELD_BORDER"])
+    text_box(sc, 45, 122, 163, t, sel, caret and not err)
+    sc.rect(208, 122, 15, 16, hx("3C81F3"))
+    for i in range(3):
+        sc.hline(213 + i, 129 + i, 5 - 2 * i, X["WHITE"])
+    push_button(sc, 56, 150, 52, 21, "OK", "dim" if not t else "up" if err else "hot")
+    push_button(sc, 112, 150, 52, 21, "Hủy", "up")
+    push_button(sc, 168, 150, 56, 21, "Duyệt...", "dim")
+    if err:
+        _box_frame(sc, 70, 100, t if len(t) <= 18 else t[:18] + "...")
+        run_icon(sc, _xp_icon("Err32"), 18, 100)
+        name = t if len(t) <= 10 else t[:10] + "..."
+        sc.text("JBMono-11", f"Không tìm thấy '{name}'.", 56, 100, X["BLACK"])
+        sc.text("JBMono-11", "Hãy kiểm tra lại tên.", 56, 114, X["BLACK"])
+        push_button(sc, 94, 140, 52, 21, "OK", "hot")
+    elif rows:
+        n = len(rows)
+        sc.rect(44, 139, 180, 4 + 16 * n, X["BLACK"])
+        sc.rect(45, 140, 178, 2 + 16 * n, X["WHITE"])
+        for k, r in enumerate(rows):
+            y = 141 + 16 * k
+            if k == lit:
+                sc.rect(46, y, 176, 16, X["SELECT"])
+            sc.text("JBMono-11", r, 49, y + 1, X["WHITE"] if k == lit else X["BLACK"])
+
+
+SEARCH_HITS = (("Photo", "mau1.jpg", "Ảnh của tôi"), ("Photo", "mau2.jpg", "Ảnh của tôi"),
+               ("Trash", "mau3.jpg", "Thùng rác"), ("Note", "maubia.txt", "Ghi chú"))
+
+
+def search_window(sc, q="", hits=(), done=False, sel=-1, caret=False):
+    """ch_search.cpp: Kết quả tìm kiếm."""
+    window(sc, "Kết quả tìm kiếm", "search", True)
+    sc.text("JBMono-11", "Tất cả hoặc một phần tên tệp:", 8, 26, X["BLACK"])
+    sc.rect(8, 41, 166, 18, X["FIELD_BORDER"])
+    text_box(sc, 9, 42, 164, q, False, caret)
+    push_button(sc, 180, 40, 52, 21, "Tìm", "hot" if q else "up")
+    sc.rect(6, 64, 228, 132, X["FIELD_BORDER"]); sc.rect(7, 65, 226, 130, X["WHITE"])
+    sc.rect(7, 65, 226, 15, X["BODY"])
+    sc.hline(7, 80, 226, hx("D0D0BF")); sc.hline(7, 81, 226, X["MENU_BORDER"])
+    sc.vline(112, 68, 10, X["MENU_BORDER"])
+    sc.text("JBMono-11", "Tên", 12, 66, X["BLACK"])
+    sc.text("JBMono-11", "Trong thư mục", 118, 66, X["BLACK"])
+    if done and not hits:
+        sc.text("JBMono-11", "Đã tìm xong. Không có", 120, 100, X["LABEL"], "TC")
+        sc.text("JBMono-11", "kết quả để hiện.", 120, 114, X["LABEL"], "TC")
+    for k, (kind, name, where) in enumerate(hits[:6]):
+        y = 83 + 18 * k
+        lit = k == sel
+        if lit:
+            sc.rect(7, y, 226, 18, X["SELECT"])
+        if kind == "Photo":
+            run_icon(sc, _start_icon("Photo"), 10, y + 2)
+        else:
+            run_icon(sc, _xp_icon("TrashSmall" if kind == "Trash" else "Note"), 10, y + 1)
+        ink = X["WHITE"] if lit else X["BLACK"]
+        sc.text("JBMono-11", name, 30, y + 2, ink)
+        sc.text("JBMono-11", where, 118, y + 2, ink)
+    _ex_status(sc, f"{len(hits)} tệp được tìm thấy" if done and hits else "Đã tìm xong" if done else "", "Kết quả")
+
+
+SCREENS_P45 = [
+    ("Chạy", "XP-Run", lambda s: (desktop(s, badge=0), run_box(s)), "XPRun"),
+    ("Chạy · đang gõ", "XP-Run-Typing",
+     lambda s: (desktop(s, badge=0), run_box(s, "dò m", False, True, ["dò mìn"])), "XPRunTyping"),
+    ("Chạy · không tìm thấy", "XP-Run-Error", lambda s: (desktop(s, badge=0), run_box(s, "winmin", False, err=True)),
+     "XPRunError"),
+    ("Tìm kiếm", "XP-Search",
+     lambda s: (search_window(s, caret=True), taskbar(s, windows=["Claude", "Search"], top="Search",
+                                                       tray_weather=True, badge=0)), "XPSearch"),
+    ("Tìm kiếm · kết quả", "XP-Search-Results",
+     lambda s: (search_window(s, "mau", SEARCH_HITS, True, 0), taskbar(s, windows=["Claude", "Search"], top="Search",
+                                                                       tray_weather=True, badge=0),
+                cursor(s, "arrow", 80, 92)), "XPSearchResults"),
+    ("Tìm kiếm · không có", "XP-Search-None",
+     lambda s: (search_window(s, "hoadon", (), True), taskbar(s, windows=["Claude", "Search"], top="Search",
+                                                              tray_weather=True, badge=0)), "XPSearchNone"),
+    ("Start · Chạy...", "XP-Start-RunSearch",
+     lambda s: (desktop(s, badge=0), start_menu(s, ("agent", "photo", "weather", "clock"), hover="Chạy..."),
+                taskbar(s, windows=[], start_down=True, tray_weather=True, badge=0), cursor(s, "arrow", 212, 172)),
+     "XPStartRunSearch"),
+]
+
 SCREENS_P37 = [   # P-2026-11-29.37 XP-Drop (Explorer)
     ("Explorer › Tệp", "XP-Ex-MenuFile", lambda s: (explorer(s, "photos", sel=2, back=True, drop="ex_file", drop_hover=0),
                                                     cursor(s, "arrow", 40, 47)), "XPExMenuFile"),
@@ -3804,6 +3928,7 @@ SCREENS = [
     *SCREENS_P41,                                                        # P-2026-11-29.41
     *SCREENS_P42,                                                        # P-2026-11-29.42
     *SCREENS_P44,                                                        # P-2026-11-29.44
+    *SCREENS_P45,                                                        # P-2026-11-29.45
 ]
 
 

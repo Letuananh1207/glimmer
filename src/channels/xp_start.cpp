@@ -52,6 +52,8 @@ const char kGames[] PROGMEM = "Trò chơi";
 const char kSol[] PROGMEM = "Xếp bài";         // P-2026-11-29.35
 const char kFreeCell[] PROGMEM = "FreeCell";   // P-2026-11-29.41
 const char kHelp[] PROGMEM = "Trợ giúp";       // P-2026-11-29.42
+const char kSearch[] PROGMEM = "Tìm kiếm";     // P-2026-11-29.45
+const char kRun[] PROGMEM = "Chạy...";
 const char kNote[] PROGMEM = "Ghi chú";
 const char kAll[] PROGMEM = "Tất cả chương trình";
 const char kSettings[] PROGMEM = "Cài đặt";
@@ -188,7 +190,9 @@ void paintItem(const StartLayout& L, int i, bool lit) {
         case S_PICTURES:
         case S_COMPUTER:
         case S_SETTINGS:
-        case S_HELP: {
+        case S_HELP:
+        case S_SEARCH:
+        case S_RUN: {
             const uint16_t bg = lit ? SELECT : kRight;
             const uint16_t ink = lit ? WHITE : TITLE_SHADOW;
             tft.fillRect(r.x, r.y, r.w, r.h, bg);
@@ -196,6 +200,8 @@ void paintItem(const StartLayout& L, int i, bool lit) {
                 case S_PICTURES: ICON(StartIcons, Photo, 156, y + 2);    text(kPictures, "JBMono-12B", 175, y + 3, ink, bg); break;
                 case S_COMPUTER: ICON(XpIcons, Computer, 156, y + 2);    text(kComputer, "JBMono-12B", 175, y + 3, ink, bg); break;
                 case S_HELP:     XP::drawColorIcon(XPCore::ICON_HELP, 156, y + 3); text(kHelp, "JBMono-11", 175, y + 4, ink, bg); break;
+                case S_SEARCH:   XP::drawColorIcon(XPCore::ICON_SEARCH, 156, y + 3); text(kSearch, "JBMono-11", 175, y + 4, ink, bg); break;
+                case S_RUN:      ICON(XpIcons, Run16, 156, y + 3); text(kRun, "JBMono-11", 175, y + 4, ink, bg); break;
                 default:         ICON(StartIcons, Settings, 156, y + 2); text(kSettings, "JBMono-11", 175, y + 3, ink, bg);  break;
             }
             return;
@@ -320,7 +326,7 @@ void relight(const Control::Menu& was, const Control::Menu& now, const char* ski
     layoutOf(skillsOn, L);
     // Under the open sub-menu the right column is hidden: leave it.
     auto hidden = [&](int i) {
-        return now.all && i >= 0 && i < L.n && L.item[i] >= S_PICTURES && L.item[i] <= S_HELP;
+        return now.all && i >= 0 && i < L.n && L.item[i] >= S_PICTURES && L.item[i] <= S_RUN;
     };
     // The open sub-menu also lies over x 144..151 of the left column: paint those rows clipped.
     auto paint = [&](int i, bool lit) {

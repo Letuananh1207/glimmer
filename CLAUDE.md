@@ -249,6 +249,19 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   L, a link's page as 'A' + index), read line by line while drawing, clipped to the page through `Display::beginOffset`;
   Quay lại / Tiến (4 each) / Mục lục, links underlined + the hand cursor, scroll bar / ↑ ↓; every Chủ đề trợ giúp opens
   its program's page; Start right column + Trợ giúp.
+  **Chạy... / Kết quả tìm kiếm** (P-2026-11-29.45, Start right column Tìm kiếm · Chạy... under Trợ giúp): the **edit
+  box** (`textfield_core.h`, drawn by `XPRun::textBox`): ≤ 32 letters, caret 1×12 blinking 500 ms (only its column
+  repaints, `XPRun::textCaret` = `beginRepaint` 1×12), ← → Backspace Delete, selected-all = typing replaces it; typed text
+  (`'G' 'T'`) goes to the box with the caret (`typeText` in main.cpp). **Run box** (`xp_run.cpp`, pure `run_core.h`,
+  `g_run` on the **heap only while up**): a box of the screen like the About box (drawn in `drawMenuOver` /
+  `repaintRect`, the window's `tick()` and hot buttons wait, `/api/state` `run: open|error`); opens with the last command
+  selected; the list under the field = history starting with the text (▾ = all, ↑ ↓, Enter / click picks), a 5-row list
+  reaches over the taskbar (its `update()` waits); history ≤ 5 in **`/run.txt`** (read when it opens); commands
+  (`RunCore::lookup`, folded with `Utf8::fold`: no case / marks) → else a program's window title → else a photo's name;
+  a pack that is off = not found → "Không tìm thấy" box (OK → back, text selected). No Windows+R: the key datagram has
+  no letter keys. **Kết quả tìm kiếm** (system `PROG_SEARCH` "Search", `ch_search.cpp`, pure `search_core.h`, `g_search`
+  on the heap while the window is open, freed in `loop()`): Tìm / Enter searches photos, Thùng rác, notes, installed
+  programs (≤ 24 hits, names kept), Tab field ↔ list, double click / Enter opens as Explorer would.
 - `draw(ctx)` — full repaint on activation, may `Display::clear()`.
 - `tick(ctx)` — 5 Hz while active. **Never** `Display::clear()` /
   `tft.fillScreen()`. File-static caches with sentinels (`-1`, `-2.f`) +
@@ -457,7 +470,7 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   lights the item under the pointer, acts on a click / Enter (`InputCore::menuChoose`); key datagram
   `'G' 'K' 1 seq16 mods key` (text datagram `'G' 'T' 1 seq16 len bytes` from the app's keyboard, R-DK-34: parsed by
   `InputCore::parseText`, rides the key queue as `KEY_TEXT` in order, its bytes in `Cursor::takeText`; dropped until
-  the Run / Search box is drawn — `input.stage` stays 5; `InputCore::keyAction`: Win, Esc, Alt+F4 — desktop = Tắt máy tính, Alt+Tab box committed
+  not ready / no box with a caret; `input.stage` 6 since P-2026-11-29.45 — Chạy... / Kết quả tìm kiếm; `InputCore::keyAction`: Win, Esc, Alt+F4 — desktop = Tắt máy tính, Alt+Tab box committed
   1 s after the last press or by another key, arrows / Tab / Enter in menus, Start, the box and the desktop,
   Ctrl+Alt+Del → Trình quản lý tác vụ). Stage 4: Thời tiết's tabs, Ngày và Giờ (`ClockCore::hitAt` / `apply`; a zone
   picked is saved as `tzMinutes`) and Dò mìn (`Mines::Game` in RAM, `reveal` / `flag` / `viewOf`; the device's RNG) are

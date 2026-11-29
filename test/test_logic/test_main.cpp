@@ -35,6 +35,8 @@
 #include "cpl_core.h"
 #include "sol_core.h"
 #include "note_core.h"
+#include "run_core.h"
+#include "search_core.h"
 #include <string>
 #include <vector>
 #include <time.h>
@@ -1593,10 +1595,13 @@ void test_pointer_start_menu() {
     StartLayout L;
     startLayout(startIn("agent,weather,clock"), L);
     // P-2026-11-29.36: Claude, Codex, 2 most used (Thời tiết, Đồng hồ — filled) 30 tall, All, Ảnh · Máy tính ·
-    // Cài đặt · Trợ giúp (P-2026-11-29.42), Đăng xuất · Tắt máy.
-    TEST_ASSERT_EQUAL(11, L.n);
+    // Cài đặt · Trợ giúp (P-2026-11-29.42) · Tìm kiếm · Chạy... (P-2026-11-29.45), Đăng xuất · Tắt máy.
+    TEST_ASSERT_EQUAL(13, L.n);
     TEST_ASSERT_EQUAL(S_HELP, L.item[8]);
     TEST_ASSERT_EQUAL(119, L.row[8].y);
+    TEST_ASSERT_EQUAL(S_SEARCH, L.item[9]);
+    TEST_ASSERT_EQUAL(140, L.row[9].y);
+    TEST_ASSERT_EQUAL(startIndexOf(L, S_RUN), startHit(L, false, 190, 170));
     TEST_ASSERT_EQUAL(S_WEATHER, L.item[2]);
     TEST_ASSERT_EQUAL(S_CLOCK, L.item[3]);
     TEST_ASSERT_EQUAL(99, L.row[2].y);                           // first row under the pinned two
@@ -3074,7 +3079,9 @@ void test_input_caption_start_turnoff() {
     a = leftClick(s, 190, 95, false);                             // Cài đặt (P-2026-11-29.34)
     TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
     TEST_ASSERT_EQUAL(XPCore::PROG_CONTROL, a.prog);
-    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(s, 190, 140, false).kind);                 // nothing there now
+    a = leftClick(s, 190, 145, false);                            // Tìm kiếm (P-2026-11-29.45)
+    TEST_ASSERT_EQUAL(XPCore::PROG_SEARCH, a.prog);
+    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(s, 190, 185, false).kind);                 // nothing there
     TEST_ASSERT_EQUAL(ACT_LOGOFF_BOX, leftClick(s, 30, 200, false).kind);
     TEST_ASSERT_EQUAL(ACT_TURNOFF_BOX, leftClick(s, 200, 200, false).kind);
     TEST_ASSERT_EQUAL(ACT_START, leftClick(s, 20, 225, false).kind);
@@ -3610,6 +3617,232 @@ void test_explorer_core() {
     TEST_ASSERT_FALSE(in(kYesBtn, 130, 140));
 }
 
+// ── P-2026-11-29.45: Chạy... and Kết quả tìm kiếm ──
+void test_utf8_fold() {
+    char o[64];
+    Utf8::fold("Dò Mìn", o, sizeof(o));
+    TEST_ASSERT_EQUAL_STRING("do min", o);
+    Utf8::fold("Máy tính bỏ túi", o, sizeof(o));
+    TEST_ASSERT_EQUAL_STRING("may tinh bo tui", o);
+    Utf8::fold("ĐƯỜNG ỞỄỴ", o, sizeof(o));
+    TEST_ASSERT_EQUAL_STRING("duong oey", o);
+    Utf8::fold("Trợ giúp", o, sizeof(o));
+    TEST_ASSERT_EQUAL_STRING("tro giup", o);
+    Utf8::fold("abc", o, 3);                                              // cut to the buffer
+    TEST_ASSERT_EQUAL_STRING("ab", o);
+    TEST_ASSERT_EQUAL(6, (int)Utf8::chars("dò mìn"));
+}
+
+void test_textfield() {
+    using namespace TextField;
+    Field f;
+    set(f, "calc", true);
+    TEST_ASSERT_TRUE(f.all);
+    TEST_ASSERT_TRUE(insert(f, "d", 1));                                  // typing replaces the selection
+    TEST_ASSERT_EQUAL_STRING("d", f.s);
+    TEST_ASSERT_FALSE(f.all);
+    insert(f, "\xC3\xB2 m", 4);                                           // "ò m"
+    TEST_ASSERT_EQUAL_STRING("dò m", f.s);
+    TEST_ASSERT_EQUAL(4, chars(f));
+    TEST_ASSERT_EQUAL(28, caretX(f));                                     // 4 letters × 7 px (XPRunTyping caret x 75)
+    TEST_ASSERT_TRUE(left(f));
+    TEST_ASSERT_TRUE(left(f));
+    TEST_ASSERT_TRUE(backspace(f));                                       // drops "ò" (2 bytes)
+    TEST_ASSERT_EQUAL_STRING("d m", f.s);
+    TEST_ASSERT_TRUE(del(f));
+    TEST_ASSERT_EQUAL_STRING("dm", f.s);
+    TEST_ASSERT_TRUE(right(f));
+    TEST_ASSERT_FALSE(right(f));
+    set(f, "abc", true);
+    TEST_ASSERT_TRUE(left(f));                                            // XP: the selection goes, caret at the start
+    TEST_ASSERT_FALSE(f.all);
+    TEST_ASSERT_EQUAL(0, f.cur);
+    set(f, "abc", true);
+    TEST_ASSERT_TRUE(backspace(f));                                       // the selection cleared
+    TEST_ASSERT_EQUAL(0, f.len);
+    // ≤ 32 letters; the view scrolls so the caret shows.
+    clear(f);
+    for (int i = 0; i < 40; i++) insert(f, "\xE1\xBB\x87", 3);          // "ệ"
+    TEST_ASSERT_EQUAL(32, chars(f));
+    TEST_ASSERT_EQUAL(96, f.len);
+    scroll(f, 22);
+    TEST_ASSERT_EQUAL(10, f.off);
+    int a, b;
+    shown(f, 22, a, b);
+    TEST_ASSERT_EQUAL(30, a);
+    TEST_ASSERT_EQUAL(96, b);
+    clickAt(f, 3 * 7 + 2);                                                // the caret goes to the 13th letter
+    TEST_ASSERT_EQUAL(13, charsBefore(f, f.cur));
+}
+
+void test_run_history() {
+    using namespace RunCore;
+    Box b;
+    readHistory(b, "calc\r\ndò mìn\n\nnotepad\n");
+    TEST_ASSERT_EQUAL(3, b.nh);
+    TEST_ASSERT_EQUAL_STRING("dò mìn", b.hist[1]);
+    remember(b, "Dò Mìn");                                                // once, on top (no case, no marks)
+    TEST_ASSERT_EQUAL(3, b.nh);
+    TEST_ASSERT_EQUAL_STRING("Dò Mìn", b.hist[0]);
+    TEST_ASSERT_EQUAL_STRING("calc", b.hist[1]);
+    remember(b, "a"); remember(b, "b"); remember(b, "c");                // ≤ 5, the oldest goes
+    TEST_ASSERT_EQUAL(5, b.nh);
+    TEST_ASSERT_EQUAL_STRING("c", b.hist[0]);
+    TEST_ASSERT_EQUAL_STRING("calc", b.hist[4]);
+    char out[600];
+    historyText(b, out, sizeof(out));
+    TEST_ASSERT_EQUAL_STRING("c\nb\na\nDò Mìn\ncalc\n", out);
+    open(b);                                                              // the last command, selected (XP)
+    TEST_ASSERT_EQUAL_STRING("c", b.f.s);
+    TEST_ASSERT_TRUE(b.f.all);
+    TEST_ASSERT_EQUAL(-1, b.list);
+}
+
+void test_run_box() {
+    using namespace RunCore;
+    Box b;
+    readHistory(b, "dò mìn\ncalc\ndesk.cpl\n");
+    open(b);
+    TEST_ASSERT_EQUAL(DO_FIELD, text(b, "d", 1));                         // the list: commands starting with "d"
+    TEST_ASSERT_EQUAL(0, b.list);
+    TEST_ASSERT_EQUAL(0, b.lit);
+    TEST_ASSERT_EQUAL(2, rowCount(b));
+    TEST_ASSERT_EQUAL(4 + 32, listH(b));
+    text(b, "\xC3\xB2", 2);                                               // "dò" → only "dò mìn" (no marks: "do")
+    TEST_ASSERT_EQUAL(1, rowCount(b));
+    TEST_ASSERT_EQUAL(H_ROW + 0, hitAt(b, 100, 146));
+    TEST_ASSERT_EQUAL(DO_RUN, key(b, K_ENTER, false));                    // Enter picks the lit row and runs it
+    TEST_ASSERT_EQUAL_STRING("dò mìn", b.f.s);
+    TEST_ASSERT_EQUAL(-1, b.list);
+    TEST_ASSERT_EQUAL(DO_FIELD, click(b, 215, 130));                      // ▾ = the whole history
+    TEST_ASSERT_EQUAL(1, b.list);
+    TEST_ASSERT_EQUAL(3, rowCount(b));
+    TEST_ASSERT_EQUAL(DO_FIELD, key(b, K_DOWN, false));
+    TEST_ASSERT_EQUAL(1, b.lit);
+    TEST_ASSERT_EQUAL(DO_FIELD, key(b, K_ESC, false));                    // Esc: the list first…
+    TEST_ASSERT_EQUAL(-1, b.list);
+    TEST_ASSERT_EQUAL(DO_CLOSE, key(b, K_ESC, false));                    // …then the box
+    TEST_ASSERT_EQUAL(DO_CLOSE, click(b, 120, 160));                      // Hủy
+    TEST_ASSERT_EQUAL(DO_CLOSE, click(b, 220, 58));                       // ×
+    TEST_ASSERT_EQUAL(DO_NONE, click(b, 190, 160));                       // Duyệt... (dim)
+    TEST_ASSERT_EQUAL(DO_RUN, click(b, 70, 160));                         // OK
+    TextField::clear(b.f);
+    TEST_ASSERT_EQUAL(DO_NONE, click(b, 70, 160));                        // OK with nothing typed: dim (XP)
+    TEST_ASSERT_EQUAL(H_NONE, hitAt(b, 120, 20));
+    b.err = true;                                                         // the error box: only its OK / × / keys
+    TEST_ASSERT_EQUAL(DO_NONE, click(b, 30, 160));
+    TEST_ASSERT_EQUAL(DO_ERR_CLOSE, click(b, 110, 150));
+    TEST_ASSERT_EQUAL(DO_ERR_CLOSE, key(b, K_ESC, false));
+    TEST_ASSERT_EQUAL(DO_NONE, text(b, "x", 1));
+    TextField::set(b.f, "winmin", false);
+    errClosed(b);
+    TEST_ASSERT_FALSE(b.err);
+    TEST_ASSERT_TRUE(b.f.all);                                            // back with the text selected
+    TEST_ASSERT_EQUAL(DO_CLOSE, key(b, K_F4, true));                      // Alt+F4
+}
+
+void test_run_commands() {
+    using namespace RunCore;
+    char q[64];
+    Target t{-1, -1};
+    normalize("  Dò Mìn ", q, sizeof(q));
+    TEST_ASSERT_EQUAL_STRING("do min", q);
+    TEST_ASSERT_TRUE(lookup(q, t));
+    TEST_ASSERT_EQUAL(XPCore::PROG_MINES, t.prog);
+    normalize("CALC", q, sizeof(q));
+    TEST_ASSERT_TRUE(lookup(q, t));
+    TEST_ASSERT_EQUAL(XPCore::PROG_CALC, t.prog);
+    TEST_ASSERT_TRUE(lookup("explorer", t));
+    TEST_ASSERT_EQUAL(XPCore::PROG_EXPLORER, t.prog);
+    TEST_ASSERT_EQUAL(0, t.arg);                                          // Máy tính
+    TEST_ASSERT_TRUE(lookup("desk.cpl", t));
+    TEST_ASSERT_EQUAL(XPCore::PROG_DISPLAY, t.prog);
+    TEST_ASSERT_TRUE(lookup("timedate.cpl", t));
+    TEST_ASSERT_EQUAL(XPCore::PROG_CLOCK, t.prog);
+    TEST_ASSERT_TRUE(lookup("appwiz.cpl", t));
+    TEST_ASSERT_EQUAL(XPCore::PROG_ADDREMOVE, t.prog);
+    TEST_ASSERT_TRUE(lookup("tro giup", t));
+    TEST_ASSERT_EQUAL(XPCore::PROG_HELP, t.prog);
+    TEST_ASSERT_FALSE(lookup("winmin", t));
+    char o[64];
+    cut("winmin", 10, o, sizeof(o));
+    TEST_ASSERT_EQUAL_STRING("winmin", o);
+    cut("một hai ba bốn năm", 10, o, sizeof(o));                          // 10 letters + "..."
+    TEST_ASSERT_EQUAL_STRING("một hai ba...", o);
+}
+
+void test_search_core() {
+    using namespace SearchCore;
+    State s;
+    reset(s);
+    TEST_ASSERT_TRUE(matches("mau1.jpg", "MAU"));
+    TEST_ASSERT_TRUE(matches("Máy tính bỏ túi", "tinh"));                 // a part, no marks
+    TEST_ASSERT_FALSE(matches("p3.jpg", "hoadon"));
+    TEST_ASSERT_TRUE(matches("p3.jpg", ""));                              // empty: everything (XP)
+    begin(s);
+    for (int i = 0; i < 30; i++) add(s, K_PHOTO, (uint8_t)i, "p.jpg");
+    TEST_ASSERT_EQUAL(kMaxHits, s.n);                                     // full: the rest dropped
+    TEST_ASSERT_TRUE(scrolls(s));
+    TEST_ASSERT_EQUAL(H_FIELD, hitAt(s, 20, 48));
+    TEST_ASSERT_EQUAL(H_FIND, hitAt(s, 200, 50));
+    TEST_ASSERT_EQUAL(H_ROW + 1, hitAt(s, 60, 83 + 18 + 4));
+    TEST_ASSERT_EQUAL(H_SB_DOWN, hitAt(s, 220, 190));
+    TEST_ASSERT_EQUAL(DO_LIST, click(s, 60, 90, false));                  // a row: selected, the list has the focus
+    TEST_ASSERT_EQUAL(0, s.sel);
+    TEST_ASSERT_TRUE(s.list);
+    TEST_ASSERT_EQUAL(DO_OPEN, click(s, 60, 90, true));                   // double click opens
+    for (int i = 0; i < 7; i++) key(s, 5);                                // ↓ ×7: the list scrolls with it
+    TEST_ASSERT_EQUAL(7, s.sel);
+    TEST_ASSERT_EQUAL(2, s.top);
+    TEST_ASSERT_EQUAL(DO_OPEN, key(s, 2));                                // Enter in the list = open
+    TEST_ASSERT_EQUAL(DO_LIST, key(s, 1));                                // Tab: back to the field
+    TEST_ASSERT_FALSE(s.list);
+    TEST_ASSERT_EQUAL(DO_FIND, key(s, 2));                                // Enter in the field = Tìm
+    TEST_ASSERT_EQUAL(DO_FIELD, text(s, "ma", 2));
+    TEST_ASSERT_EQUAL_STRING("ma", s.f.s);
+    TEST_ASSERT_EQUAL(DO_FIELD, key(s, 10));                              // Backspace
+    TEST_ASSERT_EQUAL_STRING("m", s.f.s);
+}
+
+void test_input_run_box() {
+    using namespace InputCore;
+    TEST_ASSERT_EQUAL(6, kStage);                                         // typed text goes somewhere now
+    Scene s;
+    s.desktop = true;
+    s.run = true;
+    Action a = leftClick(s, 70, 160, false);                              // the box takes the click
+    TEST_ASSERT_EQUAL(ACT_RUN, a.kind);
+    TEST_ASSERT_EQUAL(70, a.x);
+    TEST_ASSERT_EQUAL(ACT_RUN, leftClick(s, 30, 20, false).kind);         // outside it too (main.cpp: nothing)
+    TEST_ASSERT_EQUAL(ACT_START, leftClick(s, 20, 225, false).kind);      // the taskbar still works
+    s.runListB = 223;                                                     // its list over the taskbar
+    TEST_ASSERT_EQUAL(ACT_RUN, leftClick(s, 100, 218, false).kind);
+    TEST_ASSERT_EQUAL(ACT_NONE, rightClick(s, 100, 100, 0).kind);
+    a = keyAction(s, KEY_BACKSPACE, 0, false);
+    TEST_ASSERT_EQUAL(ACT_RUN_KEY, a.kind);
+    TEST_ASSERT_EQUAL(KEY_BACKSPACE, a.arg);
+    TEST_ASSERT_EQUAL(ACT_START, keyAction(s, KEY_WIN, 0, false).kind);   // Windows still opens Start
+    TEST_ASSERT_EQUAL(CursorCore::SHAPE_HAND, shapeAt(s, 70, 160));       // OK
+    TEST_ASSERT_EQUAL(CursorCore::SHAPE_ARROW, shapeAt(s, 100, 128));     // the field
+    // Start › Tìm kiếm / Chạy...
+    Scene t;
+    t.desktop = true;
+    t.menu = XPCore::MENU_START;
+    PointerCore::StartInputs si;
+    si.in = XPCore::installedOf("agent,weather,clock", true);
+    PointerCore::startLayout(si, t.start);
+    TEST_ASSERT_EQUAL(ACT_RUN_BOX, leftClick(t, 190, 170, false).kind);
+    a = leftClick(t, 190, 148, false);
+    TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
+    TEST_ASSERT_EQUAL(XPCore::PROG_SEARCH, a.prog);
+    // Kết quả tìm kiếm is the device's: clicks and keys go to it.
+    Scene w;
+    w.caption = true;
+    w.shown = XPCore::PROG_SEARCH;
+    TEST_ASSERT_EQUAL(ACT_INSIDE, leftClick(w, 100, 100, false).kind);
+    TEST_ASSERT_EQUAL(ACT_INSIDE_KEY, keyAction(w, KEY_ENTER, 0, false).kind);
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_setup_qr_payload_is_open_wifi);
@@ -3703,6 +3936,13 @@ int main(int, char**) {
     RUN_TEST(test_explorer_docs_net);
     RUN_TEST(test_netstat);
     RUN_TEST(test_text_datagram);
+    RUN_TEST(test_utf8_fold);
+    RUN_TEST(test_textfield);
+    RUN_TEST(test_run_history);
+    RUN_TEST(test_run_box);
+    RUN_TEST(test_run_commands);
+    RUN_TEST(test_search_core);
+    RUN_TEST(test_input_run_box);
     RUN_TEST(test_mines_view);
     RUN_TEST(test_pointer_turnoff_and_hot);
     RUN_TEST(test_menu_hover_same_menu);

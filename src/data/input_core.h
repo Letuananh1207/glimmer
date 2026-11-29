@@ -21,7 +21,9 @@ namespace InputCore {
 
 constexpr uint8_t kMouseVersion = 2;
 // What the device acts on so far (`/api/state` `input.stage`): 1 = desktop, taskbar, _ / ×, Start, Tắt máy tính;
-constexpr uint8_t kStage = 5;   // 3 = + menus, keys; 4 = + Thời tiết, Ngày và Giờ, Dò mìn; 5 = + the 4 XP programs
+// 3 = + menus, keys; 4 = + Thời tiết, Ngày và Giờ, Dò mìn; 5 = + the 4 XP programs; 6 = + typed text (the 'G' 'T'
+// datagram, R-DK-34) into Chạy... / Kết quả tìm kiếm (P-2026-11-29.45).
+constexpr uint8_t kStage = 6;
 constexpr uint8_t kLeft = 1, kRight = 2;
 constexpr uint32_t kDoubleMs = 500;
 constexpr int kDoubleSlop = 4;
@@ -105,6 +107,9 @@ struct Scene {
     Drop::Ctx dropCtx{};              // RAM template)
     bool modal = false;
     bool about = false;            // P-2026-11-29.38: the About box is up over the window on screen
+    bool run = false;              // P-2026-11-29.45: the Run box is up (over the desktop / a window)
+    bool runErr = false;           //   its "Không tìm thấy" box
+    int16_t runListB = 0;          //   the bottom of its list (0 = closed): the list may reach over the taskbar
 };
 
 // Taskbar parts (y 214–239): start x 0–67; tray weather icon x 176–195 (weather skill); tray clock to the right.
@@ -167,6 +172,9 @@ enum Act : uint8_t {
     ACT_DROP,          //   a drop-down item chosen: [arg] = Drop::Label, [x] = its index, [prog] = the window
     ACT_ABOUT_CLOSE,   // P-2026-11-29.38: the About box's OK / × / Enter / Esc
     ACT_PROPS,         // P-2026-11-29.39: Thuộc tính of [arg] = Props::Kind; [prog] = the program (desktop icon)
+    ACT_RUN_BOX,       // P-2026-11-29.45: Start › Chạy... — XP's Run box
+    ACT_RUN,           //   a click at (x, y) while the box is up (main.cpp: RunCore::click)
+    ACT_RUN_KEY,       //   key [arg] (mods in x) for the box
 };
 enum FileCmd : int8_t { FILE_OPEN, FILE_DELETE, FILE_RESTORE, FILE_WALLPAPER, FILE_PROPS };   // P-.39: the last two
 
@@ -386,7 +394,8 @@ inline bool deviceWindow(int p) {
         || p == XPCore::PROG_PROPS    // P-2026-11-29.39
         || p == XPCore::PROG_FREECELL    // P-2026-11-29.41
         || p == XPCore::PROG_HELP        // P-2026-11-29.42
-        || p == XPCore::PROG_NETSTAT;    // P-2026-11-29.44
+        || p == XPCore::PROG_NETSTAT     // P-2026-11-29.44
+        || p == XPCore::PROG_SEARCH;     // P-2026-11-29.45
 }
 inline Action inside(const Scene& s, int x, int y, bool right, bool dbl = false) {
     if (y < 22 || y >= kBarY) return Action();
@@ -430,6 +439,8 @@ inline Action startClick(const Scene& s, int x, int y) {
             case S_TURNOFF:   return act(ACT_TURNOFF_BOX);
             case S_SETTINGS:  return act(ACT_OPEN, XPCore::PROG_CONTROL);     // P-2026-11-29.34
             case S_HELP:      return act(ACT_OPEN, XPCore::PROG_HELP, 0);     // P-2026-11-29.42: Mục lục
+            case S_SEARCH:    return act(ACT_OPEN, XPCore::PROG_SEARCH);      // P-2026-11-29.45
+            case S_RUN:       return act(ACT_RUN_BOX);
             default: {
                 const int p = progOfItem(s.start.item[i]);
                 return p >= 0 ? act(ACT_OPEN, p) : Action();
@@ -449,6 +460,17 @@ inline Action openIcon(const Scene& s, int p) {
     else if (p == XPCore::kDeskNet) place = kPlaceNet;
     if (place < 0) return act(ACT_OPEN, p);
     return s.explorer ? act(ACT_OPEN, XPCore::PROG_EXPLORER, place) : Action();
+}
+
+// P-2026-11-29.45: the Run box takes the clicks above the taskbar (and on its list, which may reach over it).
+inline bool runTakes(const Scene& s, int x, int y) {
+    return s.run && s.menu == XPCore::MENU_NONE && (y < kBarY || (y < s.runListB && x >= 44 && x < 224));
+}
+// Its buttons (the hand, as the About box's OK): OK / Hủy / ▾ / ×, or the error box's OK / ×.
+inline bool runButton(const Scene& s, int x, int y) {
+    auto in = [x, y](int rx, int ry, int rw, int rh) { return x >= rx && x < rx + rw && y >= ry && y < ry + rh; };
+    if (s.runErr) return in(94, 140, 52, 21) || in(214, 73, 14, 14);
+    return in(56, 150, 52, 21) || in(112, 150, 52, 21) || in(208, 122, 15, 16) || in(214, 53, 14, 14);
 }
 
 // A left click at (x, y) on [s]; [dbl] = it is the second of a double click.
@@ -483,6 +505,12 @@ inline Action leftClick(const Scene& s, int x, int y, bool dbl) {
     if (s.menu == XPCore::MENU_DROP) return dropClick(s, x, y);
     if (s.about && s.menu == XPCore::MENU_NONE && y < kBarY)   // modal over its window: only OK / × (XP)
         return aboutHit(x, y) ? act(ACT_ABOUT_CLOSE) : Action();
+    if (runTakes(s, x, y)) {                        // P-2026-11-29.45: the Run box (the screen under it waits)
+        Action a = act(ACT_RUN);
+        a.x = (int16_t)x;
+        a.y = (int16_t)y;
+        return a;
+    }
     if (XPCore::contextMenu(s.menu)) return menuClick(s, x, y);
     if (s.menu != XPCore::MENU_NONE) return Action();            // the Alt+Tab box: keys only
     if (y >= kBarY) {
@@ -519,6 +547,7 @@ inline Action rightClick(const Scene& s, int x, int y, uint32_t minMask) {
     using namespace PointerCore;
     if (s.menu == XPCore::MENU_DROP) return dropClick(s, x, y);   // XP: a right click picks in a menu too
     if (s.about && s.menu == XPCore::MENU_NONE && y < kBarY) return Action();
+    if (runTakes(s, x, y)) return Action();
     if (XPCore::contextMenu(s.menu)) return menuClick(s, x, y);
     if (s.menu != XPCore::MENU_NONE) return Action();
     if (y >= kBarY) {
@@ -676,6 +705,11 @@ inline Action keyAction(const Scene& s, uint8_t k, uint8_t mods, bool altTabUp) 
     if (s.menu == XPCore::MENU_DROP && !(k == KEY_F4 && (mods & MOD_ALT))) return dropKey(s, k);
     if (s.about && s.menu == XPCore::MENU_NONE)   // XP: Enter (OK is the default), Esc, Alt+F4 close the box
         return k == KEY_ENTER || k == KEY_ESC || (k == KEY_F4 && (mods & MOD_ALT)) ? act(ACT_ABOUT_CLOSE) : Action();
+    if (s.run && s.menu == XPCore::MENU_NONE) {   // P-2026-11-29.45: the Run box has the keys (main.cpp: RunCore::key)
+        Action a = act(ACT_RUN_KEY, XPCore::PROG_NONE, k);
+        a.x = mods;
+        return a;
+    }
     if (k == KEY_F4 && (mods & MOD_ALT)) {
         if (s.menu == XPCore::MENU_TURNOFF) return act(ACT_TURNOFF_CLOSE);
         if (s.shown >= 0 && !s.desktop) return act(ACT_CLOSE, s.shown);
@@ -811,6 +845,7 @@ inline CursorCore::Shape shapeAt(const Scene& s, int x, int y) {
     }
     if (s.about && s.menu == XPCore::MENU_NONE && y < kBarY)
         return aboutHit(x, y) ? CursorCore::SHAPE_HAND : CursorCore::SHAPE_ARROW;
+    if (runTakes(s, x, y)) return runButton(s, x, y) ? CursorCore::SHAPE_HAND : CursorCore::SHAPE_ARROW;
     if (s.menu == XPCore::MENU_DROP) {
         const Drop::Built drop = Drop::build(s.drop, s.dropCtx);
         const Drop::Built sub = s.dropSub >= 0 ? Drop::build(s.dropSub, s.dropCtx, &drop) : Drop::Built();
