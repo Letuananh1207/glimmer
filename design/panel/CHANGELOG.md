@@ -5,6 +5,25 @@ màn và việc cần làm — không ghi đường dẫn file hay cách code. P
 
 ---
 
+## P-2026-11-29.42 — Trợ giúp và hỗ trợ
+
+- **Cửa sổ Trợ giúp và hỗ trợ** (chương trình hệ thống mới; `source/XP-Help-Contents|Mines|Input.dc.html`;
+  `screen_specs.md` §17 mục XP-Help; token `themeXP.help`; chữ `docs/help_pages.txt`): XP *Windows Help* một khung — thanh
+  nút Quay lại · Tiến · Mục lục, trang trắng có thanh cuộn XP, tiêu đề 12B xanh đậm, liên kết xanh (gạch chân + con trỏ
+  bàn tay khi trỏ vào). 12 trang: Mục lục + 11 trang (app làm chuột / phím, Desktop và Start, Cửa sổ và thanh tác vụ,
+  Explorer, Máy tính bỏ túi, Trình quản lý tác vụ, Ghi chú, Dò mìn, Xếp bài, FreeCell, Thẻ agent).
+- Mở từ Trợ giúp › `Chủ đề trợ giúp` của từng chương trình → thẳng trang của nó; Explorer › `Trợ giúp và hỗ trợ`, Start ›
+  `Trợ giúp` → Mục lục.
+- **Start** (`XP-Start-Help`): cột phải thêm `Trợ giúp` dưới Cài đặt.
+- Phiếu: `docs/phieu_panel/2026-11-29-tro-giup-va-ho-tro.md`
+- Đổi luật: các mục `Chủ đề trợ giúp` / `Trợ giúp và hỗ trợ` (P-.37) không còn mờ; Start cột phải có 4 mục.
+- Cần firmware: con trỏ hình bàn tay trên liên kết (đã có hình hand 16×19 P-.24); chữ các trang vào flash.
+
+**Việc cần làm trong code:**
+- Chương trình `Trợ giúp và hỗ trợ`: cửa sổ, thanh nút, trang đọc từ flash theo dòng, liên kết (nhấp, gạch chân dưới con
+  trỏ, con trỏ bàn tay), lịch sử Quay lại / Tiến, thanh cuộn + ↑ ↓; vẽ lại từng vùng.
+- Menu Trợ giúp của mọi chương trình: Chủ đề trợ giúp mở trang của chương trình đó; Start cột phải thêm Trợ giúp.
+
 ## P-2026-11-29.41 — FreeCell
 
 - **FreeCell** (chương trình mới, skill Giải trí; `source/XP-FC-New|Play|EmptyCol|Win|Lost|Menu.dc.html`; `screen_specs.md`

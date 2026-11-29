@@ -1,0 +1,211 @@
+# Trợ giúp và hỗ trợ — chữ các trang (P-2026-11-29.42). `@id Tiêu đề` mở trang; dòng thường = đoạn (≤ 30 ký tự,
+# đã ngắt sẵn); dòng trống = khoảng 8 px; `> id Nhãn` = liên kết tới trang id (≤ 27 ký tự). Dòng `#` là chú thích.
+
+@contents Mục lục
+> input Dùng app làm chuột, phím
+> desk Desktop và Start
+> windows Cửa sổ, thanh tác vụ
+> explorer Explorer, Ảnh, Thùng rác
+> calc Máy tính bỏ túi
+> taskmgr Trình quản lý tác vụ
+> note Ghi chú
+> mines Dò mìn
+> sol Xếp bài
+> freecell FreeCell
+> agent Thẻ agent
+
+@input Dùng app làm chuột, phím
+App glimmer trên điện thoại
+là chuột và bàn phím của
+máy này; màn chỉ để xem.
+
+Chuột: di con trỏ, nhấp
+trái / phải, nhấp đúp như
+chuột thật.
+
+Phím: Windows mở Start;
+Alt+Tab đổi cửa sổ; Alt+F4
+đóng cửa sổ; Esc đóng menu;
+Enter, mũi tên trong menu;
+Ctrl+Alt+Del mở Trình
+quản lý tác vụ.
+
+Nút nguồn trên app: tắt /
+khởi động lại màn.
+
+> desk Desktop và Start
+> windows Cửa sổ, thanh tác vụ
+
+@desk Desktop và Start
+Nhấp đúp một biểu tượng để
+mở chương trình. Nhấp phải
+desktop: Sắp xếp biểu tượng,
+Làm mới, Thuộc tính.
+
+Nút start (hoặc phím
+Windows) mở Start: Claude,
+Codex ghim trên cùng; dưới là
+chương trình mở gần đây.
+Tất cả chương trình: mọi
+chương trình, Phụ kiện, Trò
+chơi. Cột phải: Ảnh, Máy
+tính, Cài đặt, Trợ giúp.
+
+Đăng xuất: về màn chào.
+Tắt máy: Chờ, Tắt, Khởi
+động lại.
+
+> windows Cửa sổ, thanh tác vụ
+> explorer Explorer, Ảnh, Thùng rác
+
+@windows Cửa sổ, thanh tác vụ
+Mỗi cửa sổ mở có một nút
+trên thanh tác vụ; nhấp để
+đưa lên trước, nhấp lần nữa
+để thu nhỏ.
+
+Nút _ thu nhỏ, nút X đóng.
+Cửa sổ luôn đầy màn, không
+đổi cỡ được.
+
+Nhấp phải thanh tác vụ: Hiện
+màn nền, Trình quản lý tác
+vụ, Thanh công cụ, Thuộc
+tính. Nhấp giờ ở khay: Ngày
+và giờ; biểu tượng nắng:
+Thời tiết.
+
+> input Dùng app làm chuột, phím
+
+@explorer Explorer, Ảnh, Thùng rác
+Máy tính: ổ nhớ và thư mục.
+Nhấp đúp để vào; Quay lại,
+Tiến, Lên (hoặc Backspace)
+để đi lại.
+
+Ảnh của tôi: nhấp đúp ảnh để
+xem. Nhấp phải ảnh: Mở, Đặt
+làm hình nền, Xoá, Thuộc
+tính. Xem: Hình thu nhỏ hoặc
+Chi tiết.
+
+Ảnh đã xoá vào Thùng rác (tối
+đa 16). Thùng rác: Khôi phục
+hoặc Xoá hẳn; Dọn sạch Thùng
+rác xoá hết.
+
+> desk Desktop và Start
+
+@calc Máy tính bỏ túi
+Nhấp các nút như máy tính
+cầm tay. C xoá hết, CE xoá
+số đang gõ, Backspace xoá
+chữ số cuối.
+
+MS lưu số, MR gọi lại, M+
+cộng vào số đã lưu, MC xoá;
+M hiện khi có số lưu.
+
+Sửa: Chép số đang hiện, Dán
+lại sau. Xem: Nhóm chữ số
+thêm dấu phẩy hàng nghìn.
+
+> input Dùng app làm chuột, phím
+
+@taskmgr Trình quản lý tác vụ
+Mở bằng Ctrl+Alt+Del hoặc
+nhấp phải thanh tác vụ.
+
+Ứng dụng: các cửa sổ đang mở;
+chọn một rồi Kết thúc tác vụ
+(đóng) hoặc Chuyển tới.
+
+Hiệu năng: CPU và bộ nhớ
+trống của máy, cập nhật theo
+Xem > Tốc độ cập nhật.
+
+Mạng: kết nối Wi-Fi của máy.
+
+> windows Cửa sổ, thanh tác vụ
+
+@note Ghi chú
+Ghi chú giữ tin nhắn cuối
+của agent theo từng dự án;
+mới nhất ở trên cùng.
+
+Tệp > Mở... để chọn dự án
+khác. Cuộn bằng thanh cuộn
+hoặc mũi tên lên / xuống.
+
+Bản này chỉ để đọc: chưa gõ
+chữ được.
+
+> agent Thẻ agent
+
+@mines Dò mìn
+Mở hết các ô không có mìn
+để thắng. Số trên ô là số
+mìn ở 8 ô quanh nó.
+
+Nhấp trái: mở ô. Ô số 0
+tự mở các ô bên cạnh.
+Nhấp phải: cắm / gỡ cờ.
+Nhấp mặt cười: ván mới.
+
+Lần nhấp đầu không bao giờ
+trúng mìn. Đồng hồ chạy từ
+lần nhấp đầu; số bên trái
+là số mìn chưa cắm cờ.
+
+> sol Xếp bài
+> freecell FreeCell
+
+@sol Xếp bài
+Đưa cả 52 lá lên 4 ô đích,
+mỗi chất từ A tới K.
+
+Nhấp chồng rút để lật một
+lá. Nhấp một lá để chọn,
+nhấp chỗ đặt để chuyển; trên
+bàn xếp giảm dần, đỏ đen xen
+kẽ. Nhấp đúp một lá để đưa
+lên ô đích. Chỉ K vào được
+cột trống.
+
+Điểm tính như XP (chuẩn).
+
+> freecell FreeCell
+> mines Dò mìn
+
+@freecell FreeCell
+Đưa cả 52 lá lên 4 ô đích
+bên phải, mỗi chất A tới K.
+
+4 ô trống bên trái giữ mỗi ô
+một lá. Nhấp một lá để chọn,
+nhấp chỗ đặt để chuyển; trên
+bàn xếp giảm dần, đỏ đen xen
+kẽ. Nhấp đúp: vào ô trống.
+
+Đi được nhiều lá một lúc nếu
+đủ ô trống. Mỗi ván có số;
+Chơi lại ván để thử lại.
+
+> sol Xếp bài
+> mines Dò mìn
+
+@agent Thẻ agent
+Khi Claude hoặc Codex cần
+bạn (duyệt, câu hỏi, xong,
+lỗi), một thẻ hiện đè màn.
+
+Thẻ duyệt và câu hỏi giữ tới
+khi bạn trả lời trên máy tính
+(Cài đặt > Thẻ agent); thẻ
+khác tự ẩn sau 30 giây.
+
+Ban đêm chỉ thẻ khẩn và lỗi
+hiện, trừ khi bật hiện thẻ
+duyệt ban đêm.
+
+> desk Desktop và Start

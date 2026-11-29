@@ -4824,6 +4824,108 @@
         ]
       },
       "since": "P-2026-11-29.41"
+    },
+    "help": {
+      "xp": "Windows Help (one pane)",
+      "title": "Trợ giúp và hỗ trợ",
+      "toolbar": [
+        2,
+        22,
+        236,
+        24
+      ],
+      "back": {
+        "icon": [
+          6,
+          26
+        ],
+        "text": [
+          24,
+          27
+        ]
+      },
+      "forward": [
+        84,
+        26
+      ],
+      "sep": 106,
+      "home": {
+        "icon": [
+          112,
+          26
+        ],
+        "text": [
+          130,
+          27
+        ]
+      },
+      "page": [
+        2,
+        46,
+        220,
+        168
+      ],
+      "scroll": [
+        222,
+        46,
+        16,
+        168
+      ],
+      "firstY": 50,
+      "heading": {
+        "font": "jb12b",
+        "color": "#003399",
+        "x": 8,
+        "rule": {
+          "color": "#B9CBF5",
+          "dy": 16,
+          "w": 206
+        },
+        "h": 20
+      },
+      "para": {
+        "font": "jb11",
+        "x": 8,
+        "h": 13,
+        "maxChars": 30
+      },
+      "blank": 8,
+      "link": {
+        "color": "#0046D5",
+        "bullet": [
+          9,
+          5,
+          3
+        ],
+        "x": 18,
+        "h": 15,
+        "maxChars": 27,
+        "hover": "underline y+13 + hand cursor"
+      },
+      "history": 4,
+      "start": {
+        "rule": [
+          157,
+          112,
+          78
+        ],
+        "icon": [
+          156,
+          122
+        ],
+        "text": [
+          175,
+          123
+        ],
+        "row": [
+          153,
+          119,
+          86,
+          21
+        ]
+      },
+      "pages": "docs/help_pages.txt",
+      "since": "P-2026-11-29.42"
     }
   }
 }

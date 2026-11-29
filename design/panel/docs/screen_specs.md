@@ -1844,6 +1844,8 @@ Nguồn `source/Photo-Empty.dc.html` · ảnh `screens/@2x/PhotoEmpty.png`
 
 ## 17. Kiểu XP (Luna) — giao diện toàn máy
 
+> **P-2026-11-29.42 — Trợ giúp và hỗ trợ:** cửa sổ XP Windows Help một khung (Mục lục, trang, liên kết, Quay lại), Start cột phải thêm Trợ giúp — xem mục XP-Help.
+
 > **P-2026-11-29.41 — FreeCell:** trò chơi mới của gói Giải trí (XP FreeCell, ván chia như Microsoft), Start › Trò chơi 3 mục — xem mục XP-FreeCell.
 
 > **P-2026-11-29.40 — menu chuột phải:** Sắp xếp biểu tượng ▸ (Tên / Loại, Hiện biểu tượng), Thanh công cụ › Khởi chạy nhanh; các mục còn mờ có lý do — xem mục XP-CtxMore.
@@ -3225,6 +3227,35 @@ tắt).
 - **Vẽ lại từng phần**: đi một nước = vẽ lại cột / ô rời và cột / ô tới (+ `Còn lại`); chọn / bỏ chọn = chỉ lá đó.
 - **Start › Tất cả chương trình › Trò chơi ▸** (`XPStartGames3`): `Dò mìn` · `FreeCell` · `Xếp bài` (vần), menu con (5, 22,
   140×64).
+
+### XP-Help — Trợ giúp và hỗ trợ (P-2026-11-29.42)
+
+> **P-2026-11-29.42 — cửa sổ Trợ giúp và hỗ trợ (XP *Windows Help*, một khung).** Phiếu
+> `docs/phieu_panel/2026-11-29-tro-giup-va-ho-tro.md`. Nguồn / ảnh: `XP-Help-Contents`, `XP-Help-Mines`, `XP-Help-Input`,
+> `XP-Start-Help` (`source/<tên>.dc.html`, `screens/@2x/<tên bỏ gạch>.png`). Token `themeXP.help`. **Chữ các trang:**
+> `docs/help_pages.txt`.
+
+- **Cửa sổ** (chương trình hệ thống, nút thanh tác vụ, Alt+Tab, một cửa sổ): tiêu đề `Trợ giúp và hỗ trợ`, biểu tượng ?
+  16 (tròn `#2B71E0` / `#5A9BF6` nửa trên, viền `#0B3CA8`, ? white).
+- **Thanh nút** (2, 22, 236×24) xpBody, vạch xpDim y 45 (kiểu Standard Buttons của Explorer): `Quay lại` (biểu tượng (6, 26)
+  + chữ (24, 27); xám khi lịch sử trống) · Tiến (84, 26; xám khi không có) · vạch (106) · `Mục lục` (nhà 16 (112, 26) + chữ
+  (130, 27)). Lịch sử ≤ 4 trang (như Explorer). Backspace = Quay lại, Alt+← →.
+- **Trang** (2, 46, 220×168) white; thanh cuộn XP (222, 46, 16×168) (`XP::vScroll`; trang ngắn → rãnh trống); cuộn bằng
+  thanh cuộn / ↑ ↓ (13 px), PgUp / PgDn nếu có. Nội dung từ y 50 − cuộn, cắt trong khung:
+  - tiêu đề `JBMono-12B` `#003399` TL (8, y), vạch `#B9CBF5` (8, y+16, 206×1); cao 20.
+  - đoạn `JBMono-11` black TL (8, y), dòng 13, ≤ 30 ký tự (chữ đã ngắt sẵn trong `help_pages.txt`); dòng trống 8.
+  - liên kết: ô `#0046D5` 3×3 (9, y+5) + chữ `#0046D5` (18, y), cao 15, ≤ 27 ký tự; dưới con trỏ: gạch chân 1 px (18,
+    y+13, 7 × ký tự) + con trỏ **bàn tay** (hand 16×19, điểm nóng đầu ngón); nhấp → trang đó (vào lịch sử). Tab / ↑ ↓
+    không chọn liên kết (chỉ chuột), Enter không làm gì.
+- **Mở**: Trợ giúp › `Chủ đề trợ giúp` của Máy tính bỏ túi / Trình quản lý tác vụ / Ghi chú / Xếp bài / Dò mìn / FreeCell
+  → thẳng trang của chương trình (lịch sử trống); Explorer › Trợ giúp › `Trợ giúp và hỗ trợ`, Start › `Trợ giúp` → Mục lục.
+  Cửa sổ đang mở → chỉ đổi trang và đưa lên trước.
+- **Start** (`XPStartHelp`): cột phải thêm vạch `#B9CBF5` (157, 112, 78) + `Trợ giúp` (biểu tượng ? (156, 122), chữ
+  `JBMono-11` `#0A246A` (175, 123)), hàng (153, 119, 86×21) — như *Help and Support* của XP.
+- **Vẽ lại**: cuộn = vẽ lại trang + thanh cuộn; đổi liên kết dưới con trỏ = chỉ dòng đó; đổi trang = trang + thanh nút.
+- **Chữ**: 12 trang (`@id Tiêu đề`, đoạn, `> id Nhãn` = liên kết): contents (Mục lục), input, desk, windows, explorer, calc,
+  taskmgr, note, mines, sol, freecell, agent — nguyên văn `docs/help_pages.txt`; firmware chép vào flash, đọc từng dòng
+  khi vẽ (không giữ trang trong RAM).
 
 ### XP-Pointer — con trỏ, mục sáng, nút hot, tắt máy (app là chuột / bàn phím / nút nguồn)
 

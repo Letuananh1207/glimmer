@@ -1,6 +1,7 @@
 # Phiếu màn thiết bị: Trợ giúp và hỗ trợ (XP Help and Support)
 
-- Trạng thái: chờ thiết kế
+- Trạng thái: đã vẽ (P-2026-11-29.42) — chờ áp
+- Đã vẽ: P-2026-11-29.42
 - Ngày: 2026-11-29 · Nguồn: yêu cầu người dùng "làm tiếp chương trình XP còn thiếu" (bạn chọn: Trợ giúp và hỗ trợ, Menu
   chuột phải còn mờ, Chạy... và Tìm kiếm, Trò chơi / phụ kiện mới); người dùng 2026-11-28: tính năng mới phải dùng trọn,
   giống hệt Windows XP
