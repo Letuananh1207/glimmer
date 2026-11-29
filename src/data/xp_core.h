@@ -35,7 +35,8 @@ enum Icon : uint8_t { ICON_NONE, ICON_CLAWD, ICON_PHOTO, ICON_WEATHER, ICON_CLOC
                      ICON_ADDREMOVE, ICON_CONTROL, ICON_GLOBE,
                      ICON_SOL, ICON_NOTE,     // P-2026-11-29.35: Xếp bài (2 cards), Ghi chú (notebook)
                      ICON_FREECELL,           // P-2026-11-29.41: FreeCell (3 cards, the heart red)
-                     ICON_HELP };             // P-2026-11-29.42: Trợ giúp và hỗ trợ (the blue ?)
+                     ICON_HELP,               // P-2026-11-29.42: Trợ giúp và hỗ trợ (the blue ?)
+                     ICON_DOCS, ICON_NET };   // P-2026-11-29.44: Tài liệu của tôi, Kết nối mạng / Trạng thái kết nối
 inline bool colorIcon(Icon i) { return i >= ICON_TASKMGR; }
 // The Explorer window's icon follows the place it shows (Máy tính / Ảnh của tôi / Thùng rác); its channel sets it.
 inline Icon& explorerIcon() { static Icon i = ICON_COMPUTER; return i; }
@@ -65,7 +66,7 @@ inline Btn buttonFor(const char* name) {
     if (!strcmp(name, "TaskMgr") || !strcmp(name, "Display") || !strcmp(name, "Calc") || !strcmp(name, "Explorer")
         || !strcmp(name, "AddRemove") || !strcmp(name, "Control") || !strcmp(name, "Region")
         || !strcmp(name, "Sol") || !strcmp(name, "Note") || !strcmp(name, "Props") || !strcmp(name, "FreeCell")
-        || !strcmp(name, "Help"))
+        || !strcmp(name, "Help") || !strcmp(name, "NetStatus"))
         return BTN_NONE;
     return BTN_CLAUDE;   // Attention, Agents, Claude, Codex, AI, Trend, Setup
 }
@@ -84,6 +85,7 @@ inline Icon iconFor(const char* name) {
     if (name && !strcmp(name, "Props")) return propsIcon();   // P-2026-11-29.39
     if (name && !strcmp(name, "FreeCell")) return ICON_FREECELL;   // P-2026-11-29.41
     if (name && !strcmp(name, "Help")) return ICON_HELP;           // P-2026-11-29.42
+    if (name && !strcmp(name, "NetStatus")) return ICON_NET;       // P-2026-11-29.44
     if (name && (!strcmp(name, "TaskMgr") || !strcmp(name, "Display") || !strcmp(name, "Calc")
                  || !strcmp(name, "Explorer"))) {
         if (!strcmp(name, "TaskMgr")) return ICON_TASKMGR;
@@ -132,6 +134,7 @@ enum Prog : int8_t {
     PROG_PROPS,                                   // Thuộc tính <tên>, system (P-2026-11-29.39)
     PROG_FREECELL,                                // FreeCell, skill Giải trí `fun` (P-2026-11-29.41)
     PROG_HELP,                                    // Trợ giúp và hỗ trợ, system (P-2026-11-29.42)
+    PROG_NETSTAT,                                 // Trạng thái kết nối, system (P-2026-11-29.44)
     PROG_COUNT
 };
 static_assert(PROG_COUNT <= 32, "Control::Windows::minMask holds one bit per program");
@@ -140,7 +143,7 @@ inline const char* progName(int p) {
                                                   "Photo", "Weather", "Forecast", "Clock", "Info", "Mines",
                                                   "TaskMgr", "Display", "Calc", "Explorer",
                                                   "AddRemove", "Control", "Region", "AgentCards", "Sol", "Note",
-                                                  "Props", "FreeCell", "Help"};
+                                                  "Props", "FreeCell", "Help", "NetStatus"};
     return p >= 0 && p < PROG_COUNT ? kName[p] : nullptr;
 }
 // kChannels[] name → program (case-insensitive like /api/channel); PROG_NONE
@@ -175,6 +178,7 @@ inline Icon progIcon(int p) {
         case PROG_PROPS:                    return propsIcon();
         case PROG_FREECELL:                 return ICON_FREECELL;
         case PROG_HELP:                     return ICON_HELP;
+        case PROG_NETSTAT:                  return ICON_NET;
         case PROG_NONE:                     return ICON_NONE;
         default:                            return ICON_CLAWD;
     }
@@ -301,13 +305,15 @@ inline WinFrame frameOf(const char* name) {
         {"Sol", {"Xếp bài", ICON_SOL, false}},           // P-2026-11-29.35
         {"Note", {"Ghi chú", ICON_NOTE, false}},
         {"Help", {"Trợ giúp và hỗ trợ", ICON_HELP, false}},   // P-2026-11-29.42
+        {"NetStatus", {"Trạng thái kết nối", ICON_NET, false}},   // P-2026-11-29.44
     };
     for (const Row& r : kRows) if (name && !strcmp(r.name, name)) return r.f;
     if (name && !strcmp(name, "Props")) return {propsTitle(), propsIcon(), false};   // P-2026-11-29.39
     if (name && !strcmp(name, "FreeCell")) return {freecellTitle(), ICON_FREECELL, false};   // P-2026-11-29.41
     if (name && !strcmp(name, "Explorer")) {                         // the place it shows
         const Icon i = explorerIcon();
-        return {i == ICON_PICTURES ? "Ảnh của tôi" : i == ICON_COMPUTER ? "Máy tính" : "Thùng rác", i, true};
+        return {i == ICON_PICTURES ? "Ảnh của tôi" : i == ICON_COMPUTER ? "Máy tính"
+                : i == ICON_DOCS ? "Tài liệu của tôi" : i == ICON_NET ? "Kết nối mạng" : "Thùng rác", i, true};
     }
     return {name ? name : "", iconFor(name), false};
 }
@@ -363,33 +369,29 @@ inline void saverSpot(int oldX, int oldY, uint32_t r1, uint32_t r2, int& x, int&
     y = oldY < 70 ? 134 : 6;
 }
 
-// ── Desktop icons (P-2026-11-26.17 XP-Desk-OneCol: as XP, only installed
-// programs) ── one column, centre x 40: Claude, Codex (agent), Ảnh (photo),
-// Dò mìn (fun, P-2026-11-27.25), then the trash — always last of column 1;
-// cells 48 tall from y 8, 4 to a column. Column 1 full → Dò mìn goes to
-// column 2 (centre x 120, y 8), as XP's Auto Arrange. Weather opens from the
-// tray icon, the clock from the tray clock (no desktop icons).
+// ── Desktop icons (P-2026-11-29.44 XP-DeskXP, as XP) ── the system icons first, in XP's order: Tài liệu của tôi ·
+// Máy tính · Nơi mạng; then the program shortcuts Claude / Codex (agent pack; Sắp xếp › Tên sorts only these — XP
+// keeps the system icons first); Thùng rác in the bottom-right corner (P-2026-11-29.36). Grid: columns centred x 40 /
+// 112, rows (icon top) y 4 / 64 / 116 / 166, column 1 full → column 2. No icon per pack any more (Ảnh, Dò mìn...).
 constexpr int kDeskMax = 6;
-constexpr int kDeskTrash = -2;              // DeskIcon::prog of the trash
+constexpr int kDeskTrash = -2;              // DeskIcon::prog of the Recycle Bin
+constexpr int kDeskDocs = -3, kDeskComputer = -4, kDeskNet = -5;   // the system icons
 constexpr int kDeskPerCol = 4;
 struct DeskIcon { int8_t prog; int16_t cx, y; };
+inline bool deskSystem(int prog) { return prog <= kDeskDocs && prog >= kDeskNet; }
+// Label top below the icon's top (system icons 28 tall: +31; the shortcuts / the bin as before: +24) and its lines
+// (a name > 10 letters breaks in 2: "Tài liệu" / "của tôi", 13 a line).
+inline int deskLabelDy(int prog) { return deskSystem(prog) ? 31 : 24; }
+inline int deskLabelLines(int prog) { return prog == kDeskDocs ? 2 : 1; }
 inline int deskIcons(const char* skillsOn, DeskIcon* out) {
     if (!deskShow()) return 0;                               // P-2026-11-29.40: Hiện biểu tượng off — the trash too (XP)
-    int8_t col1[kDeskMax]; int n1 = 0;
-    const bool agent = Skill::inList(skillsOn, "agent"), photo = Skill::inList(skillsOn, "photo");
-    const bool fun = Skill::inList(skillsOn, "fun");
-    const bool funCol1 = fun && (agent ? 2 : 0) + (photo ? 1 : 0) + 1 <= kDeskPerCol;   // room for Dò mìn
-    if (deskByName()) {   // P-2026-11-29.40 Sắp xếp › Tên: Vietnamese order — Ảnh · Claude · Codex · Dò mìn
-        if (photo) col1[n1++] = PROG_PHOTO;
-        if (agent) { col1[n1++] = PROG_CLAUDE; col1[n1++] = PROG_CODEX; }
-    } else {              // › Loại: the packs (as before)
-        if (agent) { col1[n1++] = PROG_CLAUDE; col1[n1++] = PROG_CODEX; }
-        if (photo) col1[n1++] = PROG_PHOTO;
-    }
-    if (funCol1) col1[n1++] = PROG_MINES;
+    static const uint8_t kRowY[kDeskPerCol] = {4, 64, 116, 166};
+    int8_t order[kDeskMax]; int n1 = 0;
+    order[n1++] = kDeskDocs; order[n1++] = kDeskComputer; order[n1++] = kDeskNet;
+    if (Skill::inList(skillsOn, "agent")) { order[n1++] = PROG_CLAUDE; order[n1++] = PROG_CODEX; }   // by name = the same
     int n = 0;
-    for (int i = 0; i < n1; i++) out[n++] = {col1[i], 40, (int16_t)(8 + 48 * i)};
-    if (fun && !funCol1) out[n++] = {PROG_MINES, 120, 8};
+    for (int i = 0; i < n1; i++)
+        out[n++] = {order[i], (int16_t)(i < kDeskPerCol ? 40 : 112), (int16_t)kRowY[i % kDeskPerCol]};
     out[n++] = {kDeskTrash, 206, 158};                       // P-2026-11-29.36: XP's bottom-right corner
     return n;
 }
@@ -426,7 +428,8 @@ inline void noteRecent(int8_t recent[kRecentN], int p) {
     if (p == PROG_FORECAST) p = PROG_WEATHER;
     // System windows are not in Start's list; Máy tính bỏ túi is, as every program (P-2026-11-29.33).
     if (p < 0 || p == PROG_CLAUDE || p == PROG_CODEX || p == PROG_INFO || p == PROG_TASKMGR || p == PROG_DISPLAY
-        || (p >= PROG_EXPLORER && p <= PROG_AGENTCARDS) || p == PROG_PROPS || p == PROG_HELP) return;
+        || (p >= PROG_EXPLORER && p <= PROG_AGENTCARDS) || p == PROG_PROPS || p == PROG_HELP
+        || p == PROG_NETSTAT) return;
     int k = kRecentN - 1;
     for (int i = 0; i < kRecentN; i++) if (recent[i] == p) { k = i; break; }
     for (; k > 0; k--) recent[k] = recent[k - 1];

@@ -8,15 +8,17 @@
 //               repaints the desktop from main.cpp.
 //
 //   y 0..213   wallpaper 240×214 at (0, 0) — no window, no title bar
-//   icons      one per program of the enabled skills (XPCore::deskIcons, one
-//              column x 40, cells 48 tall from y 8): Clawd ×2 (22, cell+1);
-//              Codex / Ảnh / Thùng rác = XP colour bitmaps 32×23 at (24, cell)
-//              (P-2026-11-26.19, desk_icons.h, tools/deskicons.py)
-//   labels     JBMono-11 white TC (40, cell + 24), black shadow (+1, +1):
-//                "Claude" · "Codex" · "Ảnh" · "Thùng rác" (P-2026-11-26.18)
-//   selected   (the app's `sel`): Clawd xpSelectClawd, bitmaps xpSelectIcon on
-//              (x+y)-even cells; label white on xpSelect (text + 1 px each
-//              side, 13 tall), no shadow, 1-px dotted white border — as XP.
+//   icons      P-2026-11-29.44 XP-DeskXP (XPCore::deskIcons): the system icons
+//              Tài liệu của tôi · Máy tính · Nơi mạng 32×28 at (cx − 16, y), then
+//              the shortcuts Claude (Clawd ×2 at (cx − 18, y + 1)) / Codex 32×23
+//              with XP's shortcut arrow 9×9 at (icon left, y + 13 / 14); Thùng
+//              rác in the corner. Columns cx 40 / 112, rows y 4 / 64 / 116 / 166.
+//   labels     JBMono-11 white TC (cx, y + 31 system / + 24 others), black
+//              shadow (+1, +1); > 10 letters → 2 lines 13 apart ("Tài liệu" /
+//              "của tôi")
+//   selected   (`sel`): Clawd xpSelectClawd, bitmaps xpSelectIcon on (x+y)-even
+//              cells; the label white on xpSelect (7 × letters + 4 wide), no
+//              shadow (P-2026-11-29.44 XPDeskXPSel).
 //   (P-2026-11-26.21: no weather balloon — the Thời tiết window and the tray
 //   icon say it.)
 //   taskbar    main.cpp's; no button pressed (XPCore::buttonFor("Home")).
@@ -34,7 +36,6 @@
 #include "wallpaper.h"
 #include "desk_wallpaper.h"
 #include "desk_icons.h"
-#include "mines_icons.h"
 #include <time.h>
 #include <math.h>
 
@@ -42,24 +43,37 @@ namespace {
 using namespace Theme::XP;
 
 constexpr int kLabels = XPCore::kDeskMax;    // icons on the desktop at most
-constexpr int kLabelH = 16;                  // band y−1 .. y+14 (line box 13 + shadow + accents)
-constexpr int kLabelMaxW = 80;               // column x 0..79
+constexpr int kLabelH = 16;                  // band y−1 .. y+14 (line box 13 + shadow + accents), one line
+constexpr int kLineH = 13;                   // P-2026-11-29.44: a 2nd line 13 lower
+constexpr int kLabelMaxW = 72;               // a column (72 apart)
 
 // The icons of the current paint (seeded by draw()).
 XPCore::DeskIcon s_icons[kLabels];
 int s_iconN = 0;
 int8_t s_sel = XPCore::PROG_NONE;
 
-int labelY(int i) { return s_icons[i].y + 24; }
+int labelY(int i) { return s_icons[i].y + XPCore::deskLabelDy(s_icons[i].prog); }
+int labelLines(int i) { return XPCore::deskLabelLines(s_icons[i].prog); }
 
-// Label band of a text tw px wide (+1 shadow), centred on the icon's column.
+// Label band of a text tw px wide (+1 shadow, + the selection's 2 px each side), centred on the icon's column.
 struct Band { int x, y, w, h; };
 Band bandFor(int i, int tw) {
-    int w = tw + 3;
-    if (w > kLabelMaxW + 4) w = kLabelMaxW + 4;
+    int w = tw + 5;
+    if (w > kLabelMaxW + 6) w = kLabelMaxW + 6;
     int x = s_icons[i].cx - w / 2;
     if (x < 0) x = 0;
-    return {x, labelY(i) - 1, w, kLabelH};
+    return {x, labelY(i) - 1, w, kLabelH + kLineH * (labelLines(i) - 1)};
+}
+
+// A 2-line label's break: the last space with ≤ 10 letters before it (as XP wraps under the icon); none → −1.
+int breakAt(const char* t) {
+    int brk = -1, letters = 0;
+    for (int b = 0; t[b]; b++) {
+        if (((uint8_t)t[b] & 0xC0) == 0x80) continue;   // UTF-8 continuation byte
+        if (t[b] == ' ' && letters <= 10) brk = b;
+        letters++;
+    }
+    return letters > 10 ? brk : -1;
 }
 
 // The capture the label text blends its anti-aliased edges against.
@@ -88,61 +102,75 @@ bool chHomeEnabled(const ChannelCtx& ctx) {
 
 // ── Text of the moving parts ──
 
-static void labelText(int i, const ChannelCtx& ctx, char* out, size_t n) {
-    switch (s_icons[i].prog) {
-        // P-2026-11-26.18: the program's name only, as XP (no usage % on a desktop icon).
-        case XPCore::PROG_CLAUDE:  Utf8::copy(out, n, "Claude"); break;
-        case XPCore::PROG_CODEX:   Utf8::copy(out, n, "Codex"); break;
-        case XPCore::PROG_PHOTO:   Utf8::copy(out, n, "Ảnh"); break;
-        case XPCore::PROG_WEATHER: Utf8::copy(out, n, "Thời tiết"); break;
-        case XPCore::PROG_CLOCK:   Utf8::copy(out, n, "Đồng hồ"); break;
-        case XPCore::PROG_MINES:   Utf8::copy(out, n, "Dò mìn"); break;
-        default:                   Utf8::copy(out, n, "Thùng rác"); break;
-    }
+static void labelText(int i, const ChannelCtx&, char* out, size_t n) {
+    // P-2026-11-26.18: the name only, as XP (no usage % on a desktop icon). If-chain: a switch's table sits in RAM.
+    const int p = s_icons[i].prog;
+    PGM_P t = PSTR("Thùng rác");
+    if (p == XPCore::PROG_CLAUDE) t = PSTR("Claude");
+    else if (p == XPCore::PROG_CODEX) t = PSTR("Codex");
+    else if (p == XPCore::kDeskDocs) t = PSTR("Tài liệu của tôi");     // P-2026-11-29.44
+    else if (p == XPCore::kDeskComputer) t = PSTR("Máy tính");
+    else if (p == XPCore::kDeskNet) t = PSTR("Nơi mạng");
+    strncpy_P(out, t, n);
+    out[n - 1] = 0;
 }
 
 static bool selected(int i) { return s_sel != XPCore::PROG_NONE && s_icons[i].prog == s_sel; }
 
 // ── Painting ──
 
-// Label text over the band already holding the wallpaper (cap = its pixels).
-static void drawLabelText(int i, const char* text, const Wallpaper::Cap* cap) {
-    Display::useFont("JBMono-11");
-    tft.setTextDatum(TC_DATUM);
-    const int y = labelY(i);
-    const int kColX = s_icons[i].cx;
-    if (selected(i)) {
-        // XP selection: xpSelect behind the text (+1 px each side, 13 tall), no
-        // shadow, 1-px dotted white border around it.
-        const int tw = tft.textWidth(text);
-        const int bx = kColX - tw / 2 - 1, bw = tw + 2, bh = 13;
-        tft.fillRect(bx, y, bw, bh, SELECT);
-        for (int k = 0; k < bw + 2; k += 2) {
-            tft.drawPixel(bx - 1 + k, y - 1, WHITE);
-            tft.drawPixel(bx - 1 + k, y + bh, WHITE);
-        }
-        for (int k = 0; k < bh + 2; k += 2) {
-            tft.drawPixel(bx - 1, y - 1 + k, WHITE);
-            tft.drawPixel(bx + bw, y - 1 + k, WHITE);
-        }
+// One line of a label over the band already holding the wallpaper (cap = its pixels); [sel] = on xpSelect.
+static void drawLine(const char* text, int cx, int y, bool sel, const Wallpaper::Cap* cap) {
+    if (sel) {
         tft.setTextColor(WHITE, SELECT);
-        tft.drawString(text, kColX, y);
+        tft.drawString(text, cx, y);
         return;
     }
     s_bg = cap;
     tft.setCallback(bgAt);                   // shadow edges blend into the wallpaper
     tft.setTextColor(BLACK, WHITE);          // bg unused: the callback decides
-    tft.drawString(text, kColX + 1, y + 1);
+    tft.drawString(text, cx + 1, y + 1);
     tft.setCallback(shadowAt);               // text edges blend into the shadow
     tft.setTextColor(WHITE, BLACK);
-    tft.drawString(text, kColX, y);
+    tft.drawString(text, cx, y);
     tft.setCallback(nullptr);
     s_bg = nullptr;
 }
 
-static int measure(const char* text) {
+// The label (1 or 2 lines). Selected (P-2026-11-29.44 XPDeskXPSel): xpSelect behind it, its widest line + 4, no
+// shadow.
+static void drawLabelText(int i, char* text, const Wallpaper::Cap* cap) {
+    Display::useFont("JBMono-11");
+    tft.setTextDatum(TC_DATUM);
+    const int y = labelY(i), cx = s_icons[i].cx;
+    const int brk = labelLines(i) > 1 ? breakAt(text) : -1;
+    const char* second = nullptr;
+    if (brk >= 0) { text[brk] = 0; second = text + brk + 1; }
+    const bool sel = selected(i);
+    if (sel) {
+        int tw = tft.textWidth(text);
+        if (second && tft.textWidth(second) > tw) tw = tft.textWidth(second);
+        tft.fillRect(cx - tw / 2 - 2, y, tw + 4, kLineH * (second ? 2 : 1), SELECT);
+    }
+    drawLine(text, cx, y, sel, cap);
+    if (second) drawLine(second, cx, y + kLineH, sel, cap);
+    if (brk >= 0) text[brk] = ' ';
+}
+
+// The label's widest line.
+static int measure(const char* text, int lines) {
     Display::useFont("JBMono-11");
     int w = tft.textWidth(text);
+    const int brk = lines > 1 ? breakAt(text) : -1;
+    if (brk >= 0) {
+        char a[24];
+        const int n = brk < (int)sizeof(a) - 1 ? brk : (int)sizeof(a) - 1;
+        memcpy(a, text, n);
+        a[n] = 0;
+        w = tft.textWidth(a);
+        const int w2 = tft.textWidth(text + brk + 1);
+        if (w2 > w) w = w2;
+    }
     return w > kLabelMaxW ? kLabelMaxW : w;
 }
 
@@ -161,26 +189,28 @@ static void drawRuns(const Run* runs, int n, const uint16_t* pal, int x0, int y0
     }
 }
 
+#define DESK_RUNS(NS, N, X, Y) drawRuns(NS::k##N##Runs, NS::k##N##RunCount, NS::k##N##Pal, (X), (Y), sel)
+
 static void drawIcon(int i) {
     const XPCore::DeskIcon& ic = s_icons[i];
     const bool sel = selected(i);
-    const int cx = ic.cx, y = ic.y;
-    using namespace DeskIcons;
-    switch (ic.prog) {
-        case XPCore::PROG_CLAUDE:                              // Clawd orange, black eyes
-            XP::drawIcon(XPCore::ICON_CLAWD, cx - 18, y + 1, 2, sel ? SELECT_CLAWD : Display::CLAWD_ORANGE);
-            break;
-        case XPCore::PROG_CODEX: drawRuns(kCodexRuns, kCodexRunCount, kCodexPal, cx - 16, y, sel); break;   // Command Prompt
-        case XPCore::PROG_PHOTO: drawRuns(kPhotoRuns, kPhotoRunCount, kPhotoPal, cx - 16, y, sel); break;   // My Pictures
-        case XPCore::PROG_MINES:                                                                        // P-2026-11-27.25
-            drawRuns(MinesIcons::kDeskMinesRuns, MinesIcons::kDeskMinesRunCount, MinesIcons::kDeskMinesPal, cx - 16, y, sel);
-            break;
-        default:                                                                                        // Recycle Bin
-            if (Trash::count())                                    // P-2026-11-28.32: papers in it (XP-Desk-TrashFull)
-                drawRuns(XpIcons::kTrashFullRuns, XpIcons::kTrashFullRunCount, XpIcons::kTrashFullPal, cx - 16, y, sel);
-            else
-                drawRuns(kTrashRuns, kTrashRunCount, kTrashPal, cx - 16, y, sel);
-            break;
+    const int cx = ic.cx, y = ic.y, p = ic.prog;   // if-chain: a switch's jump table would sit in RAM
+    if (p == XPCore::PROG_CLAUDE) {                // Clawd orange, black eyes; XP's shortcut arrow (P-2026-11-29.44)
+        XP::drawIcon(XPCore::ICON_CLAWD, cx - 18, y + 1, 2, sel ? SELECT_CLAWD : Display::CLAWD_ORANGE);
+        DESK_RUNS(XpIcons, Shortcut, cx - 18, y + 13);
+    } else if (p == XPCore::PROG_CODEX) {          // Command Prompt + the arrow
+        DESK_RUNS(DeskIcons, Codex, cx - 16, y);
+        DESK_RUNS(XpIcons, Shortcut, cx - 16, y + 14);
+    } else if (p == XPCore::kDeskDocs) {           // P-2026-11-29.44: My Documents, My Computer, My Network Places
+        DESK_RUNS(XpIcons, DeskDocs, cx - 16, y);
+    } else if (p == XPCore::kDeskComputer) {
+        DESK_RUNS(XpIcons, DeskComputer, cx - 16, y);
+    } else if (p == XPCore::kDeskNet) {
+        DESK_RUNS(XpIcons, DeskNet, cx - 16, y);
+    } else if (Trash::count()) {                   // Recycle Bin — P-2026-11-28.32: papers in it (XP-Desk-TrashFull)
+        DESK_RUNS(XpIcons, TrashFull, cx - 16, y);
+    } else {
+        DESK_RUNS(DeskIcons, Trash, cx - 16, y);
     }
 }
 
@@ -195,8 +225,8 @@ void chHomeDraw(const ChannelCtx& ctx) {
     for (int i = 0; i < s_iconN; i++) {
         labelText(i, ctx, text[i], sizeof(text[i]));
         Display::useFont("JBMono-11");
-        XP::fitText(text[i], kLabelMaxW);
-        Band b = bandFor(i, measure(text[i]));
+        if (labelLines(i) == 1) XP::fitText(text[i], kLabelMaxW);
+        Band b = bandFor(i, measure(text[i], labelLines(i)));
         caps[i] = {(int16_t)b.x, (int16_t)b.y, (int16_t)b.w, (int16_t)b.h, nullptr};
         s_labelW[i] = (int16_t)b.w;
     }
@@ -210,9 +240,12 @@ void chHomeDraw(const ChannelCtx& ctx) {
     auto touches = [&](const Wallpaper::Cap& c) {
         return c.x < cx + cw && cx < c.x + c.w && c.y < cy + ch && cy < c.y + c.h;
     };
-    if (Wallpaper::jpeg()) Display::releaseFont();
+    // Only a JPEG wallpaper needs the bands kept: the fallback / plain colour is computed per pixel (bgAt), so
+    // no heap is taken for them (P-2026-11-29.44: 6 labels, one of 2 lines).
+    const bool jpeg = Wallpaper::jpeg();
+    if (jpeg) Display::releaseFont();
     for (int i = 0; i < s_iconN; i++)
-        if (touches(caps[i])) caps[i].buf = (uint16_t*)malloc((size_t)caps[i].w * caps[i].h * 2);
+        if (jpeg && touches(caps[i])) caps[i].buf = (uint16_t*)malloc((size_t)caps[i].w * caps[i].h * 2);
     Wallpaper::paint(cx, cy, cw, ch, caps, s_iconN);
 
     for (int i = 0; i < s_iconN; i++) {

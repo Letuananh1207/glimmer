@@ -255,9 +255,11 @@ const char kD73[] PROGMEM = "Khởi chạy nhanh";
 const char kD74[] PROGMEM = "Chọn ván...";            // P-2026-11-29.41 XP-FC-Menu
 const char kD75[] PROGMEM = "Chơi lại ván";
 const char kD76[] PROGMEM = "Thống kê...";
+const char kD77[] PROGMEM = "Tài liệu của tôi";       // P-2026-11-29.44: ▾ Quay lại's places 3 / 4
+const char kD78[] PROGMEM = "Kết nối mạng";
 const char* const kDropLabels[Drop::L_COUNT] PROGMEM = {
     kD00, kD01, kD02, kD03, kD04, kD05, kD06, kD07, kD08, kD09, kD10, kD11, kD12, kD13, kD14, kD15,
-    kD16, kD17, kD18, kD19, kD20, kD21, kD22, kD23, kD24, kD25, kD26, kD27, kD28, kD29, kD30, kD31,
+    kD16, kD17, kD18, kD19, kD20, kD21, kD22, kD23, kD24, kD77, kD78, kD25, kD26, kD27, kD28, kD29, kD30, kD31,
     kD32, kD33, kD34, kD35, kD36, kD37, kD38, kD39, kD40, kD41, kD42, kD43, kD44, kD45, kD46, kD47,
     kD48, kD49, kD50, kD51, kD52, kD53, kD54, kD55, kD56, kD57, kD58, kD59, kD60, kD61, kD62, kD63,
     kD64, kD65, kD66, kD67, kD68, kD69, kD70, kD71, kD72, kD73, kD74, kD75, kD76,
@@ -440,6 +442,19 @@ void body(const Control::Menu& m, int x, int y, int w, int h) {
         return;
     }
     if (m.kind == MENU_ICON_PROG) {
+        if (m.minimized) {   // P-2026-11-29.44: a system icon (Tài liệu của tôi / Máy tính / Nơi mạng) — Thuộc tính dim
+            const Row sys[] = {
+                {kOpen, false, false, true, G_NONE},
+                {nullptr, false, false, false, G_NONE},
+                {kShortcut, true, false, false, G_NONE},
+                {kDelete, true, false, false, G_NONE},
+                {kRename, true, false, false, G_NONE},
+                {nullptr, false, false, false, G_NONE},
+                {kProps, true, false, false, G_NONE},
+            };
+            rows(sys, sizeof(sys) / sizeof(sys[0]), x, y, w, m.hover);
+            return;
+        }
         rows(kIconProg, sizeof(kIconProg) / sizeof(kIconProg[0]), x, y, w, m.hover);
         return;
     }

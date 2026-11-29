@@ -308,8 +308,11 @@ static void handleApiState() {
     {   // Explorer (P-2026-11-28.32): present = this firmware draws it; trash = items in the Recycle Bin.
         const ExplorerCore::View& ev = mainExplorerView();
         JsonObject eo = d[F("explorer")].to<JsonObject>();
-        eo[F("place")] = ev.place == ExplorerCore::PLACE_PHOTOS ? "photos"
-                       : ev.place == ExplorerCore::PLACE_TRASH ? "trash" : "computer";
+        if (ev.place == ExplorerCore::PLACE_PHOTOS) eo[F("place")] = F("photos");
+        else if (ev.place == ExplorerCore::PLACE_TRASH) eo[F("place")] = F("trash");
+        else if (ev.place == ExplorerCore::PLACE_DOCS) eo[F("place")] = F("docs");   // P-2026-11-29.44
+        else if (ev.place == ExplorerCore::PLACE_NET) eo[F("place")] = F("net");
+        else eo[F("place")] = F("computer");
         eo[F("sel")] = ev.sel;
         eo[F("trash")] = Trash::count();
     }
@@ -1418,8 +1421,10 @@ void Web::begin(Settings& settings) {
         ExplorerCore::View v = mainExplorerView();
         if (d[F("place")].is<const char*>()) {
             const char* pl = d[F("place")];
-            v = ExplorerCore::go(v, !strcmp(pl, "photos") ? ExplorerCore::PLACE_PHOTOS   // P-.36: kept for Quay lại
-                                  : !strcmp(pl, "trash")  ? ExplorerCore::PLACE_TRASH : ExplorerCore::PLACE_COMPUTER);
+            v = ExplorerCore::go(v, !strcmp_P(pl, PSTR("photos")) ? ExplorerCore::PLACE_PHOTOS   // P-.36: kept for Quay lại
+                                  : !strcmp_P(pl, PSTR("trash"))  ? ExplorerCore::PLACE_TRASH
+                                  : !strcmp_P(pl, PSTR("docs"))   ? ExplorerCore::PLACE_DOCS     // P-2026-11-29.44
+                                  : !strcmp_P(pl, PSTR("net"))    ? ExplorerCore::PLACE_NET : ExplorerCore::PLACE_COMPUTER);
         }
         if (d[F("sel")].is<int>()) { const int x = d[F("sel")]; v.sel = (int8_t)(x < -1 ? -1 : x > 31 ? 31 : x); }
         if (d[F("top")].is<int>()) { const int x = d[F("top")]; v.top = (uint8_t)(x < 0 ? 0 : x > 7 ? 7 : x); }

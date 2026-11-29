@@ -42,6 +42,7 @@
 #include "props_core.h"
 #include "freecell_core.h"
 #include "help_core.h"
+#include "netstat_core.h"
 #include "help_pages.h"
 #include "xp_start.h"
 #include "xp_turnoff.h"
@@ -121,6 +122,10 @@ extern bool chFreeCellEnabled(const ChannelCtx&); extern void chFreeCellDraw(con
 extern bool chFreeCellSet();
 extern bool chFreeCellPointer(int x, int y);
 extern bool chHelpEnabled(const ChannelCtx&); extern void chHelpDraw(const ChannelCtx&);   // P-2026-11-29.42
+extern bool chNetStatEnabled(const ChannelCtx&); extern void chNetStatDraw(const ChannelCtx&);   // P-2026-11-29.44
+extern void chNetStatTick(const ChannelCtx&);
+extern bool chNetStatPointer(int x, int y);
+extern XPCore::Icon chExplorerPlaceIcon(uint8_t place);
 extern void chHelpPage();
 extern bool chHelpPointer(int x, int y);
 extern bool chHelpOnLink(int x, int y);
@@ -188,6 +193,7 @@ static const Channel kChannels[] = {
     { "Props",    chPropsEnabled,    chPropsDraw,    nullptr        },     // Thuộc tính (P-2026-11-29.39, system)
     { "FreeCell", chFreeCellEnabled, chFreeCellDraw, nullptr,        "fun" },     // FreeCell (P-2026-11-29.41)
     { "Help",     chHelpEnabled,     chHelpDraw,     nullptr        },     // Trợ giúp và hỗ trợ (P-2026-11-29.42)
+    { "NetStatus", chNetStatEnabled, chNetStatDraw, chNetStatTick  },     // Trạng thái kết nối (P-2026-11-29.44)
     { "LogOn",    chLogOnEnabled,    chLogOnDraw,    nullptr        },     // P-2026-11-29.36 (system)
     { "Slideshow",chSlideEnabled,    chSlideDraw,    nullptr,        "photo" },   // P-2026-11-29.36
 };
@@ -240,6 +246,8 @@ static XPAbout::Info    g_about;          // P-2026-11-29.38: the About box (pro
 static Props::View      g_props{};        // P-2026-11-29.39: what the Thuộc tính window shows
 static FreeCell::Game   g_fc{};           // P-2026-11-29.41: FreeCell's game (~150 B with its Hoàn tác)
 static Help::View       g_help{};         // P-2026-11-29.42: the help page shown, its scroll, its history
+static NetStat::View    g_netStat{};      // P-2026-11-29.44: Trạng thái kết nối's tab
+static uint32_t         g_wifiSince = 0;  //   millis() the Wi-Fi link came up (0 = not connected)
 static uint8_t          g_tmSpeed = 1;
 static volatile uint32_t g_ntpLast = 0;
 static bool        g_wantHome    = true;  // boot: the desktop as soon as it can show
@@ -524,6 +532,8 @@ int mainAboutProg() { return g_about.prog; }
 const Props::View& mainProps() { return g_props; }
 FreeCell::Game& mainFreeCell() { return g_fc; }
 Help::View& mainHelp() { return g_help; }
+const NetStat::View& mainNetStat() { return g_netStat; }
+uint32_t mainWifiSince() { return g_wifiSince; }
 static void drawActive();
 bool mainShowChannel(const char* name);
 static bool onScreenHelp() {   // the Help window is on screen, nothing over it
@@ -715,6 +725,8 @@ bool mainShowChannel(const char* name) {
             if (!strcasecmp(name, "FreeCell") && !Control::isOpen(g_windows, XPCore::PROG_FREECELL)
                 && (!g_fc.number || g_fc.box == FreeCell::BOX_WIN)) fcDeal(0);   // P-.41: a new deal unless one runs
             if (!strcasecmp(name, "Note") && !Control::isOpen(g_windows, XPCore::PROG_NOTE)) noteFresh();
+            if (!strcasecmp(name, "NetStatus") && !Control::isOpen(g_windows, XPCore::PROG_NETSTAT))
+                g_netStat = NetStat::View{NetStat::TAB_GENERAL, -1};   // P-2026-11-29.44: on Chung, as XP
             if (strcasecmp(kChannels[g_activeIdx[g_activePtr]].name, name)) {   // P-2026-11-29.34: fresh, as XP
                 if (!strcasecmp(name, "AddRemove")) g_cpl.ar = Cpl::AddRemove();
                 if (!strcasecmp(name, "Control")) g_cpl.ctl = -1;
@@ -1361,7 +1373,7 @@ Drop::Ctx mainDropCtx() {
     Drop::Ctx c{};
     const ExplorerCore::View& v = g_explorerView;
     c.exPlace = v.place;
-    c.exSel = v.sel >= 0 && v.place != ExplorerCore::PLACE_COMPUTER;
+    c.exSel = v.sel >= 0 && (v.place == ExplorerCore::PLACE_PHOTOS || v.place == ExplorerCore::PLACE_TRASH);
     c.exDetails = v.details;
     c.exNBack = v.nBack;
     for (int i = 0; i < v.nBack && i < 4; i++) c.exBack[i] = v.back[i];
@@ -1496,7 +1508,7 @@ static bool dropDo(int prog, uint8_t label, int index) {
             propsOpen(v.place == ExplorerCore::PLACE_TRASH ? Props::trashed(v.sel) : Props::photo(v.sel));
             return true;
         }
-        if (label >= L_PLACE0 && label <= L_PLACE2) {   // ▾ Quay lại: item [index] = [index] + 1 places back
+        if (label >= L_PLACE0 && label <= L_PLACE4) {   // ▾ Quay lại: item [index] = [index] + 1 places back
             for (int i = 0; i <= index; i++) v = ExplorerCore::goBack(v);
             mainSetExplorer(v, "");
             return true;
@@ -1558,6 +1570,39 @@ static void explorerAt(uint8_t place) {
 
 static void explorerOpenPhoto(ExplorerCore::View v) {
     if (mainSetExplorer(v, "open")) mainShowChannel("Photo");
+}
+// P-2026-11-29.44: Lên — Tài liệu của tôi / Kết nối mạng go up to Màn nền (the desktop: the window closes), the
+// others one place up (Ảnh của tôi → Tài liệu của tôi).
+static void explorerUp(const ExplorerCore::View& v) {
+    if (ExplorerCore::upToDesktop(v.place)) closeShown(XPCore::PROG_EXPLORER);
+    else mainSetExplorer(ExplorerCore::goUp(v), "");
+}
+// A row of Tài liệu của tôi / Kết nối mạng opened (double click, Enter): Ảnh của tôi → there; Ghi chú → the Ghi chú
+// window with its Mở box (XP opens the folder; here the notes are its files); Kết nối không dây → Trạng thái kết nối.
+static void prepareSta(WiFiMode_t mode);
+// P-2026-11-29.44: Trạng thái kết nối on tab [t].
+static void netStatTab(uint8_t t) {
+    g_netStat.tab = t;
+    g_netStat.hot = -1;
+    if (onScreen(XPCore::PROG_NETSTAT)) { drawActive(); Cursor::overlay(); }
+}
+// Hỗ trợ › Sửa chữa (as XP's Repair): the Wi-Fi drops and joins again in place — the same full RF reset as the
+// watchdog's, never ESP.restart() (it would strand the device in AP mode). The window shows Chưa kết nối, then Đã kết nối.
+static void wifiRepair() {
+    if (g_apMode) return;
+    Serial.println(F("[wifi] repair (Trạng thái kết nối)"));
+    g_wifiSince = 0;
+    prepareSta(WIFI_STA);
+    WiFi.begin(g_settings.wifiSSID.c_str(), g_settings.wifiPass.c_str());
+}
+static void explorerOpenRow(ExplorerCore::View v) {
+    if (v.place == ExplorerCore::PLACE_NET) { mainSetExplorer(v, ""); mainShowChannel("NetStatus"); return; }
+    if (v.sel == 0) { mainSetExplorer(ExplorerCore::go(v, ExplorerCore::PLACE_PHOTOS), ""); return; }
+    mainSetExplorer(v, "");
+    if (!mainShowChannel("Note")) return;   // Ghi chú is in Giải trí: off → nothing (as a missing program)
+    g_note.open = true;
+    g_note.sel = 0;
+    if (!strcmp(mainActiveChannelName(), "Note") && !g_contentDue) { drawActive(); Cursor::overlay(); }
 }
 static uint32_t g_altCommitAt = 0;
 static Mines::Game g_minesGame;      // stage 4: Dò mìn's game, kept by the device
@@ -1642,11 +1687,19 @@ static void insideClick(const InputCore::Action& a) {
             default: return;
         }
     }
+    if (a.prog == XPCore::PROG_NETSTAT) {   // P-2026-11-29.44: the tabs, Đóng, Sửa chữa
+        const NetStat::Hit h = NetStat::hitAt(g_netStat, a.x, a.y);
+        if (h.kind == NetStat::HIT_TAB && h.value != g_netStat.tab) netStatTab((uint8_t)h.value);
+        else if (h.kind == NetStat::HIT_CLOSE) closeShown(XPCore::PROG_NETSTAT);
+        else if (h.kind == NetStat::HIT_REPAIR) wifiRepair();
+        return;
+    }
     if (a.prog == XPCore::PROG_EXPLORER) {
         ExplorerCore::View v = g_explorerView;
         const ExplorerCore::Hit h = ExplorerCore::hitAt(v, a.x, a.y, Photos::total(), Trash::count());
         if (a.arg == 1) {   // P-2026-11-29.33: right click on a file = it is selected + its menu at the point (XP)
-            if (h.kind != ExplorerCore::HIT_ITEM || h.value < 0 || v.place == ExplorerCore::PLACE_COMPUTER) return;
+            if (h.kind != ExplorerCore::HIT_ITEM || h.value < 0
+                || (v.place != ExplorerCore::PLACE_PHOTOS && v.place != ExplorerCore::PLACE_TRASH)) return;
             if (v.sel != h.value) { v.sel = h.value; mainSetExplorer(v, ""); }
             Control::Menu m;
             m.kind = v.place == ExplorerCore::PLACE_PHOTOS ? XPCore::MENU_FILE_PHOTO : XPCore::MENU_FILE_TRASH;
@@ -1657,13 +1710,13 @@ static void insideClick(const InputCore::Action& a) {
             return;
         }
         switch (h.kind) {
-            case ExplorerCore::HIT_OPEN_PHOTOS:
-                if (a.dbl) mainSetExplorer(ExplorerCore::go(v, ExplorerCore::PLACE_PHOTOS), "");
+            case ExplorerCore::HIT_OPEN_DOCS:   // P-2026-11-29.44: Máy tính › Thư mục › Tài liệu của tôi
+                if (a.dbl) mainSetExplorer(ExplorerCore::go(v, ExplorerCore::PLACE_DOCS), "");
                 return;
             // P-2026-11-29.36: XP's Standard Buttons — one click each.
             case ExplorerCore::HIT_BACK: mainSetExplorer(ExplorerCore::goBack(v), ""); return;
             case ExplorerCore::HIT_FORWARD: mainSetExplorer(ExplorerCore::goForward(v), ""); return;
-            case ExplorerCore::HIT_UP: mainSetExplorer(ExplorerCore::goUp(v), ""); return;
+            case ExplorerCore::HIT_UP: explorerUp(v); return;
             case ExplorerCore::HIT_SCROLL: {
                 const ExplorerCore::View w = ExplorerCore::scroll(v, h.value, Photos::total());
                 if (w.top != v.top) mainSetExplorer(w, "");
@@ -1677,6 +1730,7 @@ static void insideClick(const InputCore::Action& a) {
             case ExplorerCore::HIT_ITEM:
                 v.sel = h.value;
                 if (a.dbl && h.value >= 0 && v.place == ExplorerCore::PLACE_PHOTOS) { mainSetExplorer(v, ""); explorerOpenPhoto(v); return; }
+                if (a.dbl && h.value >= 0 && ExplorerCore::rowItems(v.place)) { explorerOpenRow(v); return; }   // P-.44
                 mainSetExplorer(v, "");
                 return;
             case ExplorerCore::HIT_RESTORE: v.sel = -1; mainSetExplorer(v, "restore"); return;
@@ -2028,6 +2082,11 @@ static void insideKey(const InputCore::Action& a) {
         if (v.page != g_help.page || v.scroll != g_help.scroll) helpChanged(v);
         return;
     }
+    if (a.prog == XPCore::PROG_NETSTAT) {   // P-2026-11-29.44: Enter / Esc = Đóng (XP's default button), ← → the tabs
+        if (k == KEY_ENTER || k == KEY_ESC) closeShown(XPCore::PROG_NETSTAT);
+        else if (k == KEY_LEFT || k == KEY_RIGHT) netStatTab(k == KEY_LEFT ? NetStat::TAB_GENERAL : NetStat::TAB_SUPPORT);
+        return;
+    }
     if (a.prog == XPCore::PROG_PROPS) {   // P-2026-11-29.39: Enter = OK, Esc = Hủy (XP)
         if (k == KEY_ENTER) { propsApply(); closeShown(XPCore::PROG_PROPS); }
         else if (k == KEY_ESC) closeShown(XPCore::PROG_PROPS);
@@ -2046,7 +2105,7 @@ static void insideKey(const InputCore::Action& a) {
             return;
         }
         if (k == KEY_BACKSPACE && v.place != ExplorerCore::PLACE_COMPUTER) {   // XP: up one level
-            mainSetExplorer(ExplorerCore::goUp(v), "");
+            explorerUp(v);
             return;
         }
         if ((a.x & MOD_ALT) && (k == KEY_LEFT || k == KEY_RIGHT)) {   // XP: Alt+← Quay lại, Alt+→ Tiến
@@ -2056,6 +2115,13 @@ static void insideKey(const InputCore::Action& a) {
         }
         if (v.place == ExplorerCore::PLACE_TRASH && k == KEY_DELETE && v.sel >= 0) {   // XP: delete it for good?
             v.confirm = ExplorerCore::CONFIRM_PURGE; mainSetExplorer(v, "");
+            return;
+        }
+        if (ExplorerCore::rowItems(v.place)) {   // P-2026-11-29.44: Tài liệu của tôi / Kết nối mạng — ↑ ↓, Enter
+            if (k == KEY_UP || k == KEY_DOWN) {
+                const ExplorerCore::View w = ExplorerCore::moveRow(v, k == KEY_UP ? -1 : 1);
+                if (w.sel != v.sel) mainSetExplorer(w, "");
+            } else if (k == KEY_ENTER && v.sel >= 0) explorerOpenRow(v);
             return;
         }
         if (v.place != ExplorerCore::PLACE_PHOTOS) return;
@@ -2259,6 +2325,7 @@ static void pointerTick() {
         if (!strcmp(name, "Calc") && chCalcPointer(px, py)) Cursor::overlay();
         if (!strcmp(name, "Props") && chPropsPointer(px, py)) Cursor::overlay();   // P-2026-11-29.39
         if (!strcmp(name, "Help") && chHelpPointer(px, py)) Cursor::overlay();     // P-2026-11-29.42
+        if (!strcmp(name, "NetStatus") && chNetStatPointer(px, py)) Cursor::overlay();   // P-2026-11-29.44
         if (!strcmp(name, "Explorer") && chExplorerPointer(px, py)) Cursor::overlay();
         if (!strcmp(name, "Photo") && chPhotoPointer(px, py)) Cursor::overlay();
         if (!strcmp(name, "Slideshow") && chSlidePointer(px, py)) Cursor::overlay();
@@ -2349,10 +2416,7 @@ bool mainSetExplorer(const ExplorerCore::View& v, const char* what) {
     }
     g_explorerView = v;
     // The window's icon follows the place (the taskbar button reads it before the window draws).
-    XPCore::explorerIcon() = v.place == ExplorerCore::PLACE_PHOTOS ? XPCore::ICON_PICTURES
-                           : v.place == ExplorerCore::PLACE_TRASH
-                               ? (Trash::count() ? XPCore::ICON_TRASH_FULL : XPCore::ICON_TRASH)
-                               : XPCore::ICON_COMPUTER;
+    XPCore::explorerIcon() = chExplorerPlaceIcon(v.place);
     if (g_activeCount && !strcmp(kChannels[g_activeIdx[g_activePtr]].name, "Explorer")
         && g_menu.kind == XPCore::MENU_NONE && !g_contentDue) {
         if (changed || !chExplorerSet(v)) {
@@ -2746,6 +2810,11 @@ void loop() {
     // debounces brief glitches so a momentary blip doesn't bounce the radio.
     // (An OTA upload is handled inside a single Web::loop() call, so this
     // never fires mid-upload.)
+    {   // P-2026-11-29.44: when the link came up (Trạng thái kết nối › Thời gian)
+        const bool up = !g_apMode && WiFi.status() == WL_CONNECTED && WiFi.localIP() != IPAddress(0U);
+        if (!up) g_wifiSince = 0;
+        else if (!g_wifiSince) g_wifiSince = now ? now : 1;
+    }
     static uint32_t lastWifiCheck = 0;
     static uint32_t wifiRetrySince = 0;
     if (!g_apMode && now - lastWifiCheck >= 10000) {

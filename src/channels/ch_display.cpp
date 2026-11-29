@@ -80,18 +80,17 @@ static void desktopThumb(int sx, int sy) {
     // The desktop icons as dots (design: 4×3 in their colour, 8 apart) — not the trash.
     XPCore::DeskIcon ic[XPCore::kDeskMax];
     const int n = XPCore::deskIcons(s_set ? s_set->skillsOn.c_str() : "agent", ic);
-    int k = 0;
-    for (int i = 0; i < n; i++) {
+    for (int i = 0; i < n; i++) {   // P-2026-11-29.44: the system icons + the shortcuts, at their grid cell
         uint16_t c;
         switch (ic[i].prog) {
-            case XPCore::PROG_CLAUDE: c = 0xD3AA; break;   // #D97757
-            case XPCore::PROG_CODEX:  c = kBlack; break;
-            case XPCore::PROG_PHOTO:  c = 0xFEAD; break;   // #F8D56A
-            case XPCore::PROG_MINES:  c = 0xC618; break;   // #C0C0C0
+            case XPCore::PROG_CLAUDE:     c = 0xD3AA; break;   // #D97757
+            case XPCore::PROG_CODEX:      c = kBlack; break;
+            case XPCore::kDeskDocs:       c = 0xFEAD; break;   // #F8D56A
+            case XPCore::kDeskComputer:   c = 0xC618; break;   // #C0C0C0
+            case XPCore::kDeskNet:        c = 0x5C7D; break;   // #5A8EE8
             default: continue;
         }
-        tft.fillRect(sx + 6 + (ic[i].cx > 80 ? 20 : 0), sy + 6 + 8 * (ic[i].cx > 80 ? 0 : k), 4, 3, c);
-        if (ic[i].cx <= 80) k++;
+        tft.fillRect(sx + 6 + (ic[i].cx > 80 ? 20 : 0), sy + 6 + 8 * (ic[i].y / 52), 4, 3, c);
     }
     tft.fillRect(sx, sy + 48, 60, 6, kTaskBlue);
     tft.fillRect(sx, sy + 48, 14, 6, kTaskStart);

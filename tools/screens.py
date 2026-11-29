@@ -1193,21 +1193,14 @@ DESK = {"by_name": False, "show": True}   # P-2026-11-29.40: Sắp xếp › Tê
 
 
 def desk_icons(skills, one_col=True):
-    """XPCore::deskIcons — P-2026-11-26.17: one column x 40, no Weather / Clock (older designs: one_col=False).
-    P-2026-11-27.25: Dò mìn before the trash, or column 2 (120, 8) when column 1 has 4 already."""
+    """XPCore::deskIcons — P-2026-11-29.44 XP-DeskXP: the system icons Tài liệu của tôi · Máy tính · Nơi mạng, then the
+    shortcuts Claude / Codex (agent pack); columns x 40 / 112, rows y 4 / 64 / 116 / 166; the trash in its corner.
+    ([one_col] is kept for the old callers: no icon per pack any more.)"""
     if not DESK["show"]:
         return []
-    agent = ["Claude", "Codex"] if "agent" in skills else []
-    photo = ["Photo"] if "photo" in skills else []
-    col0 = photo + agent if DESK["by_name"] else agent + photo
-    if "fun" in skills and len(col0) + 1 <= 4:
-        col0.append("Mines")
-    out = [(p, 40, 8 + 48 * i) for i, p in enumerate(col0)]
-    if "fun" in skills and "Mines" not in col0:
-        out.append(("Mines", 120, 8))
-    if not one_col:
-        col1 = (["Weather"] if "weather" in skills else []) + (["Clock"] if "clock" in skills else [])
-        out += [(p, 120, 8 + 48 * i) for i, p in enumerate(col1)]
+    order = ["Docs", "Computer", "Net"] + (["Claude", "Codex"] if "agent" in skills else [])
+    rows = (4, 64, 116, 166)
+    out = [(p, 40 if i < 4 else 112, rows[i % 4]) for i, p in enumerate(order)]
     return out + [(None, 206, 158)]   # P-2026-11-29.36: the trash in the bottom-right corner
 
 
@@ -1319,7 +1312,8 @@ COLOR_ICON = {"taskmgr": ("xp", "TaskMgr"), "calc": ("xp", "Calc"), "computer": 
               "trash": ("xp", "TrashSmall"), "trash_full": ("xp", "TrashSmallFull"),
               "display": ("start", "Desktop"), "pictures": ("start", "Photo"),
               "addremove": ("start", "AddRemove"), "control": ("start", "Settings"), "globe": ("xp", "Globe"),
-              "sol": ("xp", "Sol"), "note": ("xp", "Note"), "freecell": ("xp", "FreeCell"), "help": ("xp", "Help16")}
+              "sol": ("xp", "Sol"), "note": ("xp", "Note"), "freecell": ("xp", "FreeCell"), "help": ("xp", "Help16"),
+              "docs": ("xp", "Docs16"), "net": ("xp", "Net16")}
 
 
 def color_icon(sc, icon, x, y, scale=1):
@@ -1529,43 +1523,48 @@ def desktop(sc, *, cl="Claude", cx="Codex", line1=f"29° {DOT} Ít mây", line2=
         except OSError:
             ph = sample_photo()
         sc.img.paste(ph.resize((240, 240), Image.NEAREST).crop((0, 13, 240, 227)), (0, 0))
-    labels = {"Claude": cl, "Codex": cx, "Photo": "Ảnh", "Weather": "Thời tiết", "Clock": "Đồng hồ", None: "Thùng rác",
-              "Mines": "Dò mìn"}
+    labels = {"Claude": cl, "Codex": cx, None: "Thùng rác", "Docs": "Tài liệu của tôi", "Computer": "Máy tính",
+              "Net": "Nơi mạng"}
+    system = ("Docs", "Computer", "Net")
     for prog, x, y in desk_icons(skills, one_col):
         selected = sel is not None and prog == sel
-        white = X["SELECT_ICON"] if selected else X["WHITE"]
+
+        def icon(name, ix, iy):
+            pal, runs = _xp_icon(name)
+            for rx, ry, w, c in runs:
+                sc.rect(ix + rx, iy + ry, w, 1, pal[c])
+                if selected:
+                    for k in range((ix + rx + iy + ry) & 1, w, 2):
+                        sc.pixel(ix + rx + k, iy + ry, X["SELECT_ICON"])
         if prog == "Claude":
             draw_icon(sc, "clawd", x - 18, y + 1, 2, X["SELECT_CLAWD"] if selected else CLAWD_ORANGE)
-        elif xp_icons and prog is None and trash_full:                  # P-2026-11-28.32
-            run_icon(sc, _xp_icon("TrashFull"), x - 16, y)
-        elif xp_icons and prog in ("Codex", "Photo", None, "Mines"):     # P-2026-11-26.19, .25
-            desk_icon_xp(sc, prog, x - 16, y, selected)
+            icon("Shortcut", x - 18, y + 13)
         elif prog == "Codex":
-            sc.bits(DESK_TERM, 16, x - 16, y, white, 2)
-            sc.rect(x - 14, y + 6, 28, 12, X["BLACK"])
-            sc.bits(DESK_PROMPT, 6, x - 12, y + 8, X["BAR"], 2)
-        elif prog == "Photo":
-            draw_icon(sc, "photo", x - 16, y, 2, white)
-        elif prog in ("Weather", "Clock"):
-            draw_icon(sc, prog.lower(), x - 16, y - 6, 2, white)
+            desk_icon_xp(sc, "Codex", x - 16, y, selected)
+            icon("Shortcut", x - 16, y + 14)
+        elif prog in system:
+            icon({"Docs": "DeskDocs", "Computer": "DeskComputer", "Net": "DeskNet"}[prog], x - 16, y)
+        elif trash_full:                                                   # P-2026-11-28.32
+            icon("TrashFull", x - 16, y)
         else:
-            sc.bits(DESK_TRASH, 14, x - 14, y, X["SELECT_ICON"] if selected else hx("DDE6EE"), 2)
-        t = fit(sc, "JBMono-11", labels[prog], 80)
-        ly = y + 24
-        if selected:
-            tw = sc.width("JBMono-11", t)
-            bx, bw = x - tw // 2 - 1, tw + 2
-            sc.rect(bx, ly, bw, 13, X["SELECT"])
-            for k in range(0, bw + 2, 2):
-                sc.pixel(bx - 1 + k, ly - 1, X["WHITE"])
-                sc.pixel(bx - 1 + k, ly + 13, X["WHITE"])
-            for k in range(0, 15, 2):
-                sc.pixel(bx - 1, ly - 1 + k, X["WHITE"])
-                sc.pixel(bx + bw, ly - 1 + k, X["WHITE"])
-            sc.text("JBMono-11", t, x, ly, X["WHITE"], "TC")
+            desk_icon_xp(sc, None, x - 16, y, selected)
+        t = labels[prog]
+        lines = [t]
+        if prog == "Docs":                      # > 10 letters: 2 lines at the last space ≤ 10 (ch_home breakAt)
+            k = max(i for i, ch in enumerate(t) if ch == " " and i <= 10)
+            lines = [t[:k], t[k + 1:]]
         else:
-            sc.text("JBMono-11", t, x + 1, ly + 1, X["BLACK"], "TC")
-            sc.text("JBMono-11", t, x, ly, X["WHITE"], "TC")
+            lines = [fit(sc, "JBMono-11", t, 72)]
+        ly = y + (31 if prog in system else 24)
+        if selected:                            # P-2026-11-29.44 XPDeskXPSel: xpSelect, widest line + 4, no shadow
+            tw = max(sc.width("JBMono-11", ln) for ln in lines)
+            sc.rect(x - tw // 2 - 2, ly, tw + 4, 13 * len(lines), X["SELECT"])
+        for n, ln in enumerate(lines):
+            if selected:
+                sc.text("JBMono-11", ln, x, ly + 13 * n, X["WHITE"], "TC")
+            else:
+                sc.text("JBMono-11", ln, x + 1, ly + 13 * n + 1, X["BLACK"], "TC")
+                sc.text("JBMono-11", ln, x, ly + 13 * n, X["WHITE"], "TC")
     if balloon and "weather" in skills:
         balloon_xp(sc, line1, line2)
     # The desktop presses no button: open windows are raised (P-2026-11-26.14).
@@ -2567,7 +2566,8 @@ def explorer(sc, place="computer", sel=-1, confirm=None, trash=(("p3.jpg", "32 K
                                                                    ("p5.jpg", "29 KB", "13:40")), hot=None,
              back=False, fwd=False, top=0, details=False, drop=None, bar_open=-1, drop_hover=None):
     title, icon = {"computer": ("Máy tính", "computer"), "photos": ("Ảnh của tôi", "pictures"),
-                   "trash": ("Thùng rác", "trash_full" if trash else "trash")}[place]
+                   "trash": ("Thùng rác", "trash_full" if trash else "trash"),
+                   "docs": ("Tài liệu của tôi", "docs"), "net": ("Kết nối mạng", "net")}[place]
     window(sc, title, icon)
     menu_bar(sc, ["Tệp", "Sửa", "Xem", "Công cụ", "Trợ giúp"])
     _ex_toolbar(sc, back, fwd)
@@ -2581,11 +2581,31 @@ def explorer(sc, place="computer", sel=-1, confirm=None, trash=(("p3.jpg", "32 K
         sc.rect(49, 98, 72, 8, X["USER_SEL"])
         sc.text("JBMono-11", "trống 412 KB / 1 MB", 48, 110, X["LABEL"])
         _ex_head(sc, "Thư mục", 126)
-        run_icon(sc, _desk_icon("Photo"), 10, 146)
-        sc.text("JBMono-11", "Ảnh của tôi", 48, 151, X["BLACK"])
+        run_icon(sc, _xp_icon("Folder"), 10, 146)               # P-2026-11-29.44: Tài liệu của tôi
+        sc.text("JBMono-11", "Tài liệu của tôi", 48, 151, X["BLACK"])
         run_icon(sc, _xp_icon("Folder"), 10, 171)
         sc.text("JBMono-11", "Hình nền", 48, 176, X["BLACK"])
         _ex_status(sc, "3 đối tượng", "Máy tính")
+    elif place == "docs":                                     # P-2026-11-29.44 XP-Explorer-Docs
+        _ex_head(sc, "Thư mục", 66)
+        for i, (ic, name, iy, ty) in enumerate((("PicFolder", "Ảnh của tôi", 86, 90), ("Folder", "Ghi chú", 116, 120))):
+            run_icon(sc, _xp_icon(ic), 10, iy)
+            if i == sel:
+                sc.rect(46, ty - 1, sc.width("JBMono-11", name) + 4, 14, X["SELECT"])
+            sc.text("JBMono-11", name, 48, ty, X["WHITE"] if i == sel else X["BLACK"])
+        sc.text("JBMono-11", "3 tệp", 48, 133, X["LABEL"])
+        _ex_status(sc, "2 đối tượng", "Tài liệu")
+    elif place == "net":                                      # XP-Explorer-Net
+        _ex_head(sc, "Không dây", 66)
+        lit = sel == 0
+        fg, bg = (X["WHITE"], X["SELECT"]) if lit else (X["BLACK"], X["WHITE"])
+        sc.rect(9, 82, 211, 44, bg)
+        run_icon(sc, _xp_icon("NetConn"), 12, 86)
+        run_icon(sc, _xp_icon("NetWave"), 38, 86)
+        sc.text("JBMono-11", "Kết nối không dây", 50, 84, fg)
+        sc.text("JBMono-11", "Đã kết nối", 50, 98, fg)
+        sc.text("JBMono-11", "glimmer-home", 50, 111, fg)
+        _ex_status(sc, "1 đối tượng", "Kết nối mạng")
     elif place == "photos" and details:
         sc.outline(6, 66, 228, 128, X["FIELD_BORDER"])
         sc.rect(7, 67, 226, 15, X["BODY"])
@@ -3642,6 +3662,54 @@ SCREENS_P42 = [
      lambda s: (help_window(s, "input", back=True, hot=13), cursor(s, "hand", 60, 205)), "XPHelpInput"),
 ]
 
+# ── P-2026-11-29.44 XP-DeskXP (ch_home.cpp, ch_explorer.cpp, ch_netstat.cpp) ──
+PROG_ICON["NetStatus"] = "net"
+PROG_ICON["ExplorerDocs"] = "docs"
+
+
+def net_status(sc, tab=0, hot=None):
+    """ch_netstat.cpp: Trạng thái kết nối — tabs Chung · Hỗ trợ (pad 8), page 140, Đóng."""
+    window(sc, "Trạng thái kết nối", "net")
+    tabs(sc, ["Chung", "Hỗ trợ"], tab, 140, 8)
+    if tab == 0:
+        group_box(sc, 12, 54, 216, 96, "Kết nối", X["WHITE"])
+        rows = (("Trạng thái:", "Đã kết nối"), ("Mạng:", "glimmer-home"), ("Thời gian:", "02:14:33"), ("Kênh:", "6"))
+        for k, (a, b) in enumerate(rows):
+            sc.text("JBMono-11", a, 20, 67 + 14 * k, X["BLACK"])
+            sc.text("JBMono-11", b, 220, 67 + 14 * k, X["BLACK"], "TR")
+        sc.text("JBMono-11", "Tín hiệu:", 20, 127, X["BLACK"])
+        for k in range(5):
+            h = 4 + 3 * k
+            sc.rect(192 + 6 * k, 138 - h, 4, h, hx("21A121") if k < 4 else hx("C0C0C0"))
+        push_button(sc, 12, 158, 82, 21, "Thuộc tính", "dim")
+        push_button(sc, 100, 158, 56, 21, "Tắt", "dim")
+    else:
+        group_box(sc, 12, 54, 216, 98, "Trạng thái kết nối", X["WHITE"])
+        rows = (("Kiểu địa chỉ:", "DHCP"), ("Địa chỉ IP:", "192.168.1.42"), ("Mặt nạ:", "255.255.255.0"),
+                ("Cổng:", "192.168.1.1"), ("Tên máy:", "glimmer-5769"))
+        for k, (a, b) in enumerate(rows):
+            sc.text("JBMono-11", a, 20, 67 + 14 * k, X["BLACK"])
+            sc.text("JBMono-11", b, 220, 67 + 14 * k, X["BLACK"], "TR")
+        push_button(sc, 12, 158, 82, 21, "Chi tiết...", "dim")
+        push_button(sc, 146, 158, 82, 21, "Sửa chữa", "hot" if hot == "repair" else "up")
+    push_button(sc, 166, 187, 63, 21, "Đóng", "hot" if hot == "close" else "up")
+    taskbar(sc, windows=["Claude", "NetStatus"], top="NetStatus", tray_weather=True, badge=0)
+
+
+SCREENS_P44 = [
+    ("Desktop như XP", "XP-Desk-XPIcons", lambda s: desktop(s, badge=0), "XPDeskXPIcons"),
+    ("Desktop · Máy tính chọn", "XP-Desk-XPSel", lambda s: desktop(s, badge=0, sel="Computer"), "XPDeskXPSel"),
+    ("Explorer › Tài liệu của tôi", "XP-Explorer-Docs",
+     lambda s: (explorer(s, "docs", back=True), taskbar(s, windows=["Claude", "ExplorerDocs"], top="ExplorerDocs",
+                                                         tray_weather=True, badge=0)), "XPExplorerDocs"),
+    ("Explorer › Kết nối mạng", "XP-Explorer-Net",
+     lambda s: (explorer(s, "net", sel=0, back=True), taskbar(s, windows=["Claude", "NetStatus"], top=None,
+                                                               tray_weather=True, badge=0)), "XPExplorerNet"),
+    ("Trạng thái kết nối · Chung", "XP-Net-Status", lambda s: net_status(s), "XPNetStatus"),
+    ("Trạng thái kết nối · Hỗ trợ", "XP-Net-Support",
+     lambda s: (net_status(s, 1, "repair"), cursor(s, "arrow", 196, 170)), "XPNetSupport"),
+]
+
 SCREENS_P37 = [   # P-2026-11-29.37 XP-Drop (Explorer)
     ("Explorer › Tệp", "XP-Ex-MenuFile", lambda s: (explorer(s, "photos", sel=2, back=True, drop="ex_file", drop_hover=0),
                                                     cursor(s, "arrow", 40, 47)), "XPExMenuFile"),
@@ -3735,6 +3803,7 @@ SCREENS = [
     *SCREENS_P40,                                                        # P-2026-11-29.40
     *SCREENS_P41,                                                        # P-2026-11-29.41
     *SCREENS_P42,                                                        # P-2026-11-29.42
+    *SCREENS_P44,                                                        # P-2026-11-29.44
 ]
 
 

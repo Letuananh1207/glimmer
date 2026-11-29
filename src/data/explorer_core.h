@@ -1,5 +1,6 @@
 #pragma once
-// Explorer (P-2026-11-28.32, XP-Explorer): Máy tính / Ảnh của tôi / Thùng rác — what the app touched, the
+// Explorer (P-2026-11-28.32, XP-Explorer): Máy tính / Ảnh của tôi / Thùng rác (+ P-2026-11-29.44 Tài liệu của tôi,
+// Kết nối mạng) — what the app touched, the
 // Recycle Bin's index format and the text / geometry rules. Pure, host-tested.
 //
 // Thùng rác (as XP's Recycle Bin): deleting a photo moves its file to /trash/<name> and appends an Entry to
@@ -18,7 +19,7 @@
 
 namespace ExplorerCore {
 
-enum Place : uint8_t { PLACE_COMPUTER, PLACE_PHOTOS, PLACE_TRASH, PLACE_COUNT };
+enum Place : uint8_t { PLACE_COMPUTER, PLACE_PHOTOS, PLACE_TRASH, PLACE_DOCS, PLACE_NET, PLACE_COUNT };
 enum Confirm : uint8_t { CONFIRM_NONE, CONFIRM_DELETE, CONFIRM_EMPTY, CONFIRM_PURGE };   // PURGE: one bin row
 // What Có in the confirm box does (mainSetExplorer's [what]).
 inline const char* confirmWhat(uint8_t c) {
@@ -63,8 +64,25 @@ inline View goForward(View v) {
     pushPlace(v.back, v.nBack, v.place);
     return at(v, to);
 }
-// Lên: Ảnh của tôi / Thùng rác → Máy tính (Máy tính has no parent here).
-inline View goUp(View v) { return v.place == PLACE_COMPUTER ? v : go(v, PLACE_COMPUTER); }
+// Lên (as XP): Ảnh của tôi → Tài liệu của tôi; Thùng rác → Máy tính; Tài liệu của tôi / Kết nối mạng → Màn nền (the
+// desktop: the caller closes the window — upToDesktop); Máy tính has no parent here.
+inline bool upToDesktop(uint8_t place) { return place == PLACE_DOCS || place == PLACE_NET; }
+inline View goUp(View v) {
+    if (v.place == PLACE_COMPUTER || upToDesktop(v.place)) return v;
+    return go(v, v.place == PLACE_PHOTOS ? PLACE_DOCS : PLACE_COMPUTER);
+}
+// The items a place lists by rows (Tài liệu của tôi: Ảnh của tôi, Ghi chú; Kết nối mạng: Kết nối không dây).
+inline int rowItems(uint8_t place) { return place == PLACE_DOCS ? 2 : place == PLACE_NET ? 1 : 0; }
+// ↑ ↓ among those rows (nothing selected → the first).
+inline View moveRow(View v, int dy) {
+    const int n = rowItems(v.place);
+    if (!n || !dy) return v;
+    int sel = v.sel < 0 ? 0 : v.sel + dy;
+    if (sel < 0) sel = 0;
+    if (sel > n - 1) sel = n - 1;
+    v.sel = (int8_t)sel;
+    return v;
+}
 
 // ── Recycle Bin index ──
 constexpr int kTrashMax = 16;              // 8 user photos + 8 samples
@@ -158,7 +176,7 @@ inline void deletedText(uint32_t at, long dayAt, long dayNow, int minOfDay, int 
 }
 
 // Plan thiet-bi-la-may-tinh stage 5 (R-DK-28, was the app's): what a click on the window hits.
-enum HitKind : uint8_t { HIT_NONE, HIT_OPEN_PHOTOS, HIT_ITEM, HIT_EMPTY, HIT_RESTORE, HIT_YES, HIT_NO,
+enum HitKind : uint8_t { HIT_NONE, HIT_OPEN_DOCS, HIT_ITEM, HIT_EMPTY, HIT_RESTORE, HIT_YES, HIT_NO,
                          HIT_BACK, HIT_FORWARD, HIT_UP, HIT_SCROLL,     // HIT_SCROLL value: −1 / +1 row, −2 / +2 page
                          HIT_BACK_DROP, HIT_VIEW_DROP };                // P-2026-11-29.37: ▾ Quay lại, Xem ▾
 struct Hit { uint8_t kind = HIT_NONE; int8_t value = -1; };
@@ -178,9 +196,19 @@ inline Hit hitAt(const View& v, int x, int y, int photos, int trash) {
         if (x >= 114 && x < 134) return v.place != PLACE_COMPUTER ? mk(HIT_UP) : h;
         return h;
     }
-    if (v.place == PLACE_COMPUTER) {
-        if (x >= 8 && x < 230 && y >= 144 && y < 170) return mk(HIT_OPEN_PHOTOS);
+    if (v.place == PLACE_COMPUTER) {   // Thư mục › Tài liệu của tôi (P-2026-11-29.44: was Ảnh của tôi)
+        if (x >= 8 && x < 230 && y >= 144 && y < 170) return mk(HIT_OPEN_DOCS);
         return h;
+    }
+    if (v.place == PLACE_DOCS) {   // P-2026-11-29.44 XP-Explorer-Docs: Ảnh của tôi (y 82…111), Ghi chú (112…147)
+        if (y < 64 || y >= 196) return h;
+        if (x >= 8 && x < 230 && y >= 82 && y < 112) return mk(HIT_ITEM, 0);
+        if (x >= 8 && x < 230 && y >= 112 && y < 148) return mk(HIT_ITEM, 1);
+        return mk(HIT_ITEM, -1);
+    }
+    if (v.place == PLACE_NET) {    // XP-Explorer-Net: Kết nối không dây (9, 82, 211×44)
+        if (y < 64 || y >= 196) return h;
+        return mk(HIT_ITEM, x >= 9 && x < 220 && y >= 82 && y < 126 ? 0 : -1);
     }
     if (v.place == PLACE_PHOTOS && v.details) {
         if (y < kDetRowY || y >= kDetRowY + kDetBarH) return h;

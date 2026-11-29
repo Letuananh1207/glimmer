@@ -12,6 +12,8 @@
 //               Tên | Cỡ | Loại, rows 18 from y 84 (6 shown), scroll bar (217, 84, 16×109)
 //   Thùng rác   BODY band: Dọn sạch Thùng rác / Khôi phục (dim when empty) + Details list Tên | Cỡ | Đã xoá
 //   confirm     XP's Confirm File Delete box over the window (Có preselected, Không)
+//   Tài liệu của tôi (P-2026-11-29.44 XP-Explorer-Docs): Thư mục — Ảnh của tôi, Ghi chú "<N> tệp"
+//   Kết nối mạng (XP-Explorer-Net, XP's Network Connections): Không dây — Kết nối không dây, its state, the SSID
 //
 // Repaint-safe: each thumbnail decodes only when the clip covers it.
 
@@ -28,6 +30,8 @@
 #include "desk_icons.h"
 #include "xp_icons.h"
 #include "start_icons.h"
+#include "notes.h"
+#include <ESP8266WiFi.h>
 #include <time.h>
 
 namespace C = Theme::XP;
@@ -69,9 +73,12 @@ static void text(const char* t, int x, int y, uint16_t fg, uint16_t bg, const ch
     tft.drawString(t, x, y);
 }
 
-static XPCore::Icon placeIcon(uint8_t place) {
+// The window's icon (and so its title, XPCore::frameOf) follows the place it shows.
+XPCore::Icon chExplorerPlaceIcon(uint8_t place) {
     if (place == PLACE_PHOTOS) return XPCore::ICON_PICTURES;
     if (place == PLACE_TRASH) return Trash::count() ? XPCore::ICON_TRASH_FULL : XPCore::ICON_TRASH;
+    if (place == PLACE_DOCS) return XPCore::ICON_DOCS;
+    if (place == PLACE_NET) return XPCore::ICON_NET;
     return XPCore::ICON_COMPUTER;
 }
 
@@ -148,12 +155,70 @@ static void placeComputer() {   // P-2026-11-29.36: under the toolbar, the folde
     }
     if (Display::clipHits(2, 124, 236, 72)) {
         groupHead(F_("Thư mục"), 126);
-        ICON(DeskIcons, Photo, 10, 146);
-        text(F_("Ảnh của tôi"), 48, 151, C::BLACK, C::WHITE);
+        ICON(XpIcons, Folder, 10, 146);                          // P-2026-11-29.44: Tài liệu của tôi (was Ảnh của tôi)
+        text(F_("Tài liệu của tôi"), 48, 151, C::BLACK, C::WHITE);
         ICON(XpIcons, Folder, 10, 171);
         text(F_("Hình nền"), 48, 176, C::BLACK, C::WHITE);
     }
     statusCells(F_("3 đối tượng"), F_("Máy tính"));
+}
+
+// ── Tài liệu của tôi (P-2026-11-29.44 XP-Explorer-Docs) ──
+// A row's name, xpSelect behind it when selected (as XP's tiles).
+static void rowName(const char* t, int x, int y, bool lit) {
+    Display::useFont("JBMono-11");
+    const int tw = tft.textWidth(t);
+    if (lit) tft.fillRect(x - 2, y - 1, tw + 4, 14, C::SELECT);
+    text(t, x, y, lit ? C::WHITE : C::BLACK, lit ? C::SELECT : C::WHITE);
+}
+
+static void docsRow(int i) {
+    const int y = i == 0 ? 82 : 112, h = i == 0 ? 30 : 36;
+    if (!Display::clipHits(8, y, 222, h)) return;
+    tft.fillRect(8, y, 222, h, C::WHITE);
+    const bool lit = s_view.sel == i;
+    if (i == 0) {
+        ICON(XpIcons, PicFolder, 10, 86);
+        rowName(F_("Ảnh của tôi"), 48, 90, lit);
+        return;
+    }
+    ICON(XpIcons, Folder, 10, 116);
+    rowName(F_("Ghi chú"), 48, 120, lit);
+    Notes::Info all[Notes::kMaxFiles];
+    char b[20];
+    snprintf_P(b, sizeof(b), PSTR("%d tệp"), Notes::list(all, Notes::kMaxFiles));
+    text(b, 48, 133, C::LABEL, C::WHITE);
+}
+
+static void placeDocs() {
+    if (Display::clipHits(2, 64, 236, 18)) groupHead(F_("Thư mục"), 66);
+    docsRow(0);
+    docsRow(1);
+    statusCells(F_("2 đối tượng"), F_("Tài liệu"));
+}
+
+// ── Kết nối mạng (XP-Explorer-Net) ──
+static void netRow() {
+    if (!Display::clipHits(9, 82, 211, 44)) return;
+    const bool lit = s_view.sel == 0;
+    const uint16_t bg = lit ? C::SELECT : C::WHITE, fg = lit ? C::WHITE : C::BLACK;
+    tft.fillRect(9, 82, 211, 44, bg);
+    ICON(XpIcons, NetConn, 12, 86);
+    const bool on = WiFi.status() == WL_CONNECTED;
+    if (on) ICON(XpIcons, NetWave, 38, 86);
+    text(F_("Kết nối không dây"), 50, 84, fg, bg);
+    text(on ? F_("Đã kết nối") : F_("Chưa kết nối"), 50, 98, fg, bg);
+    char ssid[34];
+    Utf8::copy(ssid, sizeof(ssid), WiFi.SSID().c_str());
+    Display::useFont("JBMono-11");
+    XP::fitText(ssid, 166);
+    text(ssid, 50, 111, fg, bg);
+}
+
+static void placeNet() {
+    if (Display::clipHits(2, 64, 236, 18)) groupHead(F_("Không dây"), 66);
+    netRow();
+    statusCells(F_("1 đối tượng"), F_("Kết nối mạng"));
 }
 
 // ── Ảnh của tôi ──
@@ -332,7 +397,7 @@ void chExplorerDraw(const ChannelCtx&) {
         s_view = mainExplorerView();
         if (s_view.place >= PLACE_COUNT) s_view.place = PLACE_COMPUTER;
     }
-    XPCore::explorerIcon() = placeIcon(s_view.place);
+    XPCore::explorerIcon() = chExplorerPlaceIcon(s_view.place);
     const XPCore::WinFrame f = XPCore::frameOf("Explorer");
     XP::window(f.title, f.icon, false);
     XP::menuBar(kExpMenu, kExpMenuChars, 5, -1);
@@ -341,6 +406,8 @@ void chExplorerDraw(const ChannelCtx&) {
     switch (s_view.place) {
         case PLACE_PHOTOS: if (s_view.details) placeDetails(); else placePhotos(); break;
         case PLACE_TRASH:  placeTrash(); break;
+        case PLACE_DOCS:   placeDocs(); break;
+        case PLACE_NET:    placeNet(); break;
         default:           placeComputer(); break;
     }
     if (s_view.confirm != CONFIRM_NONE) confirmBox();
@@ -361,6 +428,11 @@ bool chExplorerSet(const View& v) {
     } else if (v.place == PLACE_PHOTOS) {
         if (was >= 0) thumb(was);
         if (v.sel >= 0) thumb(v.sel);
+    } else if (v.place == PLACE_DOCS) {
+        if (was >= 0) docsRow(was);
+        if (v.sel >= 0) docsRow(v.sel);
+    } else if (v.place == PLACE_NET) {
+        netRow();
     } else {
         Entry e;
         if (was >= 0 && was < kRowsShown && Trash::at(was, e)) trashRow(was, e);

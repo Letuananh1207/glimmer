@@ -28,7 +28,7 @@ enum Label : uint8_t {
     L_TOOLBARS, L_STATUSBAR, L_THUMBS, L_DETAILS, L_GOTO, L_REFRESH,         // Xem
     L_FOLDEROPT,                                                             // Công cụ
     L_HELPSUPPORT, L_HELPTOPICS, L_ABOUT,                                    // Trợ giúp (L_ABOUT: + the program's name)
-    L_PLACE0, L_PLACE1, L_PLACE2,                                            // ▾ Quay lại: L_PLACE0 + ExplorerCore::Place
+    L_PLACE0, L_PLACE1, L_PLACE2, L_PLACE3, L_PLACE4,                        // ▾ Quay lại: L_PLACE0 + ExplorerCore::Place
     L_STANDARD, L_SCIENTIFIC, L_GROUP,                                       // Máy tính bỏ túi › Xem
     L_NEWTASK, L_EXIT_TM, L_ONTOP, L_MINONUSE, L_HIDEMIN,                    // Trình quản lý tác vụ
     L_REFRESHNOW, L_SPEED, L_COLUMNS,
@@ -129,7 +129,7 @@ struct Spec { uint8_t first, count, w; int8_t prog, bar; };
 const Spec kSpecs[M_COUNT] DROP_PROGMEM = {
     {0, 7, 95, XPCore::PROG_EXPLORER, 0},   {7, 8, 116, XPCore::PROG_EXPLORER, 1},
     {15, 8, 137, XPCore::PROG_EXPLORER, 2}, {23, 1, 158, XPCore::PROG_EXPLORER, 3},
-    {24, 3, 151, XPCore::PROG_EXPLORER, 4}, {0, 0, 104, XPCore::PROG_EXPLORER, -1},   // ▾ Quay lại: the places
+    {24, 3, 151, XPCore::PROG_EXPLORER, 4}, {0, 0, 146, XPCore::PROG_EXPLORER, -1},   // ▾ Quay lại: the places (P-.44: Tài liệu của tôi)
     {27, 2, 109, XPCore::PROG_EXPLORER, -1},
     {29, 2, 53, XPCore::PROG_CALC, 0},      {31, 4, 102, XPCore::PROG_CALC, 1},
     {35, 3, 207, XPCore::PROG_CALC, 2},

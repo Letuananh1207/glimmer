@@ -30,6 +30,7 @@
 #include "props_core.h"
 #include "freecell_core.h"
 #include "help_core.h"
+#include "netstat_core.h"
 #include "help_pages.h"
 #include "cpl_core.h"
 #include "sol_core.h"
@@ -1105,25 +1106,43 @@ void test_windows_adopt_and_prune() {
     TEST_ASSERT_EQUAL(1, w.n);
 }
 
-// P-2026-11-26.17 XP-Desk-OneCol: only installed programs, one column x 40
-// (no Weather / Clock icons — they open from the tray).
+// P-2026-11-29.44 XP-DeskXP: the system icons (Tài liệu của tôi · Máy tính · Nơi mạng), then the shortcuts Claude /
+// Codex (agent pack); grid x 40 / 112, rows y 4 / 64 / 116 / 166; the trash in its corner; no icon per pack.
 void test_desk_icons_follow_skills() {
     using namespace XPCore;
     DeskIcon ic[kDeskMax];
-    int n = deskIcons("agent,photo,weather,clock", ic);
-    TEST_ASSERT_EQUAL(4, n);
-    TEST_ASSERT_EQUAL(PROG_CLAUDE, ic[0].prog); TEST_ASSERT_EQUAL(40, ic[0].cx); TEST_ASSERT_EQUAL(8, ic[0].y);
-    TEST_ASSERT_EQUAL(PROG_PHOTO, ic[2].prog);  TEST_ASSERT_EQUAL(104, ic[2].y);
+    int n = deskIcons("agent,photo,weather,clock,fun", ic);
+    TEST_ASSERT_EQUAL(6, n);
+    TEST_ASSERT_EQUAL(kDeskDocs, ic[0].prog);     TEST_ASSERT_EQUAL(40, ic[0].cx); TEST_ASSERT_EQUAL(4, ic[0].y);
+    TEST_ASSERT_EQUAL(kDeskComputer, ic[1].prog); TEST_ASSERT_EQUAL(64, ic[1].y);
+    TEST_ASSERT_EQUAL(kDeskNet, ic[2].prog);      TEST_ASSERT_EQUAL(116, ic[2].y);
+    TEST_ASSERT_EQUAL(PROG_CLAUDE, ic[3].prog);   TEST_ASSERT_EQUAL(40, ic[3].cx); TEST_ASSERT_EQUAL(166, ic[3].y);
+    TEST_ASSERT_EQUAL(PROG_CODEX, ic[4].prog);    TEST_ASSERT_EQUAL(112, ic[4].cx); TEST_ASSERT_EQUAL(4, ic[4].y);
     // P-2026-11-29.36 XP-Desk-BinCorner: the trash in the bottom-right corner, icon (190, 158).
-    TEST_ASSERT_EQUAL(kDeskTrash, ic[3].prog);  TEST_ASSERT_EQUAL(158, ic[3].y);  TEST_ASSERT_EQUAL(206, ic[3].cx);
-    for (int i = 0; i < n - 1; i++) TEST_ASSERT_EQUAL(40, ic[i].cx);
+    TEST_ASSERT_EQUAL(kDeskTrash, ic[5].prog);  TEST_ASSERT_EQUAL(158, ic[5].y);  TEST_ASSERT_EQUAL(206, ic[5].cx);
+    TEST_ASSERT_TRUE(deskSystem(kDeskNet));
+    TEST_ASSERT_FALSE(deskSystem(kDeskTrash));
+    TEST_ASSERT_EQUAL(31, deskLabelDy(kDeskDocs));
+    TEST_ASSERT_EQUAL(2, deskLabelLines(kDeskDocs));
+    TEST_ASSERT_EQUAL(24, deskLabelDy(PROG_CODEX));
     // Forecast is the Weather window's tab: one program.
     TEST_ASSERT_EQUAL(PROG_WEATHER, progOf("Forecast"));
     TEST_ASSERT_EQUAL_STRING("Thời tiết", frameOf("Forecast").title);
-    n = deskIcons("agent", ic);                      // the trash stays in its corner
-    TEST_ASSERT_EQUAL(3, n);
-    TEST_ASSERT_EQUAL(kDeskTrash, ic[2].prog);
-    TEST_ASSERT_EQUAL(158, ic[2].y);
+    n = deskIcons("weather", ic);                    // no agent pack: no shortcuts, the system icons stay
+    TEST_ASSERT_EQUAL(4, n);
+    TEST_ASSERT_EQUAL(kDeskNet, ic[2].prog);
+    TEST_ASSERT_EQUAL(kDeskTrash, ic[3].prog);
+    TEST_ASSERT_EQUAL(158, ic[3].y);
+    // Trạng thái kết nối: a system program with its own taskbar button.
+    TEST_ASSERT_EQUAL(PROG_NETSTAT, progOf("NetStatus"));
+    TEST_ASSERT_EQUAL_STRING("Trạng thái kết nối", frameOf("NetStatus").title);
+    TEST_ASSERT_EQUAL(ICON_NET, progIcon(PROG_NETSTAT));
+    TEST_ASSERT_EQUAL(BTN_NONE, buttonFor("NetStatus"));
+    explorerIcon() = ICON_DOCS;
+    TEST_ASSERT_EQUAL_STRING("Tài liệu của tôi", frameOf("Explorer").title);
+    explorerIcon() = ICON_NET;
+    TEST_ASSERT_EQUAL_STRING("Kết nối mạng", frameOf("Explorer").title);
+    explorerIcon() = ICON_COMPUTER;
 }
 
 // P-2026-11-26.14 XP-Menu: sizes from the sources, kept inside y ≤ 213.
@@ -1928,13 +1947,13 @@ void test_props() {
     TEST_ASSERT_EQUAL(ACT_DROP_HOVER, keyAction(d, KEY_LEFT, 0, false).kind);        // ← closes it
     TEST_ASSERT_EQUAL(Drop::M_NONE, keyAction(d, KEY_LEFT, 0, false).x);
     XPCore::DeskIcon ic[XPCore::kDeskMax];
-    XPCore::deskByName() = true;
-    TEST_ASSERT_EQUAL(5, XPCore::deskIcons("agent,photo,fun", ic));
-    TEST_ASSERT_EQUAL(XPCore::PROG_PHOTO, ic[0].prog);                   // Ảnh · Claude · Codex · Dò mìn
-    TEST_ASSERT_EQUAL(XPCore::PROG_CLAUDE, ic[1].prog);
-    TEST_ASSERT_EQUAL(XPCore::PROG_MINES, ic[3].prog);
+    XPCore::deskByName() = true;   // P-2026-11-29.44: Tên sorts only the shortcuts — the system icons stay first (XP)
+    TEST_ASSERT_EQUAL(6, XPCore::deskIcons("agent,photo,fun", ic));
+    TEST_ASSERT_EQUAL(XPCore::kDeskDocs, ic[0].prog);
+    TEST_ASSERT_EQUAL(XPCore::PROG_CLAUDE, ic[3].prog);                  // Claude · Codex
+    TEST_ASSERT_EQUAL(XPCore::PROG_CODEX, ic[4].prog);
     XPCore::deskByName() = false;
-    TEST_ASSERT_EQUAL(XPCore::PROG_CLAUDE, (XPCore::deskIcons("agent,photo,fun", ic), ic[0].prog));
+    TEST_ASSERT_EQUAL(XPCore::kDeskDocs, (XPCore::deskIcons("agent,photo,fun", ic), ic[0].prog));
     XPCore::deskShow() = false;
     TEST_ASSERT_EQUAL(0, XPCore::deskIcons("agent,photo,fun", ic));      // the trash too (XP)
     XPCore::deskShow() = true;
@@ -2638,22 +2657,71 @@ void test_mines_view() {
     TEST_ASSERT_EQUAL(998, shownSecs(v, 0, 60000));
 }
 
+// P-2026-11-29.44: Explorer › Tài liệu của tôi / Kết nối mạng; Lên as XP.
+void test_explorer_docs_net() {
+    using namespace ExplorerCore;
+    View v;
+    v = go(v, PLACE_DOCS);
+    TEST_ASSERT_EQUAL(HIT_ITEM, hitAt(v, 100, 90, 0, 0).kind);
+    TEST_ASSERT_EQUAL(0, hitAt(v, 100, 90, 0, 0).value);        // Ảnh của tôi
+    TEST_ASSERT_EQUAL(1, hitAt(v, 100, 135, 0, 0).value);       // Ghi chú (its "N tệp" line too)
+    TEST_ASSERT_EQUAL(-1, hitAt(v, 100, 170, 0, 0).value);      // empty: drops the selection
+    TEST_ASSERT_EQUAL(HIT_UP, hitAt(v, 120, 50, 0, 0).kind);
+    TEST_ASSERT_TRUE(upToDesktop(PLACE_DOCS));
+    TEST_ASSERT_EQUAL(PLACE_DOCS, goUp(v).place);               // the caller closes the window (Màn nền)
+    v = moveRow(v, 1);
+    TEST_ASSERT_EQUAL(0, v.sel);                                // nothing selected → the first
+    v = moveRow(v, 1);
+    TEST_ASSERT_EQUAL(1, v.sel);
+    TEST_ASSERT_EQUAL(1, moveRow(v, 1).sel);                    // stays on the last
+    View p = go(v, PLACE_PHOTOS);
+    TEST_ASSERT_EQUAL(PLACE_DOCS, goUp(p).place);               // Ảnh của tôi → Tài liệu của tôi
+    View t = go(View(), PLACE_TRASH);
+    TEST_ASSERT_EQUAL(PLACE_COMPUTER, goUp(t).place);
+    View n = go(View(), PLACE_NET);
+    TEST_ASSERT_EQUAL(0, hitAt(n, 100, 100, 0, 0).value);       // Kết nối không dây (9, 82, 211×44)
+    TEST_ASSERT_EQUAL(-1, hitAt(n, 100, 140, 0, 0).value);
+    TEST_ASSERT_EQUAL(1, rowItems(PLACE_NET));
+    TEST_ASSERT_EQUAL(0, rowItems(PLACE_PHOTOS));
+}
+
+// P-2026-11-29.44 XP-Net-Status: tabs, Đóng, Sửa chữa (Hỗ trợ only), the signal bars, the time.
+void test_netstat() {
+    using namespace NetStat;
+    View v{TAB_GENERAL, -1};
+    TEST_ASSERT_EQUAL(HIT_TAB, hitAt(v, 60, 33).kind);
+    TEST_ASSERT_EQUAL(TAB_SUPPORT, hitAt(v, 60, 33).value);
+    TEST_ASSERT_EQUAL(TAB_GENERAL, hitAt(v, 20, 33).value);
+    TEST_ASSERT_EQUAL(HIT_CLOSE, hitAt(v, 190, 195).kind);
+    TEST_ASSERT_EQUAL(HIT_NONE, hitAt(v, 180, 165).kind);       // Sửa chữa is not on Chung
+    v.tab = TAB_SUPPORT;
+    TEST_ASSERT_EQUAL(HIT_REPAIR, hitAt(v, 180, 165).kind);
+    TEST_ASSERT_EQUAL(5, bars(-50, true));
+    TEST_ASSERT_EQUAL(4, bars(-60, true));
+    TEST_ASSERT_EQUAL(3, bars(-70, true));
+    TEST_ASSERT_EQUAL(2, bars(-80, true));
+    TEST_ASSERT_EQUAL(1, bars(-90, true));
+    TEST_ASSERT_EQUAL(0, bars(-50, false));
+    TEST_ASSERT_EQUAL(134, barRect(0).y);                       // bottom y 138, 4 + 3k tall, x 192 + 6k
+    TEST_ASSERT_EQUAL(122, barRect(4).y);
+    TEST_ASSERT_EQUAL(216, barRect(4).x);
+    char b[20];
+    elapsedText(2 * 3600 + 14 * 60 + 33, b, sizeof(b));
+    TEST_ASSERT_EQUAL_STRING("02:14:33", b);
+    ipText(0x2A01A8C0u, b, sizeof(b));
+    TEST_ASSERT_EQUAL_STRING("192.168.1.42", b);
+}
+
 void test_desk_icons_fun() {
     using namespace XPCore;
     DeskIcon ic[kDeskMax];
-    int n = deskIcons("agent,photo,fun", ic);
-    TEST_ASSERT_EQUAL(5, n);
-    TEST_ASSERT_EQUAL(PROG_MINES, ic[3].prog);                   // P-2026-11-29.36: column 1 has room (no trash)
-    TEST_ASSERT_EQUAL(40, ic[3].cx);
-    TEST_ASSERT_EQUAL(152, ic[3].y);
-    TEST_ASSERT_EQUAL(kDeskTrash, ic[4].prog);                   // the corner
-    TEST_ASSERT_EQUAL(206, ic[4].cx);
-    n = deskIcons("photo,fun", ic);
-    TEST_ASSERT_EQUAL(3, n);
-    TEST_ASSERT_EQUAL(PROG_MINES, ic[1].prog);
-    TEST_ASSERT_EQUAL(40, ic[1].cx);
-    TEST_ASSERT_EQUAL(56, ic[1].y);
-    TEST_ASSERT_EQUAL(kDeskTrash, ic[2].prog);
+    // P-2026-11-29.44: no icon for Ảnh / Dò mìn any more (XP has none; they open from Start).
+    int n = deskIcons("photo,fun", ic);
+    TEST_ASSERT_EQUAL(4, n);
+    for (int i = 0; i < n; i++) {
+        TEST_ASSERT_NOT_EQUAL(PROG_MINES, ic[i].prog);
+        TEST_ASSERT_NOT_EQUAL(PROG_PHOTO, ic[i].prog);
+    }
     TEST_ASSERT_EQUAL(PROG_MINES, progOf("mines"));
     TEST_ASSERT_EQUAL(ICON_MINES, iconFor("Mines"));
 }
@@ -2905,12 +2973,26 @@ void test_input_desktop_and_taskbar() {
     using namespace InputCore;
     Scene s = deskScene();
     // Desktop: a click selects (XP), a double click opens; the Recycle Bin opens Thung rac; an empty spot drops it.
-    Action a = leftClick(s, 40, 20, false);
+    Action a = leftClick(s, 40, 180, false);                    // Claude's shortcut (row y 166)
     TEST_ASSERT_EQUAL(ACT_SELECT, a.kind);
     TEST_ASSERT_EQUAL(XPCore::PROG_CLAUDE, a.prog);
-    a = leftClick(s, 40, 20, true);
+    a = leftClick(s, 40, 180, true);
     TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
     TEST_ASSERT_EQUAL(XPCore::PROG_CLAUDE, a.prog);
+    // P-2026-11-29.44: the system icons open Explorer there — Tài liệu của tôi (its 2nd label line too), Máy tính,
+    // Nơi mạng → Kết nối mạng.
+    a = leftClick(s, 40, 55, true);
+    TEST_ASSERT_EQUAL(XPCore::PROG_EXPLORER, a.prog);
+    TEST_ASSERT_EQUAL(kPlaceDocs, a.arg);
+    a = leftClick(s, 40, 80, true);
+    TEST_ASSERT_EQUAL(kPlaceComputer, a.arg);
+    a = leftClick(s, 40, 130, true);
+    TEST_ASSERT_EQUAL(kPlaceNet, a.arg);
+    TEST_ASSERT_EQUAL(XPCore::PROG_CODEX, leftClick(s, 112, 20, true).prog);   // column 2
+    // Right click on a system icon: its menu, Thuộc tính dim (no System Properties here).
+    a = rightClick(s, 40, 80, 0);
+    TEST_ASSERT_EQUAL(XPCore::MENU_ICON_PROG, a.arg);
+    TEST_ASSERT_TRUE(a.min);
     const int binY = s.icons[s.nIcons - 1].y + 10, binX = s.icons[s.nIcons - 1].cx;
     a = leftClick(s, binX, binY, true);
     TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
@@ -3077,7 +3159,11 @@ void test_input_keys() {
     // Desktop arrows select, the Recycle Bin too; Enter opens.
     Action a = keyAction(s, KEY_DOWN, 0, false);
     TEST_ASSERT_EQUAL(ACT_SELECT, a.kind);
-    TEST_ASSERT_EQUAL(XPCore::PROG_CLAUDE, a.prog);
+    TEST_ASSERT_EQUAL(XPCore::kDeskDocs, a.prog);               // P-2026-11-29.44: the first icon
+    s.sel = XPCore::kDeskComputer;
+    a = keyAction(s, KEY_ENTER, 0, false);
+    TEST_ASSERT_EQUAL(XPCore::PROG_EXPLORER, a.prog);
+    TEST_ASSERT_EQUAL(kPlaceComputer, a.arg);
     s.sel = XPCore::PROG_CODEX;
     TEST_ASSERT_EQUAL(XPCore::kDeskTrash, keyAction(s, KEY_DOWN, 0, false).prog);
     s.sel = XPCore::kDeskTrash;
@@ -3332,7 +3418,7 @@ void test_xp_programs_on_device() {
     {   // Explorer.
     using namespace ExplorerCore;
     ExplorerCore::View e;
-    TEST_ASSERT_EQUAL(HIT_OPEN_PHOTOS, ExplorerCore::hitAt(e, 100, 150, 8, 0).kind);   // P-.36: Ảnh của tôi row
+    TEST_ASSERT_EQUAL(HIT_OPEN_DOCS, ExplorerCore::hitAt(e, 100, 150, 8, 0).kind);   // P-.44: Tài liệu của tôi row
     TEST_ASSERT_EQUAL(HIT_NONE, ExplorerCore::hitAt(e, 40, 50, 8, 0).kind);           // Quay lại: no history
     TEST_ASSERT_EQUAL(HIT_NONE, ExplorerCore::hitAt(e, 120, 50, 8, 0).kind);          // Lên: Máy tính is the top
     e.place = PLACE_PHOTOS;
@@ -3584,6 +3670,8 @@ int main(int, char**) {
     RUN_TEST(test_sol_win_stuck_geometry);
     RUN_TEST(test_note_wrap_scroll);
     RUN_TEST(test_desk_icons_fun);
+    RUN_TEST(test_explorer_docs_net);
+    RUN_TEST(test_netstat);
     RUN_TEST(test_mines_view);
     RUN_TEST(test_pointer_turnoff_and_hot);
     RUN_TEST(test_menu_hover_same_menu);

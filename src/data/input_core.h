@@ -114,13 +114,15 @@ inline int trayClockX(bool weather) {
     if (!XPCore::trayClock()) return 240;
     return weather ? XPCore::trayX(true) + 20 : XPCore::kTrayX;
 }
-// Desktop icon cell: 80 wide around its centre, 48 tall from its top (icon + label, as XP's selection box).
-constexpr int kIconHalfW = 40, kIconCell = 48;
+// Desktop icon cell (P-2026-11-29.44): 72 wide around its centre (the columns 72 apart), from the icon's top to its
+// label's last line (icon + label, as XP's selection box).
+constexpr int kIconHalfW = 36;
+inline int iconCellH(int prog) { return XPCore::deskLabelDy(prog) + 13 * XPCore::deskLabelLines(prog) + 1; }
 
 inline int iconAt(const Scene& s, int x, int y) {
     for (int i = 0; i < s.nIcons; i++) {
         const XPCore::DeskIcon& ic = s.icons[i];
-        if (x >= ic.cx - kIconHalfW && x < ic.cx + kIconHalfW && y >= ic.y && y < ic.y + kIconCell) return i;
+        if (x >= ic.cx - kIconHalfW && x < ic.cx + kIconHalfW && y >= ic.y && y < ic.y + iconCellH(ic.prog)) return i;
     }
     return -1;
 }
@@ -180,7 +182,11 @@ inline Action act(Act k, int prog = XPCore::PROG_NONE, int arg = -1) {
     Action a; a.kind = k; a.prog = (int8_t)prog; a.arg = (int8_t)arg; return a;
 }
 
-constexpr int8_t kPlaceComputer = 0, kPlacePhotos = 1, kPlaceTrash = 2;
+constexpr int8_t kPlaceComputer = 0, kPlacePhotos = 1, kPlaceTrash = 2, kPlaceDocs = 3, kPlaceNet = 4;
+
+// A desktop icon opened (double click, Enter, its menu's Mở; P-2026-11-29.44 as XP): Tài liệu của tôi / Máy tính /
+// Nơi mạng (→ Kết nối mạng) / Thùng rác = Explorer there; a shortcut = its program.
+inline Action openIcon(const Scene& s, int p);
 
 // ── P-2026-11-29.37: menu-bar drop-downs (XP-Drop) — the actions they make ──
 inline Action dropHover(int prog, int hover, int sub, int subHover) {
@@ -302,11 +308,11 @@ inline Action menuChoose(const Scene& s, int i) {
         case MI_FILE_WALLPAPER: return act(ACT_FILE, XPCore::PROG_EXPLORER, FILE_WALLPAPER);   // P-2026-11-29.39
         case MI_FILE_PROPS:   return act(ACT_FILE, XPCore::PROG_EXPLORER, FILE_PROPS);
         case MI_ICON_PROPS:   // a program icon / the Recycle Bin (Props::K_PROGRAM 3 / K_BIN 4)
+            if (XPCore::deskSystem(s.menuProg)) return Action();   // P-.44: dim (no System Properties here)
             return s.menuProg == XPCore::kDeskTrash ? act(ACT_PROPS, XPCore::PROG_NONE, 4) : act(ACT_PROPS, s.menuProg, 3);
         case MI_BAR_PROPS:    return act(ACT_PROPS, XPCore::PROG_NONE, 5);                     // Props::K_TASKBAR
         case MI_ICON_OPEN:    // = a double click on the icon
-            return s.menuProg == XPCore::kDeskTrash ? act(ACT_OPEN, XPCore::PROG_EXPLORER, kPlaceTrash)
-                                                    : act(ACT_OPEN, s.menuProg);
+            return openIcon(s, s.menuProg);
         case MI_BIN_EMPTY:    return act(ACT_EMPTY_TRASH);
         default:         return Action();
     }
@@ -379,7 +385,8 @@ inline bool deviceWindow(int p) {
         || p == XPCore::PROG_PHOTO    // P-2026-11-29.36: the Picture Viewer's buttons
         || p == XPCore::PROG_PROPS    // P-2026-11-29.39
         || p == XPCore::PROG_FREECELL    // P-2026-11-29.41
-        || p == XPCore::PROG_HELP;       // P-2026-11-29.42
+        || p == XPCore::PROG_HELP        // P-2026-11-29.42
+        || p == XPCore::PROG_NETSTAT;    // P-2026-11-29.44
 }
 inline Action inside(const Scene& s, int x, int y, bool right, bool dbl = false) {
     if (y < 22 || y >= kBarY) return Action();
@@ -432,6 +439,16 @@ inline Action startClick(const Scene& s, int x, int y) {
     if (y >= kBarY && x < kStartRight) return act(ACT_START);   // the start button again: closes
     if (y < kBarY) return Action();                              // inside the menu's panel, between rows
     return act(ACT_START_CLOSE);
+}
+
+inline Action openIcon(const Scene& s, int p) {
+    int8_t place = -1;
+    if (p == XPCore::kDeskTrash) place = kPlaceTrash;
+    else if (p == XPCore::kDeskDocs) place = kPlaceDocs;
+    else if (p == XPCore::kDeskComputer) place = kPlaceComputer;
+    else if (p == XPCore::kDeskNet) place = kPlaceNet;
+    if (place < 0) return act(ACT_OPEN, p);
+    return s.explorer ? act(ACT_OPEN, XPCore::PROG_EXPLORER, place) : Action();
 }
 
 // A left click at (x, y) on [s]; [dbl] = it is the second of a double click.
@@ -490,8 +507,7 @@ inline Action leftClick(const Scene& s, int x, int y, bool dbl) {
         if (i < 0) return act(ACT_SELECT);            // an empty spot drops the selection (XP)
         const int p = s.icons[i].prog;
         if (!dbl) return act(ACT_SELECT, p);
-        if (p == XPCore::kDeskTrash) return s.explorer ? act(ACT_OPEN, XPCore::PROG_EXPLORER, kPlaceTrash) : Action();
-        return act(ACT_OPEN, p);
+        return openIcon(s, p);
     }
     return Action();
 }
@@ -526,7 +542,7 @@ inline Action rightClick(const Scene& s, int x, int y, uint32_t minMask) {
         if (i >= 0) {   // P-2026-11-29.34 (XP): the icon is selected and its menu opens at the point
             const int p = s.icons[i].prog;
             Action a = p == XPCore::kDeskTrash ? menuAt(XPCore::MENU_ICON_TRASH, x, y, p, s.trashEmpty)
-                                               : menuAt(XPCore::MENU_ICON_PROG, x, y, p);
+                                               : menuAt(XPCore::MENU_ICON_PROG, x, y, p, XPCore::deskSystem(p));
             return a;
         }
         return menuAt(XPCore::MENU_DESKTOP, x, y);
@@ -744,9 +760,7 @@ inline Action keyAction(const Scene& s, uint8_t k, uint8_t mods, bool altTabUp) 
                 return act(ACT_SELECT, s.icons[i <= 0 ? 0 : i - 1].prog);
             case KEY_ENTER:
                 if (i < 0) return Action();
-                if (s.icons[i].prog == XPCore::kDeskTrash)
-                    return s.explorer ? act(ACT_OPEN, XPCore::PROG_EXPLORER, kPlaceTrash) : Action();
-                return act(ACT_OPEN, s.icons[i].prog);
+                return openIcon(s, s.icons[i].prog);
             default: return Action();
         }
     }

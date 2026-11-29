@@ -62,6 +62,13 @@ SETS = [
         # P-2026-11-29.36: Explorer's Standard Buttons (Tiến off = the grey one; on = Quay lại mirrored).
         ("ExpBack", 6, 44, "XP-Explorer-Bar.dc.html"), ("ExpFwdOff", 94, 44, "XP-Explorer-Bar.dc.html"),
         ("ExpUp", 116, 44, "XP-Explorer-Bar.dc.html"), ("ExpViews", 144, 44, "XP-Explorer-Bar.dc.html"),
+        # P-2026-11-29.44 XP-DeskXP: the desktop's system icons 32×28, the shortcut arrow 9×9, Tài liệu của tôi /
+        # Kết nối mạng 16-px title icons, My Pictures' folder 32×23, the wireless connection 32×28 + its waves.
+        ("DeskDocs", 24, 4, "XP-Desk-XPIcons.dc.html"), ("DeskComputer", 24, 64, "XP-Desk-XPIcons.dc.html"),
+        ("DeskNet", 24, 116, "XP-Desk-XPIcons.dc.html"), ("Shortcut", 22, 179, "XP-Desk-XPIcons.dc.html"),
+        ("Docs16", 4, 3, "XP-Explorer-Docs.dc.html"), ("PicFolder", 10, 86, "XP-Explorer-Docs.dc.html"),
+        ("Net16", 4, 3, "XP-Net-Status.dc.html"),
+        ("NetConn", 12, 86, "XP-Explorer-Net.dc.html"), ("NetWave", 38, 86, "XP-Explorer-Net.dc.html"),
     ]),
 ]
 
