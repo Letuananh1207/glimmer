@@ -5,6 +5,18 @@ widget và việc cần làm — không ghi đường dẫn file hay cách code.
 
 ---
 
+## 2026-11-29.18 — Kho video thuộc gói Giải trí: bỏ dòng Video ở màn Skill
+
+- **Skill · `SkillsScreen`** (`source/Skills.dc.html`, `screen_specs.md` §6; ảnh `Skills*.png`): bỏ dòng **Video** thêm ở
+  2026-11-29.17 — source và ảnh về như trước. Chuỗi `skillVideoDesc` bỏ.
+- **Kho video · tab Video** (`screen_specs.md` §2, §11): tab Video hiện khi gói **Giải trí** bật (Media Player trên máy thuộc
+  Giải trí), không có gói `video` riêng. `skillVideoName` chỉ còn là nhãn tab; token `skillVideo*` giữ cho tab / Kho video.
+- Khớp luật đã chốt R-VD-1 (`app/docs/testing/gui_thiet_ke_2026-11-29.md`): thiết kế giờ ghi đúng như app làm.
+
+**Việc cần làm trong code:**
+- Không có việc mới — app đã làm theo R-VD-1. Có thể xoá chuỗi `skillVideoDesc` nếu không còn dùng, và dòng 2026-11-29.17 trong
+  danh sách "thiết kế ghi khác app".
+
 ## 2026-11-29.17 — Kho video: điện thoại là bộ nhớ và loa cho Windows Media Player trên máy
 
 - **Kho video · tab Video của `DashboardScreen`** (màn mới; `source/Video.dc.html`, `screen_specs.md` §11; ảnh `Video*.png`, 13 ảnh):

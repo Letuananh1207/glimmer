@@ -22,6 +22,8 @@ Mỗi màn có một prop `state` trong `source/<Màn>.dc.html` để chọn tr�
 
 ## 2. Màn hình — `DashboardScreen` (Dashboard.png, DashboardEmpty.png, DashboardStale.png, DashboardSetup.png, DashboardLoading.png, DashboardWeather.png, DashboardWeatherNoLocation.png, DashboardClock.png, DashboardSingle.png, DashboardPhoto.png, DashboardPhotoEmpty.png, DashboardPhotoFull.png, DashboardPhotoAdd.png, DashboardPhotoDelete.png, DashboardPhotoDeleting.png, DashboardPhotoDeleteError.png, DashboardLibrary.png, DashboardLibraryFew.png, DashboardLibraryEight.png, DashboardLibraryEmpty.png, DashboardLibraryOffline.png, DashboardLibraryAdding.png, DashboardLibraryAddError.png, DashboardLibraryDelete.png, DashboardLibraryDeleting.png, DashboardLibraryDeleteError.png)
 
+> **2026-11-29.18 — Tab Video theo Giải trí** (R-VD-1): tab Video có khi gói **Giải trí** bật (Media Player trên máy thuộc Giải trí), không có gói Video riêng. Thay câu "skill Video bật" của 2026-11-29.17.
+
 > **2026-11-29.17 — Tab Video** (phiếu `app/docs/phieu_thiet_ke/2026-11-29-kho-video.md`): skill Video bật → tab **Video** ngay sau Ảnh (icon `icons/dock-video.svg` phim 16×11 ×1,25, vạch `skillVideo`). Với 5 tab: lưới 5 cột, chữ tab 11. Thân tab = Kho video, vẽ ở artboard riêng — §11.
 
 > **2026-11-28.11 — Tab Ảnh thành Kho ảnh** (phiếu `app/docs/phieu_thiet_ke/2026-11-27-kho-anh.md`; luật R-AK-1…5): khi `/api/state` có `photo_source`, tab Ảnh hiện
@@ -218,6 +220,8 @@ Mỗi màn có một prop `state` trong `source/<Màn>.dc.html` để chọn tr�
   (working) hoặc nút `commonRetry` (failed) / `wifiDoneButton` (done). Đang làm thì không quay lại được.
 
 ## 6. Skill — `SkillsScreen` (Skills.png, SkillsSwitching.png, SkillsError.png, SkillsLegacy.png, SkillsLastOne.png, SkillsPhotoHint.png, SkillsPhotoFirmware.png, SkillsFunOn.png, SkillsFunSending.png, SkillsFunFw.png, SkillsFunLastOne.png)
+
+> **2026-11-29.18 — Bỏ dòng Video** (R-VD-1): màn Skill **không** có dòng Video — bỏ dòng thêm ở 2026-11-29.17; `skillVideoDesc` bỏ. Source và ảnh `Skills*.png` về như trước 2026-11-29.17.
 
 > **2026-11-29.17 — Dòng skill Video** (phiếu `app/docs/phieu_thiet_ke/2026-11-29-kho-video.md`): `SkillRow` cuối danh sách (sau Giải trí), **mặc định tắt**: icon `dock-video` 24 muted (bật: `skillVideo`, ô `skillVideoTint`), tên `skillVideoName`, mô tả `skillVideoDesc`. Mọi trạng thái có danh sách thêm dòng này, chiều cao khung không đổi. Firmware chưa có `media` → kiểu "cần firmware" như Ảnh / Giải trí. Ảnh `Skills*.png` chụp lại (trừ `SkillsLegacy`).
 
@@ -550,6 +554,8 @@ Mỗi màn có một prop `state` trong `source/<Màn>.dc.html` để chọn tr�
     `wifiScanOpenSettings` (khi bị từ chối hẳn); `wifiScanManual`.
 
 ## 11. Kho video — tab Video của Số liệu (Video.png, VideoEmpty.png, VideoAdding.png, VideoErrFormat.png, VideoErrFull.png, VideoDelete.png, VideoPlaying.png, VideoPaused.png, VideoBuffering.png, VideoOffline.png, VideoPlayer.png, VideoBackground.png, VideoOldFw.png)
+
+> **2026-11-29.18 — Thuộc gói Giải trí** (R-VD-1): tab Video chỉ có khi Giải trí bật; không có gói / dòng skill Video. Thay dòng cuối "Skill video tắt → không có tab Video" bằng "Giải trí tắt → không có tab Video". Vẽ không đổi.
 
 > **2026-11-29.17 — Màn mới** (phiếu `app/docs/phieu_thiet_ke/2026-11-29-kho-video.md`; đi cùng panel P-2026-11-29.46 Windows Media Player): điện thoại là **bộ nhớ và loa** của
 > máy. Video chép vào kho của app; máy phát thì app giải mã, gửi hình 160×120 sang máy, tiếng ra loa điện thoại. Chung đầu màn +

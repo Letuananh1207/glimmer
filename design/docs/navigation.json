@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-29.17",
+  "version": "2026-11-29.18",
   "start": "Connect",
   "rule": "Chưa kết nối được thiết bị → Connect. Kết nối được → khung 4 tab: tab 1 = Control (điều khiển: ô màn thiết bị + nút), tab 2 = Skills, tab 3 = Settings, tab 4 = Device. Dashboard (Số liệu) là màn phụ đẩy từ Control, mở đúng tab của kênh đang hiện. Settings và Device dùng chung; Connect, WifiSetup, PhotoCrop ngoài khung tab.",
   "screens": {
@@ -122,7 +122,7 @@
       },
       "route": "push từ Control, có nút quay lại, không thanh dưới; tên hiện \"Số liệu\"",
       "photoTab": "Firmware có photo_source → tab Ảnh là Kho ảnh (state library*); không có → tab Ảnh như cũ (state photo*, ≤ 8 ảnh trên thiết bị, R-AK-5)",
-      "videoTab": "Tab Video chỉ có khi skill video bật (R-SK); state ở artboard riêng source/Video.dc.html"
+      "videoTab": "Tab Video chỉ có khi gói Giải trí (fun) bật — Media Player thuộc Giải trí, không có gói video riêng (R-VD-1); state ở artboard riêng source/Video.dc.html"
     },
     "Settings": {
       "source": "source/Settings.dc.html",
@@ -189,7 +189,7 @@
       "to": {
         "Device": "Nút 'Cập nhật firmware' (legacy) / nút 'Cập nhật' trên dòng skill cần firmware (photoFw)"
       },
-      "note": "2026-11-29.17: dòng Video (mặc định tắt) đứng cuối."
+      "note": "2026-11-29.18: không có dòng Video (bỏ dòng của 2026-11-29.17); Giải trí gồm Media Player."
     },
     "PhotoCrop": {
       "source": "source/PhotoCrop.dc.html",
@@ -307,7 +307,7 @@
         "R-AK-* theo cách kho ảnh: app là bộ nhớ, thiết bị không giữ video",
         "Tiếng chỉ ra loa điện thoại; điện thoại là đồng hồ phát",
         "Số liệu Claude / Codex vẫn do thiết bị tự lấy",
-        "Skill video tắt → không có tab"
+        "R-VD-1: tab Video chỉ khi Giải trí bật; màn Skill không có dòng Video"
       ]
     }
   },
@@ -402,19 +402,14 @@
         "accent": "skillFun",
         "pack": true,
         "icon": "icons/dock-fun.svg",
-        "program": "Dò mìn"
-      },
-      {
-        "id": "video",
-        "name": "skillVideoName",
-        "accent": "skillVideo",
-        "dockTab": "video",
-        "pack": true,
-        "default": false,
-        "icon": "icons/dock-video.svg",
-        "program": "Media Player",
-        "device": "skills_on có video; nguồn video của app; /api/state media",
-        "needsFirmware": "media có trong /api/state"
+        "program": "Dò mìn",
+        "programs": [
+          "Dò mìn",
+          "Xếp bài",
+          "FreeCell",
+          "Media Player"
+        ],
+        "tabs": "Bật → có tab Video ở Số liệu (R-VD-1)"
       }
     ],
     "enabled": "Danh sách; ít nhất một; mặc định agent + weather + clock",

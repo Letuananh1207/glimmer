@@ -2490,11 +2490,7 @@
   },
   "skillVideoName": "Video",
   "@skillVideoName": {
-    "description": "Tên skill / tab Video (2026-11-29.17)"
-  },
-  "skillVideoDesc": "Video từ điện thoại",
-  "@skillVideoDesc": {
-    "description": "Mô tả dòng skill Video (2026-11-29.17)"
+    "description": "Nhãn tab Video của Số liệu (đổi 2026-11-29.18: không còn là tên gói skill)"
   },
   "videoLibraryLabel": "KHO VIDEO",
   "@videoLibraryLabel": {

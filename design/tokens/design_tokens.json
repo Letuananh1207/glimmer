@@ -160,11 +160,11 @@
     },
     "skillVideo": {
       "value": "#C385FF",
-      "use": "Màu nhấn skill Video (= lilac, trùng skillMusic — Nhạc chưa có gói): tab Video, nút ▶, thanh trình phát"
+      "use": "Màu nhấn tab Video / Kho video (= lilac, trùng skillMusic): vạch tab, nút ▶, thanh trình phát (tab thuộc gói Giải trí)"
     },
     "skillVideoTint": {
       "value": "rgba(195, 133, 255, 0.16)",
-      "use": "Nền ô icon skill Video; nền nút ▶ Phát trên máy"
+      "use": "Nền nút ▶ Phát trên máy"
     },
     "skillVideoWash": {
       "value": "rgba(195, 133, 255, 0.08)",
