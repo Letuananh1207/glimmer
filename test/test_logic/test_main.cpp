@@ -29,6 +29,8 @@
 #include "explorer_core.h"
 #include "props_core.h"
 #include "freecell_core.h"
+#include "help_core.h"
+#include "help_pages.h"
 #include "cpl_core.h"
 #include "sol_core.h"
 #include "note_core.h"
@@ -1572,8 +1574,10 @@ void test_pointer_start_menu() {
     StartLayout L;
     startLayout(startIn("agent,weather,clock"), L);
     // P-2026-11-29.36: Claude, Codex, 2 most used (Thời tiết, Đồng hồ — filled) 30 tall, All, Ảnh · Máy tính ·
-    // Cài đặt, Đăng xuất · Tắt máy.
-    TEST_ASSERT_EQUAL(10, L.n);
+    // Cài đặt · Trợ giúp (P-2026-11-29.42), Đăng xuất · Tắt máy.
+    TEST_ASSERT_EQUAL(11, L.n);
+    TEST_ASSERT_EQUAL(S_HELP, L.item[8]);
+    TEST_ASSERT_EQUAL(119, L.row[8].y);
     TEST_ASSERT_EQUAL(S_WEATHER, L.item[2]);
     TEST_ASSERT_EQUAL(S_CLOCK, L.item[3]);
     TEST_ASSERT_EQUAL(99, L.row[2].y);                           // first row under the pinned two
@@ -1754,6 +1758,55 @@ void test_freecell() {
     Game e{};
     deal(e, 1);
     TEST_ASSERT_EQUAL(5, maxRun(e, false));
+}
+
+// P-2026-11-29.42 XP-Help: the pages' blob, lines and heights, links, history, the scroll.
+struct HelpRd { uint8_t operator()(uint16_t o) const { return Help::kHelpText[o]; } };
+void test_help() {
+    using namespace Help;
+    const HelpRd rd;
+    const uint16_t a = kHelpStart[P_CONTENTS], b = kHelpStart[P_CONTENTS + 1];
+    Line l;
+    uint16_t o = readLine(rd, a, l);
+    TEST_ASSERT_EQUAL(K_TITLE, l.kind);                              // "Mục lục"
+    o = readLine(rd, o, l);
+    TEST_ASSERT_EQUAL(K_LINK, l.kind);
+    TEST_ASSERT_EQUAL(P_INPUT, l.target);
+    // Mục lục: the title + 11 links (FreeCell = page 10, whose byte must not end the line).
+    TEST_ASSERT_EQUAL(20 + 11 * 15, pageHeight(rd, a, b));
+    TEST_ASSERT_EQUAL(4 + 185 + 4 - 168, maxScroll(pageHeight(rd, a, b)));   // Mục lục scrolls 25 px
+    View v{}; v.page = P_CONTENTS; v.hot = -1;
+    // The first link: y 46 + 4 + 20 = 70..84; its text from x 18, 7 px a character.
+    uint8_t target = 0xFF;
+    TEST_ASSERT_EQUAL(1, linkAt(rd, a, b, 0, 30, 75, target));
+    TEST_ASSERT_EQUAL(P_INPUT, target);
+    TEST_ASSERT_EQUAL(-1, linkAt(rd, a, b, 0, 215, 75, target));      // past its text
+    TEST_ASSERT_EQUAL(-1, linkAt(rd, a, b, 0, 30, 55, target));       // the title
+    Hit h = hitAt(rd, a, b, v, pageHeight(rd, a, b), 30, 75);
+    TEST_ASSERT_EQUAL(HIT_LINK, h.kind);
+    TEST_ASSERT_EQUAL(HIT_NONE, hitAt(rd, a, b, v, 185, 30, 30).kind);  // Quay lại: no history
+    TEST_ASSERT_EQUAL(HIT_CONTENTS, hitAt(rd, a, b, v, 185, 140, 30).kind);
+    v = go(v, P_MINES);
+    TEST_ASSERT_EQUAL(P_MINES, v.page);
+    TEST_ASSERT_EQUAL(HIT_BACK, hitAt(rd, a, b, v, 185, 30, 30).kind);
+    v = scrollBy(v, 13, 400);
+    TEST_ASSERT_EQUAL(13, v.scroll);
+    v = scrollBy(v, 1000, 400);
+    TEST_ASSERT_EQUAL(maxScroll(400), v.scroll);
+    v = goBack(v);
+    TEST_ASSERT_EQUAL(P_CONTENTS, v.page);
+    TEST_ASSERT_EQUAL(0, v.scroll);
+    TEST_ASSERT_EQUAL(1, v.nFwd);
+    TEST_ASSERT_EQUAL(P_MINES, goForward(v).page);
+    // Every link of every page points at a page.
+    for (int p = 0; p < kHelpPages; p++)
+        for (uint16_t q = kHelpStart[p]; q < kHelpStart[p + 1];) {
+            q = readLine(rd, q, l);
+            if (l.kind == K_LINK) TEST_ASSERT_TRUE(l.target < kHelpPages);
+        }
+    // The scroll bar: a page longer than the view → a thumb shorter than the track.
+    TEST_ASSERT_TRUE(thumb(400, 0).h < 168 - 32);
+    TEST_ASSERT_EQUAL(46 + 16, thumb(400, 0).y);
 }
 
 // P-2026-11-29.39 XP-Prop: the Thuộc tính window, Hiện đồng hồ (the tray), Đặt làm hình nền in Display Properties.
@@ -3515,6 +3568,7 @@ int main(int, char**) {
     RUN_TEST(test_drop_menus);
     RUN_TEST(test_props);
     RUN_TEST(test_freecell);
+    RUN_TEST(test_help);
     RUN_TEST(test_input_mouse_packets);
     RUN_TEST(test_input_double_click);
     RUN_TEST(test_input_desktop_and_taskbar);

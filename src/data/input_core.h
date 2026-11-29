@@ -378,7 +378,8 @@ inline bool deviceWindow(int p) {
         || p == XPCore::PROG_AGENTCARDS || p == XPCore::PROG_SOL || p == XPCore::PROG_NOTE
         || p == XPCore::PROG_PHOTO    // P-2026-11-29.36: the Picture Viewer's buttons
         || p == XPCore::PROG_PROPS    // P-2026-11-29.39
-        || p == XPCore::PROG_FREECELL;   // P-2026-11-29.41
+        || p == XPCore::PROG_FREECELL    // P-2026-11-29.41
+        || p == XPCore::PROG_HELP;       // P-2026-11-29.42
 }
 inline Action inside(const Scene& s, int x, int y, bool right, bool dbl = false) {
     if (y < 22 || y >= kBarY) return Action();
@@ -421,6 +422,7 @@ inline Action startClick(const Scene& s, int x, int y) {
             case S_LOGOFF:    return act(ACT_LOGOFF_BOX);     // P-2026-11-29.36: XP's Log Off Windows
             case S_TURNOFF:   return act(ACT_TURNOFF_BOX);
             case S_SETTINGS:  return act(ACT_OPEN, XPCore::PROG_CONTROL);     // P-2026-11-29.34
+            case S_HELP:      return act(ACT_OPEN, XPCore::PROG_HELP, 0);     // P-2026-11-29.42: Mục lục
             default: {
                 const int p = progOfItem(s.start.item[i]);
                 return p >= 0 ? act(ACT_OPEN, p) : Action();

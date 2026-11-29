@@ -41,6 +41,8 @@
 #include "xp_about.h"
 #include "props_core.h"
 #include "freecell_core.h"
+#include "help_core.h"
+#include "help_pages.h"
 #include "xp_start.h"
 #include "xp_turnoff.h"
 #include "pointer_core.h"
@@ -118,6 +120,12 @@ extern bool chCalcPointer    (int x, int y);
 extern bool chFreeCellEnabled(const ChannelCtx&); extern void chFreeCellDraw(const ChannelCtx&);   // P-.41
 extern bool chFreeCellSet();
 extern bool chFreeCellPointer(int x, int y);
+extern bool chHelpEnabled(const ChannelCtx&); extern void chHelpDraw(const ChannelCtx&);   // P-2026-11-29.42
+extern void chHelpPage();
+extern bool chHelpPointer(int x, int y);
+extern bool chHelpOnLink(int x, int y);
+extern int  chHelpHeight();
+extern Help::Hit chHelpHit(int x, int y);
 extern bool chPropsEnabled(const ChannelCtx&); extern void chPropsDraw(const ChannelCtx&);   // P-2026-11-29.39
 extern bool chPropsPointer(int x, int y);
 extern bool chExplorerEnabled(const ChannelCtx&); extern void chExplorerDraw(const ChannelCtx&);
@@ -179,6 +187,7 @@ static const Channel kChannels[] = {
     { "Note",     chNoteEnabled,     chNoteDraw,     nullptr,        "fun" },     // Ghi chú
     { "Props",    chPropsEnabled,    chPropsDraw,    nullptr        },     // Thuộc tính (P-2026-11-29.39, system)
     { "FreeCell", chFreeCellEnabled, chFreeCellDraw, nullptr,        "fun" },     // FreeCell (P-2026-11-29.41)
+    { "Help",     chHelpEnabled,     chHelpDraw,     nullptr        },     // Trợ giúp và hỗ trợ (P-2026-11-29.42)
     { "LogOn",    chLogOnEnabled,    chLogOnDraw,    nullptr        },     // P-2026-11-29.36 (system)
     { "Slideshow",chSlideEnabled,    chSlideDraw,    nullptr,        "photo" },   // P-2026-11-29.36
 };
@@ -230,6 +239,7 @@ static bool             g_tmMinOnUse = true, g_perfNow = false;
 static XPAbout::Info    g_about;          // P-2026-11-29.38: the About box (prog −1 = none), its numbers from opening
 static Props::View      g_props{};        // P-2026-11-29.39: what the Thuộc tính window shows
 static FreeCell::Game   g_fc{};           // P-2026-11-29.41: FreeCell's game (~150 B with its Hoàn tác)
+static Help::View       g_help{};         // P-2026-11-29.42: the help page shown, its scroll, its history
 static uint8_t          g_tmSpeed = 1;
 static volatile uint32_t g_ntpLast = 0;
 static bool        g_wantHome    = true;  // boot: the desktop as soon as it can show
@@ -513,6 +523,37 @@ static void relightMenu(const Control::Menu& was) {
 int mainAboutProg() { return g_about.prog; }
 const Props::View& mainProps() { return g_props; }
 FreeCell::Game& mainFreeCell() { return g_fc; }
+Help::View& mainHelp() { return g_help; }
+static void drawActive();
+bool mainShowChannel(const char* name);
+static bool onScreenHelp() {   // the Help window is on screen, nothing over it
+    return g_activeCount && !strcmp(kChannels[g_activeIdx[g_activePtr]].name, "Help") && g_menu.kind == XPCore::MENU_NONE
+        && !g_contentDue;
+}
+// P-2026-11-29.42: Trợ giúp và hỗ trợ at [page] — a program's Chủ đề trợ giúp (its page, no history), Mục lục from
+// Start / Explorer; the window already open turns to it (as XP's Help: one window) and comes up.
+static void helpOpen(uint8_t page) {
+    const bool open = Control::isOpen(g_windows, XPCore::PROG_HELP);
+    if (open) g_help = Help::go(g_help, page);
+    else { g_help = Help::View{}; g_help.page = page; g_help.hot = -1; }
+    if (!strcmp(mainActiveChannelName(), "Help")) { drawActive(); Cursor::overlay(); }
+    else mainShowChannel("Help");
+}
+static uint8_t helpPageOf(int prog) {
+    switch (prog) {   // the program's page (Explorer: Mục lục)
+        case XPCore::PROG_CALC: return Help::P_CALC;
+        case XPCore::PROG_TASKMGR: return Help::P_TASKMGR;
+        case XPCore::PROG_NOTE: return Help::P_NOTE;
+        case XPCore::PROG_SOL: return Help::P_SOL;
+        case XPCore::PROG_MINES: return Help::P_MINES;
+        case XPCore::PROG_FREECELL: return Help::P_FREECELL;
+        default: return Help::P_CONTENTS;
+    }
+}
+static void helpChanged(const Help::View& v) {
+    g_help = v;
+    if (onScreenHelp()) { chHelpPage(); Cursor::overlay(); }
+}
 // A new FreeCell deal: [number] 1..32000, 0 = a random one (Ván mới).
 static void fcDeal(uint16_t number) {
     FreeCell::deal(g_fc, number ? number : (uint16_t)(RANDOM_REG32 % 32000u + 1));
@@ -1411,6 +1452,7 @@ static void taskToFront(int p) {
 static bool dropDo(int prog, uint8_t label, int index) {
     using namespace Drop;
     if (label == L_CLOSE || label == L_EXIT || label == L_EXIT_TM) { closeShown(prog); return true; }
+    if (label == L_HELPTOPICS || label == L_HELPSUPPORT) { helpOpen(helpPageOf(prog)); return true; }   // P-.42
     if (label == L_SORT_NAME || label == L_SORT_TYPE || label == L_SHOW_ICONS || label == L_QUICK) {   // P-.40
         if (label == L_SORT_NAME || label == L_SORT_TYPE) g_settings.deskSort = label == L_SORT_NAME ? 1 : 0;
         else if (label == L_SHOW_ICONS) g_settings.deskIcons = !g_settings.deskIcons;
@@ -1573,6 +1615,22 @@ static void insideClick(const InputCore::Action& a) {
         if (k >= 0) calcPress(k);
         return;
     }
+    if (a.prog == XPCore::PROG_HELP) {    // P-2026-11-29.42: Quay lại / Tiến / Mục lục, the scroll bar, a link
+        if (a.arg == 1) return;
+        const Help::Hit h = chHelpHit(a.x, a.y);
+        switch (h.kind) {
+            case Help::HIT_BACK: helpChanged(Help::goBack(g_help)); return;
+            case Help::HIT_FORWARD: helpChanged(Help::goForward(g_help)); return;
+            case Help::HIT_CONTENTS: helpChanged(Help::go(g_help, Help::P_CONTENTS)); return;
+            case Help::HIT_LINK: helpChanged(Help::go(g_help, (uint8_t)h.value)); return;
+            case Help::HIT_SCROLL: {
+                const Help::View v = Help::scrollBy(g_help, h.value, chHelpHeight());
+                if (v.scroll != g_help.scroll) helpChanged(v);
+                return;
+            }
+            default: return;
+        }
+    }
     if (a.prog == XPCore::PROG_PROPS) {   // P-2026-11-29.39: OK / Hủy / Áp dụng / Thêm / gỡ... / ☐ Hiện đồng hồ
         if (a.arg == 1) return;
         switch (Props::hitAt(g_props, g_settings.trayClock, a.x, a.y)) {
@@ -1676,6 +1734,7 @@ static void applyClick(const InputCore::Action& a) {
         case ACT_OPEN:
             if (a.prog == XPCore::PROG_MINES) minesShow();         // the device's game (stage 4)
             if (a.prog == XPCore::PROG_EXPLORER && a.arg >= 0) explorerAt((uint8_t)a.arg);
+            if (a.prog == XPCore::PROG_HELP) { helpOpen(Help::P_CONTENTS); break; }   // P-2026-11-29.42: Start › Trợ giúp
             mainShowChannel(XPCore::progName(a.prog));
             break;
         case ACT_TASKBAR:
@@ -1959,6 +2018,16 @@ static void insideKey(const InputCore::Action& a) {
         }
         return;
     }
+    if (a.prog == XPCore::PROG_HELP) {    // P-2026-11-29.42: ↑ ↓ scroll 13 px, Backspace / Alt+← Quay lại, Alt+→ Tiến
+        Help::View v = g_help;
+        if ((a.x & MOD_ALT) && k == KEY_LEFT) v = Help::goBack(v);
+        else if ((a.x & MOD_ALT) && k == KEY_RIGHT) v = Help::goForward(v);
+        else if (k == KEY_BACKSPACE) v = Help::goBack(v);
+        else if (k == KEY_UP || k == KEY_DOWN) v = Help::scrollBy(v, k == KEY_UP ? -Help::kStep : Help::kStep, chHelpHeight());
+        else return;
+        if (v.page != g_help.page || v.scroll != g_help.scroll) helpChanged(v);
+        return;
+    }
     if (a.prog == XPCore::PROG_PROPS) {   // P-2026-11-29.39: Enter = OK, Esc = Hủy (XP)
         if (k == KEY_ENTER) { propsApply(); closeShown(XPCore::PROG_PROPS); }
         else if (k == KEY_ESC) closeShown(XPCore::PROG_PROPS);
@@ -2189,6 +2258,7 @@ static void pointerTick() {
         if (!strcmp(name, "Display") && chDisplayPointer(px, py)) Cursor::overlay();
         if (!strcmp(name, "Calc") && chCalcPointer(px, py)) Cursor::overlay();
         if (!strcmp(name, "Props") && chPropsPointer(px, py)) Cursor::overlay();   // P-2026-11-29.39
+        if (!strcmp(name, "Help") && chHelpPointer(px, py)) Cursor::overlay();     // P-2026-11-29.42
         if (!strcmp(name, "Explorer") && chExplorerPointer(px, py)) Cursor::overlay();
         if (!strcmp(name, "Photo") && chPhotoPointer(px, py)) Cursor::overlay();
         if (!strcmp(name, "Slideshow") && chSlidePointer(px, py)) Cursor::overlay();
@@ -2815,7 +2885,8 @@ void loop() {
             pointerTick();
             // Mouse v2: the device picks the cursor's shape (XP's hand over what a click acts on).
             if (Cursor::deviceDriven() && Cursor::mouseMode())
-                Cursor::setShape(InputCore::shapeAt(inputScene(), Cursor::x(), Cursor::y()));
+                Cursor::setShape(onScreenHelp() && chHelpOnLink(Cursor::x(), Cursor::y())   // P-.42: a link = the hand
+                                     ? CursorCore::SHAPE_HAND : InputCore::shapeAt(inputScene(), Cursor::x(), Cursor::y()));
         }
         Cursor::step(now, repaintRect);
     }

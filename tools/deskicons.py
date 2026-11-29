@@ -46,6 +46,7 @@ SETS = [
         ("Globe", 4, 3, "XP-Region.dc.html"),          # P-2026-11-29.34 Vùng và ngôn ngữ
         # P-2026-11-29.35: Xếp bài / Ghi chú title icons; the suits 7 / 14 px (one colour: drawn in any colour).
         ("Sol", 4, 3, "XP-Sol-Play.dc.html"), ("FreeCell", 4, 3, "XP-FC-New.dc.html"),   # P-2026-11-29.41
+        ("Help16", 4, 3, "XP-Help-Contents.dc.html"), ("HelpHome", 112, 26, "XP-Help-Contents.dc.html"),   # P-.42
         ("Note", 4, 3, "XP-Note.dc.html"),
         ("Heart7", 59, 29, "XP-Sol-Play.dc.html"), ("Heart14", 46, 46, "XP-Sol-Play.dc.html"),
         ("Spade7", 158, 29, "XP-Sol-Play.dc.html"), ("Spade14", 145, 46, "XP-Sol-Play.dc.html"),

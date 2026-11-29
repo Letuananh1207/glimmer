@@ -35,7 +35,7 @@ enum StartItem : uint8_t {
     S_SOL, S_NOTE,                                                         //   (P-2026-11-29.35)
     S_FREECELL,                                                            //   (P-2026-11-29.41)
     S_ALL,
-    S_PICTURES, S_COMPUTER, S_SETTINGS,                                    // right column (P-2026-11-29.36)
+    S_PICTURES, S_COMPUTER, S_SETTINGS, S_HELP,                            // right column (P-.36; Trợ giúp P-.42)
     S_LOGOFF, S_TURNOFF,                                                   // bottom band
     S_ITEM_COUNT,
 };
@@ -139,6 +139,7 @@ inline void startLayout(const StartInputs& si, StartLayout& L) {
     add(S_PICTURES, rect(154, 38, 84, 21));                // Ảnh → Explorer › Ảnh của tôi
     add(S_COMPUTER, rect(154, 59, 84, 21));                // Máy tính → Explorer › Máy tính
     add(S_SETTINGS, rect(154, 88, 84, 21));
+    add(S_HELP, rect(153, 119, 86, 21));                   // P-2026-11-29.42 XP-Start-Help (under a rule y 112)
     add(S_LOGOFF, rect(4, 192, 116, 20));                  // key 16 at (8, 194) + "Đăng xuất"
     add(S_TURNOFF, rect(161, 192, 76, 20));                // button 16 at (165, 194) + "Tắt máy"
     for (int s = 0; s < SUB_COUNT; s++) {

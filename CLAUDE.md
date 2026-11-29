@@ -227,7 +227,12 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   `freecell_core.h`, `g_fc` ~146 B with one Hoàn tác snapshot): Microsoft's deals #1–32000 (LCG 214013 / 2531011 — #2026
   matches the design card for card), click to pick / click to place, double click → a free cell, runs of
   (free cells + 1) × 2^(empty columns), cards go up by themselves when nothing needs them, Chuyển tới cột trống box,
-  win / no move boxes; Start › Trò chơi ▸ Dò mìn · FreeCell · Xếp bài (`PointerCore::folderItems`).
+  win / no move boxes; Start › Trò chơi ▸ Dò mìn · FreeCell · Xếp bài (`PointerCore::folderItems`). **Trợ giúp và hỗ
+  trợ** (P-2026-11-29.42, system `PROG_HELP` "Help", `ch_help.cpp`, pure `help_core.h`): 12 pages from
+  `design/panel/docs/help_pages.txt` → `src/ui/help_pages.h` (`tools/helppages.py`: one flash blob, line kinds T / P / B /
+  L, a link's page as 'A' + index), read line by line while drawing, clipped to the page through `Display::beginOffset`;
+  Quay lại / Tiến (4 each) / Mục lục, links underlined + the hand cursor, scroll bar / ↑ ↓; every Chủ đề trợ giúp opens
+  its program's page; Start right column + Trợ giúp.
 - `draw(ctx)` — full repaint on activation, may `Display::clear()`.
 - `tick(ctx)` — 5 Hz while active. **Never** `Display::clear()` /
   `tft.fillScreen()`. File-static caches with sentinels (`-1`, `-2.f`) +

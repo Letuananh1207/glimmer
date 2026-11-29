@@ -71,7 +71,7 @@ const uint8_t kRows[][2] DROP_PROGMEM = {
     // M_EX_TOOLS (158)
     {L_FOLDEROPT, DIM},
     // M_EX_HELP (151)
-    {L_HELPSUPPORT, DIM}, {L_SEP, 0}, {L_ABOUT, 0},
+    {L_HELPSUPPORT, 0}, {L_SEP, 0}, {L_ABOUT, 0},
     // M_EX_VIEWS (109)
     {L_THUMBS, 0}, {L_DETAILS, 0},
     // M_CALC_EDIT (53)
@@ -79,7 +79,7 @@ const uint8_t kRows[][2] DROP_PROGMEM = {
     // M_CALC_VIEW (102)
     {L_STANDARD, DOT}, {L_SCIENTIFIC, DIM}, {L_SEP, 0}, {L_GROUP, 0},
     // M_CALC_HELP (207)
-    {L_HELPTOPICS, DIM}, {L_SEP, 0}, {L_ABOUT, 0},
+    {L_HELPTOPICS, 0}, {L_SEP, 0}, {L_ABOUT, 0},
     // M_TM_FILE (207)
     {L_NEWTASK, DIM}, {L_SEP, 0}, {L_EXIT_TM, 0},
     // M_TM_OPT (137)
@@ -89,7 +89,7 @@ const uint8_t kRows[][2] DROP_PROGMEM = {
     // M_TM_WIN (116): on the task chosen in Ứng dụng
     {L_TILEH, DIM}, {L_TILEV, DIM}, {L_MINIMIZE, 0}, {L_MAXIMIZE, DIM}, {L_CASCADE, DIM}, {L_FRONT, 0},
     // M_TM_HELP (200)
-    {L_HELPTOPICS, DIM}, {L_SEP, 0}, {L_ABOUT, 0},
+    {L_HELPTOPICS, 0}, {L_SEP, 0}, {L_ABOUT, 0},
     // M_TM_SPEED (81)
     {L_HIGH, 0}, {L_NORMAL, 0}, {L_LOW, 0}, {L_PAUSED, 0},
     // M_NOTE_FILE (122)
@@ -102,16 +102,16 @@ const uint8_t kRows[][2] DROP_PROGMEM = {
     // M_NOTE_VIEW (137): XP dims it while Tự xuống dòng is on
     {L_STATUSBAR, DIM},
     // M_NOTE_HELP (151)
-    {L_HELPTOPICS, DIM}, {L_SEP, 0}, {L_ABOUT, 0},
+    {L_HELPTOPICS, 0}, {L_SEP, 0}, {L_ABOUT, 0},
     // M_SOL_GAME (112)
     {L_NEWGAME, BOLD}, {L_SEP, 0}, {L_DRAW, DIM}, {L_OPTIONS, DIM}, {L_SEP, 0}, {L_EXIT, 0},
     // M_SOL_HELP (151)
-    {L_HELPTOPICS, DIM}, {L_SEP, 0}, {L_ABOUT, 0},
+    {L_HELPTOPICS, 0}, {L_SEP, 0}, {L_ABOUT, 0},
     // M_MINES_GAME (109): 16 × 16 / 30 × 16 do not fit 240 px
     {L_NEWGAME, 0}, {L_SEP, 0}, {L_BEGINNER, CHECK}, {L_INTER, DIM}, {L_EXPERT, DIM}, {L_CUSTOM, DIM}, {L_SEP, 0},
     {L_MARKS, DIM}, {L_SEP, 0}, {L_EXIT, 0},
     // M_MINES_HELP (144)
-    {L_HELPTOPICS, DIM}, {L_SEP, 0}, {L_ABOUT, 0},
+    {L_HELPTOPICS, 0}, {L_SEP, 0}, {L_ABOUT, 0},
     // M_DESK_ARRANGE (130): Tên / Loại = one-off orders (no •, as XP); Kích thước / Sửa đổi: shortcuts have neither;
     // ✓ Tự sắp xếp / Căn theo lưới: always (no dragging)
     {L_SORT_NAME, 0}, {L_SORT_SIZE, DIM}, {L_SORT_TYPE, 0}, {L_SORT_DATE, DIM}, {L_SEP, 0}, {L_AUTO, DIM | CHECK},
@@ -122,7 +122,7 @@ const uint8_t kRows[][2] DROP_PROGMEM = {
     {L_NEWGAME, 0}, {L_PICKGAME, DIM}, {L_REPLAY, 0}, {L_SEP, 0}, {L_STATS, DIM}, {L_OPTIONS, DIM}, {L_SEP, 0},
     {L_UNDO, 0}, {L_SEP, 0}, {L_EXIT, 0},
     // M_FC_HELP (151)
-    {L_HELPTOPICS, DIM}, {L_SEP, 0}, {L_ABOUT, 0},
+    {L_HELPTOPICS, 0}, {L_SEP, 0}, {L_ABOUT, 0},
 };
 // Per menu: first row, row count, width, owner program, its menu-bar item (−1 = not a bar menu).
 struct Spec { uint8_t first, count, w; int8_t prog, bar; };

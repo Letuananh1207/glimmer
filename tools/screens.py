@@ -1319,7 +1319,7 @@ COLOR_ICON = {"taskmgr": ("xp", "TaskMgr"), "calc": ("xp", "Calc"), "computer": 
               "trash": ("xp", "TrashSmall"), "trash_full": ("xp", "TrashSmallFull"),
               "display": ("start", "Desktop"), "pictures": ("start", "Photo"),
               "addremove": ("start", "AddRemove"), "control": ("start", "Settings"), "globe": ("xp", "Globe"),
-              "sol": ("xp", "Sol"), "note": ("xp", "Note"), "freecell": ("xp", "FreeCell")}
+              "sol": ("xp", "Sol"), "note": ("xp", "Note"), "freecell": ("xp", "FreeCell"), "help": ("xp", "Help16")}
 
 
 def color_icon(sc, icon, x, y, scale=1):
@@ -1412,6 +1412,8 @@ def start_menu(sc, skills=("agent", "photo", "weather", "clock"), all_open=False
     run_icon(sc, _xp_icon("Computer"), 156, 61); sc.text("JBMono-12B", "Máy tính", 175, 62, navy)
     sc.hline(157, 83, 78, X["DIVIDER"])
     run_icon(sc, si("Settings"), 156, 90); sc.text("JBMono-11", "Cài đặt", 175, 91, navy)
+    sc.hline(157, 112, 78, X["DIVIDER"])                                                       # P-2026-11-29.42
+    run_icon(sc, _xp_icon("Help16"), 156, 122); sc.text("JBMono-11", "Trợ giúp", 175, 123, navy)
     for b, c in enumerate(("4285F4", "2B72E8", "1C64DC", "1758D0", "134CC2")):
         sc.rect(0, 190 + 5 * b, 240, 4 if b == 4 else 5, hx(c))
     sc.hline(0, 190, 240, X["TASK_HI"])
@@ -3563,6 +3565,83 @@ SCREENS_P41 = [
                                                      cursor(s, "arrow", 40, 47)), "XPFCMenu"),
 ]
 
+# ── P-2026-11-29.42 XP-Help (ch_help.cpp, help_core.h) ──
+def _help_pages():
+    pages, cur = {}, None
+    for raw in (ROOT / "design" / "panel" / "docs" / "help_pages.txt").read_text(encoding="utf-8").splitlines():
+        if raw.startswith("#"):
+            continue
+        if raw.startswith("@"):
+            pid, _, title = raw[1:].partition(" ")
+            cur = pages.setdefault(pid, [("T", title.strip())])
+            continue
+        if cur is None:
+            continue
+        if raw.startswith("> "):
+            target, _, label = raw[2:].partition(" ")
+            cur.append(("L", label))
+        elif not raw.strip():
+            cur.append(("B", ""))
+        else:
+            cur.append(("P", raw.rstrip()))
+    for v in pages.values():
+        while v and v[-1][0] == "B":
+            v.pop()
+    return pages
+
+
+def help_window(sc, page="contents", back=False, fwd=False, scroll=0, hot=None, windows=("Claude", "Help")):
+    window(sc, "Trợ giúp và hỗ trợ", "help")
+    sc.rect(2, 22, 236, 23, X["BODY"]); sc.hline(2, 45, 236, X["DIM"])
+    if back:
+        run_icon(sc, _xp_icon("ExpBack"), 6, 26)
+    else:
+        _run_icon_flip(sc, _xp_icon("ExpFwdOff"), 6, 26)
+    sc.text("JBMono-11", "Quay lại", 24, 27, X["BLACK"] if back else X["DIM"])
+    if fwd:
+        _run_icon_flip(sc, _xp_icon("ExpBack"), 84, 26)
+    else:
+        run_icon(sc, _xp_icon("ExpFwdOff"), 84, 26)
+    sc.vline(106, 25, 18, X["DIM"]); sc.vline(107, 25, 18, X["WHITE"])
+    run_icon(sc, _xp_icon("HelpHome"), 112, 26)
+    sc.text("JBMono-11", "Mục lục", 130, 27, X["BLACK"])
+    page_img = Screen()
+    page_img.rect(0, 0, 240, 240, X["WHITE"])
+    lines = _help_pages()[page]
+    y, total = 4 - scroll, 0
+    for i, (k, t) in enumerate(lines):
+        h = {"T": 20, "P": 13, "B": 8, "L": 15}[k]
+        total += h
+        if k == "T":
+            page_img.text("JBMono-12B", t, 8, y, hx("003399")); page_img.hline(8, y + 16, 206, hx("B9CBF5"))
+        elif k == "P":
+            page_img.text("JBMono-11", t, 8, y, X["BLACK"])
+        elif k == "L":
+            page_img.rect(9, y + 5, 3, 3, hx("0046D5")); page_img.text("JBMono-11", t, 18, y, hx("0046D5"))
+            if hot == i:
+                page_img.hline(18, y + 13, 7 * len(t), hx("0046D5"))
+        y += h
+    sc.img.paste(page_img.img.crop((0, 0, 220, 168)), (2, 46))
+    full = 4 + total + 4
+    m = max(0, full - 168)
+    th = 136 if full <= 168 else max(10, 136 * 168 // full)
+    ty = 62 + ((136 - th) * min(scroll, m) // m if m else 0)
+    _vscroll(sc, 222, 46, 168, ty, th)
+    taskbar(sc, windows=list(windows), top=None, tray_weather=True, badge=0)
+
+
+PROG_ICON["Help"] = "help"
+
+SCREENS_P42 = [
+    ("Trợ giúp · Mục lục", "XP-Help-Contents", lambda s: help_window(s), "XPHelpContents"),
+    ("Trợ giúp · Dò mìn", "XP-Help-Mines", lambda s: (help_window(s, "mines"), cursor(s, "arrow", 190, 36)), "XPHelpMines"),
+    ("Start · Trợ giúp", "XP-Start-Help",
+     lambda s: (desktop(s, one_col=True), start_menu(s, recent=("Photo", "Weather"), skills=("agent", "photo", "weather", "clock")),
+                taskbar(s, windows=[], tray_weather=True, start_down=True)), "XPStartHelp"),
+    ("Trợ giúp · chuột, phím", "XP-Help-Input",
+     lambda s: (help_window(s, "input", back=True, hot=13), cursor(s, "hand", 60, 205)), "XPHelpInput"),
+]
+
 SCREENS_P37 = [   # P-2026-11-29.37 XP-Drop (Explorer)
     ("Explorer › Tệp", "XP-Ex-MenuFile", lambda s: (explorer(s, "photos", sel=2, back=True, drop="ex_file", drop_hover=0),
                                                     cursor(s, "arrow", 40, 47)), "XPExMenuFile"),
@@ -3655,6 +3734,7 @@ SCREENS = [
     *SCREENS_P39,                                                        # P-2026-11-29.39
     *SCREENS_P40,                                                        # P-2026-11-29.40
     *SCREENS_P41,                                                        # P-2026-11-29.41
+    *SCREENS_P42,                                                        # P-2026-11-29.42
 ]
 
 

@@ -11,7 +11,7 @@ Mức độ: `chặn dùng` · `khó chịu` · `nhỏ` (chữ, giao diện).
 
 ### L-14 · Đóng menu chuột phải desktop có menu con: còn vệt ảnh trên thanh tác vụ
 
-- Trạng thái: chờ thử máy · Mức độ: khó chịu (vệt tới khi chuột đi qua) · Phần: firmware `drop_core.h` (`build`, chỗ đặt menu con), menu desktop / thanh tác vụ (P-2026-11-29.40) · Quy tắc: XP-CtxMore (menu con), "Taskbar" (`CLAUDE.md`)
+- Trạng thái: xong · Mức độ: khó chịu (vệt tới khi chuột đi qua) · Phần: firmware `drop_core.h` (`build`, chỗ đặt menu con), menu desktop / thanh tác vụ (P-2026-11-29.40) · Quy tắc: XP-CtxMore (menu con), "Taskbar" (`CLAUDE.md`)
 - Báo: 2026-11-29 — "khi mở chuột phải desktop và mở ra cửa sổ sắp xếp tên … sau khi tắt đi thì còn lưu 1 vùng ảnh ở thanh công cụ, di chuột qua thì mất dần như vẽ"
 - Các bước: 1. Chuột phải desktop ở nửa dưới màn. 2. Sắp xếp biểu tượng ▸ (menu con 137 px). 3. Chọn mục / nhấp ra ngoài.
 - Mong đợi / thực tế: menu con nằm trên thanh tác vụ, đóng không để lại gì / menu con đặt ngang hàng mục cha nên tràn xuống y > 214 đè lên thanh tác vụ; đóng menu chỉ vẽ lại cửa sổ (thanh tác vụ chỉ cập nhật nút đổi) → vệt còn tới khi con trỏ vẽ lại từng ô.
@@ -27,7 +27,7 @@ Mức độ: `chặn dùng` · `khó chịu` · `nhỏ` (chữ, giao diện).
 
 ### L-13 · Rê chuột trên menu chuột phải desktop: vùng chọn giật liên tục
 
-- Trạng thái: chờ thử máy · Mức độ: khó chịu · Phần: firmware `xp_menu.cpp` (vẽ lại menu khi đổi mục sáng), `main.cpp relightMenu` · Quy tắc: PARTIAL REDRAW DISCIPLINE (`CLAUDE.md`)
+- Trạng thái: xong · Mức độ: khó chịu · Phần: firmware `xp_menu.cpp` (vẽ lại menu khi đổi mục sáng), `main.cpp relightMenu` · Quy tắc: PARTIAL REDRAW DISCIPLINE (`CLAUDE.md`)
 - Báo: 2026-11-29 — "khi di chuột các lựa chọn khi nhấn chuột phải vào desktop thì nó cứ giật liên tục vùng lựa chọn"
 - Các bước: 1. Chuột phải desktop. 2. Rê qua các mục (nhất là khi Sắp xếp biểu tượng ▸ đã mở).
 - Mong đợi / thực tế: chỉ dòng sáng đổi / mỗi bước đổi mục vẽ lại **cả menu** (nền trắng rồi từng dòng) và vẽ menu con đè lên → menu, nhất là vùng menu con, chớp mỗi bước (P-.40 thêm menu con nên rõ hơn).

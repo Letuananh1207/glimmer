@@ -34,7 +34,8 @@ enum Icon : uint8_t { ICON_NONE, ICON_CLAWD, ICON_PHOTO, ICON_WEATHER, ICON_CLOC
                      // P-2026-11-29.34: Thêm / gỡ (Start's CD box), Cài đặt (Start's Settings), Vùng (globe).
                      ICON_ADDREMOVE, ICON_CONTROL, ICON_GLOBE,
                      ICON_SOL, ICON_NOTE,     // P-2026-11-29.35: Xếp bài (2 cards), Ghi chú (notebook)
-                     ICON_FREECELL };         // P-2026-11-29.41: FreeCell (3 cards, the heart red)
+                     ICON_FREECELL,           // P-2026-11-29.41: FreeCell (3 cards, the heart red)
+                     ICON_HELP };             // P-2026-11-29.42: Trợ giúp và hỗ trợ (the blue ?)
 inline bool colorIcon(Icon i) { return i >= ICON_TASKMGR; }
 // The Explorer window's icon follows the place it shows (Máy tính / Ảnh của tôi / Thùng rác); its channel sets it.
 inline Icon& explorerIcon() { static Icon i = ICON_COMPUTER; return i; }
@@ -63,7 +64,8 @@ inline Btn buttonFor(const char* name) {
     // P-2026-11-28.28–.32: system / Giải trí windows — their own taskbar button (no legacy Btn).
     if (!strcmp(name, "TaskMgr") || !strcmp(name, "Display") || !strcmp(name, "Calc") || !strcmp(name, "Explorer")
         || !strcmp(name, "AddRemove") || !strcmp(name, "Control") || !strcmp(name, "Region")
-        || !strcmp(name, "Sol") || !strcmp(name, "Note") || !strcmp(name, "Props") || !strcmp(name, "FreeCell"))
+        || !strcmp(name, "Sol") || !strcmp(name, "Note") || !strcmp(name, "Props") || !strcmp(name, "FreeCell")
+        || !strcmp(name, "Help"))
         return BTN_NONE;
     return BTN_CLAUDE;   // Attention, Agents, Claude, Codex, AI, Trend, Setup
 }
@@ -81,6 +83,7 @@ inline Icon iconFor(const char* name) {
     if (name && !strcmp(name, "Note")) return ICON_NOTE;
     if (name && !strcmp(name, "Props")) return propsIcon();   // P-2026-11-29.39
     if (name && !strcmp(name, "FreeCell")) return ICON_FREECELL;   // P-2026-11-29.41
+    if (name && !strcmp(name, "Help")) return ICON_HELP;           // P-2026-11-29.42
     if (name && (!strcmp(name, "TaskMgr") || !strcmp(name, "Display") || !strcmp(name, "Calc")
                  || !strcmp(name, "Explorer"))) {
         if (!strcmp(name, "TaskMgr")) return ICON_TASKMGR;
@@ -128,6 +131,7 @@ enum Prog : int8_t {
     PROG_NOTE,                                    // Ghi chú, skill Giải trí `fun`
     PROG_PROPS,                                   // Thuộc tính <tên>, system (P-2026-11-29.39)
     PROG_FREECELL,                                // FreeCell, skill Giải trí `fun` (P-2026-11-29.41)
+    PROG_HELP,                                    // Trợ giúp và hỗ trợ, system (P-2026-11-29.42)
     PROG_COUNT
 };
 static_assert(PROG_COUNT <= 32, "Control::Windows::minMask holds one bit per program");
@@ -136,7 +140,7 @@ inline const char* progName(int p) {
                                                   "Photo", "Weather", "Forecast", "Clock", "Info", "Mines",
                                                   "TaskMgr", "Display", "Calc", "Explorer",
                                                   "AddRemove", "Control", "Region", "AgentCards", "Sol", "Note",
-                                                  "Props", "FreeCell"};
+                                                  "Props", "FreeCell", "Help"};
     return p >= 0 && p < PROG_COUNT ? kName[p] : nullptr;
 }
 // kChannels[] name → program (case-insensitive like /api/channel); PROG_NONE
@@ -170,6 +174,7 @@ inline Icon progIcon(int p) {
         case PROG_NOTE:                     return ICON_NOTE;
         case PROG_PROPS:                    return propsIcon();
         case PROG_FREECELL:                 return ICON_FREECELL;
+        case PROG_HELP:                     return ICON_HELP;
         case PROG_NONE:                     return ICON_NONE;
         default:                            return ICON_CLAWD;
     }
@@ -295,6 +300,7 @@ inline WinFrame frameOf(const char* name) {
         {"AgentCards", {"Thẻ agent", ICON_CLAWD, false}},
         {"Sol", {"Xếp bài", ICON_SOL, false}},           // P-2026-11-29.35
         {"Note", {"Ghi chú", ICON_NOTE, false}},
+        {"Help", {"Trợ giúp và hỗ trợ", ICON_HELP, false}},   // P-2026-11-29.42
     };
     for (const Row& r : kRows) if (name && !strcmp(r.name, name)) return r.f;
     if (name && !strcmp(name, "Props")) return {propsTitle(), propsIcon(), false};   // P-2026-11-29.39
@@ -420,7 +426,7 @@ inline void noteRecent(int8_t recent[kRecentN], int p) {
     if (p == PROG_FORECAST) p = PROG_WEATHER;
     // System windows are not in Start's list; Máy tính bỏ túi is, as every program (P-2026-11-29.33).
     if (p < 0 || p == PROG_CLAUDE || p == PROG_CODEX || p == PROG_INFO || p == PROG_TASKMGR || p == PROG_DISPLAY
-        || (p >= PROG_EXPLORER && p <= PROG_AGENTCARDS) || p == PROG_PROPS) return;
+        || (p >= PROG_EXPLORER && p <= PROG_AGENTCARDS) || p == PROG_PROPS || p == PROG_HELP) return;
     int k = kRecentN - 1;
     for (int i = 0; i < kRecentN; i++) if (recent[i] == p) { k = i; break; }
     for (; k > 0; k--) recent[k] = recent[k - 1];
