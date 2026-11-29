@@ -157,7 +157,10 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   repaints only the boxes + the bar (`XPMenu::dropRects`). `Drop::Built` / `Ctx` have no member defaults and `Scene` keeps
   only the menu ids — a struct with defaults is copied from a RAM template (L-4 style, measured). Máy tính bỏ túi: Chép /
   Dán (`State.clip`), Nhóm chữ số; Trình quản lý tác vụ: Thu nhỏ khi dùng (on), Tốc độ cập nhật 0.5 / 1 / 4 s / dừng,
-  Làm mới ngay, Cửa sổ › Thu nhỏ / Đưa lên trước (RAM only); Start › Đăng xuất → `MENU_LOGOFF` box → logged off = the `LogOn` channel (XP's
+  Làm mới ngay, Cửa sổ › Thu nhỏ / Đưa lên trước (RAM only); Trợ giúp › Giới thiệu <tên> (P-2026-11-29.38) = XP's About box
+  (`xp_about.cpp`, `g_about` in main.cpp: a dialog of its window — drawn after its draw() / in repaintRect, the window's
+  tick() and hot rings wait, only OK / × / Enter / Esc / Alt+F4 work, the taskbar and Alt+Tab still do; numbers read
+  when it opens; `/api/state` `about`); Start › Đăng xuất → `MENU_LOGOFF` box → logged off = the `LogOn` channel (XP's
   welcome, `Display::drawLogOn`; its user tile → the desktop, Tắt máy tính → the turn-off box).
 - **Skills** (`src/data/skill_core.h`; R-SK-1/2, design 2026-11-25.3): several
   on at once, at least one — `Settings::skillsOn` CSV in `Skill::kAll` order

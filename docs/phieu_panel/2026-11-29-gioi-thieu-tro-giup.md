@@ -1,6 +1,6 @@
 # Phiếu màn thiết bị: Hộp Giới thiệu (Trợ giúp › Giới thiệu …)
 
-- Trạng thái: đã vẽ (P-2026-11-29.38) — chờ áp
+- Trạng thái: đã áp (P-2026-11-29.38)
 - Đã vẽ: P-2026-11-29.38
 - Ngày: 2026-11-29 · Nguồn: yêu cầu người dùng "làm tiếp chương trình XP còn thiếu" (bạn chọn: Hoàn thiện menu, Hộp
   Thuộc tính, Giới thiệu + Trợ giúp); người dùng 2026-11-28: tính năng mới phải dùng trọn, giống hệt Windows XP

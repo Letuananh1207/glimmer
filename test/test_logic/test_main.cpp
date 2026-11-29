@@ -1827,6 +1827,24 @@ void test_drop_menus() {
     TEST_ASSERT_TRUE(Mines::faceAt(110, 50));
     TEST_ASSERT_FALSE(Mines::faceAt(110, 35));
     TEST_ASSERT_EQUAL(M_MINES_GAME, barMenuAt(XPCore::PROG_MINES, 20, 30));
+    // P-2026-11-29.38: Trợ giúp › Giới thiệu lit; the About box is modal over its window — only OK / ×, Enter / Esc.
+    c.about = true;
+    TEST_ASSERT_TRUE(usable(build(M_CALC_HELP, c), 1));
+    Scene ab;
+    ab.caption = true;
+    ab.shown = XPCore::PROG_CALC;
+    ab.about = true;
+    ab.modal = true;
+    TEST_ASSERT_EQUAL(ACT_ABOUT_CLOSE, leftClick(ab, 190, 195, false).kind);   // OK
+    TEST_ASSERT_EQUAL(ACT_ABOUT_CLOSE, leftClick(ab, 220, 35, false).kind);    // ×
+    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(ab, 50, 120, false).kind);           // the window under it
+    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(ab, 10, 30, false).kind);            // its menu bar too
+    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(ab, 226, 10, false).kind);           // its ×: the box first (XP)
+    TEST_ASSERT_EQUAL(ACT_START, leftClick(ab, 20, 225, false).kind);          // the taskbar still works
+    TEST_ASSERT_EQUAL(ACT_ABOUT_CLOSE, keyAction(ab, KEY_ENTER, 0, false).kind);
+    TEST_ASSERT_EQUAL(ACT_ABOUT_CLOSE, keyAction(ab, KEY_ESC, 0, false).kind);
+    TEST_ASSERT_EQUAL(ACT_ALTTAB, keyAction(ab, KEY_TAB, MOD_ALT, false).kind);
+    TEST_ASSERT_EQUAL(ACT_NONE, keyAction(ab, KEY_DOWN, 0, false).kind);
 }
 
 // P-2026-11-29.36 XP-Photo-Viewer / -Slideshow: the window's buttons, the slide show's bar and keys.

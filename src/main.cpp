@@ -38,6 +38,7 @@
 #include "wallpaper.h"
 #include "control_core.h"
 #include "xp_menu.h"
+#include "xp_about.h"
 #include "xp_start.h"
 #include "xp_turnoff.h"
 #include "pointer_core.h"
@@ -217,6 +218,7 @@ static uint32_t         g_perfSeq = 0, g_heapTotal = 0, g_idleUs = 0;
 // P-2026-11-29.37 (XP-TM-MenuOptions / -MenuView): Thu nhỏ khi dùng (XP's default: on), Tốc độ cập nhật (0 Cao 0.5 s,
 // 1 Thường 1 s, 2 Thấp 4 s, 3 Tạm dừng), Làm mới ngay (a sample now). RAM only, as XP's session.
 static bool             g_tmMinOnUse = true, g_perfNow = false;
+static XPAbout::Info    g_about;          // P-2026-11-29.38: the About box (prog −1 = none), its numbers from opening
 static uint8_t          g_tmSpeed = 1;
 static volatile uint32_t g_ntpLast = 0;
 static bool        g_wantHome    = true;  // boot: the desktop as soon as it can show
@@ -489,8 +491,18 @@ static void relightMenu(const Control::Menu& was) {
     } else XPMenu::draw(now);
 }
 
+// P-2026-11-29.38: the About box is up over the window on screen (it stays with its window; a closed window drops it).
+int mainAboutProg() { return g_about.prog; }
+
+static bool aboutShown() {
+    if (g_about.prog < 0 || !g_activeCount) return false;
+    if (!Control::isOpen(g_windows, g_about.prog)) { g_about.prog = -1; return false; }
+    return XPCore::progOf(kChannels[g_activeIdx[g_activePtr]].name) == g_about.prog && !g_contentDue;
+}
+
 // A context menu stays over the screen it was opened on (not on Night / cards).
 static void drawMenuOver(const char* name) {
+    if (aboutShown()) XPAbout::draw(g_about);
     if (g_menu.kind == XPCore::MENU_NONE) return;
     if (XPCore::buttonFor(name) == XPCore::BTN_NO_BAR || !strcmp(name, "Attention")) g_menu = Control::Menu();
     else paintMenu();
@@ -575,7 +587,7 @@ static void drawDueContent(uint32_t now) {
 static void repaintRect(int x, int y, int w, int h) {
     if (g_apMode || !g_activeCount) return;
     const Channel& ch = kChannels[g_activeIdx[g_activePtr]];
-    if (!g_contentDue && g_menu.kind == XPCore::MENU_NONE && ch.tick) ch.tick(makeCtx());
+    if (!g_contentDue && g_menu.kind == XPCore::MENU_NONE && ch.tick && !aboutShown()) ch.tick(makeCtx());
     Display::beginRepaint(x, y, w, h);
     // L-9: the Start menu covers (0, 0)–(239, 213) — a box inside it needs no window under it.
     const bool underStart = g_menu.kind == XPCore::MENU_START && y + h <= Layout::TASKBAR_Y;
@@ -588,6 +600,7 @@ static void repaintRect(int x, int y, int w, int h) {
         ch.draw(makeCtx());
     }
     if (y + h > Layout::TASKBAR_Y) Taskbar::repaint();
+    if (!underStart && aboutShown()) XPAbout::draw(g_about);
     if (g_menu.kind != XPCore::MENU_NONE) paintMenu();
     Display::endRepaint();
 }
@@ -840,7 +853,8 @@ static InputCore::Scene inputScene() {
     s.trashEmpty = Trash::count() == 0;
     s.logon = name && !strcmp(name, "LogOn");
     s.slideshow = name && !strcmp(name, "Slideshow");
-    s.modal = (s.shown == XPCore::PROG_SOL && g_sol.box) || (s.shown == XPCore::PROG_NOTE && g_note.open)
+    s.about = aboutShown();
+    s.modal = s.about || (s.shown == XPCore::PROG_SOL && g_sol.box) || (s.shown == XPCore::PROG_NOTE && g_note.open)
            || (s.shown == XPCore::PROG_EXPLORER && g_explorerView.confirm != ExplorerCore::CONFIRM_NONE);
     if (s.menu == XPCore::MENU_DROP) {   // P-2026-11-29.37
         s.dropCtx = mainDropCtx();
@@ -1241,6 +1255,7 @@ Drop::Ctx mainDropCtx() {
     c.exDetails = v.details;
     c.exNBack = v.nBack;
     for (int i = 0; i < v.nBack && i < 4; i++) c.exBack[i] = v.back[i];
+    c.about = true;   // P-2026-11-29.38
     c.calcClip = g_calc.hasClip;
     c.calcGroup = g_calc.group;
     c.tmMinOnUse = g_tmMinOnUse;
@@ -1262,6 +1277,16 @@ static void taskToFront(int p) {
 static bool dropDo(int prog, uint8_t label, int index) {
     using namespace Drop;
     if (label == L_CLOSE || label == L_EXIT || label == L_EXIT_TM) { closeShown(prog); return true; }
+    if (label == L_ABOUT) {   // P-2026-11-29.38: the box over this window, its numbers read now
+        g_about.prog = (int8_t)prog;
+        g_about.heapKB = (uint16_t)(ESP.getFreeHeap() / 1024);
+        g_about.fsFree = Photos::fsFree();
+        g_about.fsTotal = Photos::fsTotal();
+        g_about.upMin = millis() / 60000UL;
+        XP::setHot(PointerCore::kHotNone);
+        XPAbout::draw(g_about);
+        return false;   // the menu's boxes repaint (the box drawn in them too)
+    }
     if (prog == XPCore::PROG_EXPLORER) {
         ExplorerCore::View v = g_explorerView;   // if-chains: a switch's jump table would sit in RAM
         if (label == L_OPEN) {
@@ -1546,6 +1571,11 @@ static void applyClick(const InputCore::Action& a) {
             }
             break;
         }
+        case ACT_ABOUT_CLOSE:   // P-2026-11-29.38: only the box's area repaints (the window under it, its menu bar)
+            g_about.prog = -1;
+            repaintRect(8, 26, 224, 184);
+            Cursor::overlay();
+            break;
         case ACT_SOL_NEW:       // P-2026-11-29.36: Xếp bài › Trò chơi › Ván mới
             g_menu = Control::Menu();
             solDeal();
@@ -1946,7 +1976,7 @@ static void pointerTick() {
         hot = PointerCore::hotAt(Taskbar::state(), caption, x, y);
     }
     // P-2026-11-28.28–.31: a window's own buttons under the mouse (hot ring); it repaints only those.
-    if (g_menu.kind == XPCore::MENU_NONE && !g_contentDue && g_activeCount) {
+    if (g_menu.kind == XPCore::MENU_NONE && !g_contentDue && g_activeCount && !aboutShown()) {   // P-.38: not under it
         const char* name = kChannels[g_activeIdx[g_activePtr]].name;
         const int px = mouse ? x : -1, py = mouse ? y : -1;
         if (!strcmp(name, "TaskMgr") && chTaskMgrPointer(px, py)) Cursor::overlay();
@@ -2550,7 +2580,7 @@ void loop() {
         lastTick = now;
         auto tickFn = kChannels[g_activeIdx[g_activePtr]].tick;
         // A context menu is over the window: nothing may paint under / over it.
-        if (tickFn && g_menu.kind == XPCore::MENU_NONE) { tickFn(makeCtx()); Cursor::overlay(); }
+        if (tickFn && g_menu.kind == XPCore::MENU_NONE && !aboutShown()) { tickFn(makeCtx()); Cursor::overlay(); }
     }
 
     // Taskbar ~4 Hz: repaints only a button whose window / look / badge

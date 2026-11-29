@@ -22,4 +22,6 @@ namespace XPMenu {
     void drop(const Control::Menu& m);
     // What a drop-down covers: [0] the menu, [1] its sub-menu (w 0 = none), [2] the bar / the ▾ buttons.
     void dropRects(const Control::Menu& m, int16_t r[3][4]);
+    // "Giới thiệu <this>" (flash): glimmer (Explorer), Máy tính bỏ túi, Quản lý tác vụ, Ghi chú, Xếp bài, Dò mìn.
+    const char* aboutName(int prog);
 }

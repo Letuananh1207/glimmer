@@ -104,6 +104,7 @@ struct Scene {
     int8_t drop = -1, dropSub = -1;   // Drop::Menu (the Built are made where needed: kept out of this struct's
     Drop::Ctx dropCtx{};              // RAM template)
     bool modal = false;
+    bool about = false;            // P-2026-11-29.38: the About box is up over the window on screen
 };
 
 // Taskbar parts (y 214–239): start x 0–67; tray weather icon x 176–195 (weather skill); tray clock to the right.
@@ -158,6 +159,7 @@ enum Act : uint8_t {
     ACT_DROP_OPEN,     // P-2026-11-29.37: drop-down [arg] (Drop::Menu) of window [prog] opens; [x] = its item lit (−1)
     ACT_DROP_HOVER,    //   the open drop-down: item [arg] lit, [x] = its sub-menu open (−1), [y] = the sub's item lit
     ACT_DROP,          //   a drop-down item chosen: [arg] = Drop::Label, [x] = its index, [prog] = the window
+    ACT_ABOUT_CLOSE,   // P-2026-11-29.38: the About box's OK / × / Enter / Esc
 };
 enum FileCmd : int8_t { FILE_OPEN, FILE_DELETE, FILE_RESTORE };
 
@@ -326,6 +328,11 @@ inline Action dropClick(const Scene& s, int x, int y) {
         return bm == s.drop ? act(ACT_MENU_CLOSE) : dropOpen(prog, bm);
     return act(ACT_MENU_CLOSE);
 }
+// The About box's OK (166, 186, 56×21) and × (214, 29, 14×14) (P-2026-11-29.38).
+inline bool aboutHit(int x, int y) {
+    return (x >= 166 && x < 222 && y >= 186 && y < 207) || (x >= 214 && x < 228 && y >= 29 && y < 43);
+}
+
 inline Action menuAt(XPCore::MenuKind k, int x, int y, int prog = XPCore::PROG_NONE, bool minimized = false) {
     Action a = act(ACT_MENU_OPEN, prog, k);
     XPCore::menuClamp(k, x, y);
@@ -427,6 +434,8 @@ inline Action leftClick(const Scene& s, int x, int y, bool dbl) {
     }
     if (s.menu == XPCore::MENU_START) return startClick(s, x, y);
     if (s.menu == XPCore::MENU_DROP) return dropClick(s, x, y);
+    if (s.about && s.menu == XPCore::MENU_NONE && y < kBarY)   // modal over its window: only OK / × (XP)
+        return aboutHit(x, y) ? act(ACT_ABOUT_CLOSE) : Action();
     if (XPCore::contextMenu(s.menu)) return menuClick(s, x, y);
     if (s.menu != XPCore::MENU_NONE) return Action();            // the Alt+Tab box: keys only
     if (y >= kBarY) {
@@ -461,6 +470,7 @@ inline Action leftClick(const Scene& s, int x, int y, bool dbl) {
 inline Action rightClick(const Scene& s, int x, int y, uint32_t minMask) {
     using namespace PointerCore;
     if (s.menu == XPCore::MENU_DROP) return dropClick(s, x, y);   // XP: a right click picks in a menu too
+    if (s.about && s.menu == XPCore::MENU_NONE && y < kBarY) return Action();
     if (XPCore::contextMenu(s.menu)) return menuClick(s, x, y);
     if (s.menu != XPCore::MENU_NONE) return Action();
     if (y >= kBarY) {
@@ -586,6 +596,8 @@ inline Action keyAction(const Scene& s, uint8_t k, uint8_t mods, bool altTabUp) 
     if (k == KEY_DELETE && (mods & MOD_CTRL) && (mods & MOD_ALT)) return act(ACT_OPEN, XPCore::PROG_TASKMGR);
     if (k == KEY_WIN) return act(ACT_START);
     if (s.menu == XPCore::MENU_DROP && !(k == KEY_F4 && (mods & MOD_ALT))) return dropKey(s, k);
+    if (s.about && s.menu == XPCore::MENU_NONE)   // XP: Enter (OK is the default), Esc, Alt+F4 close the box
+        return k == KEY_ENTER || k == KEY_ESC || (k == KEY_F4 && (mods & MOD_ALT)) ? act(ACT_ABOUT_CLOSE) : Action();
     if (k == KEY_F4 && (mods & MOD_ALT)) {
         if (s.menu == XPCore::MENU_TURNOFF) return act(ACT_TURNOFF_CLOSE);
         if (s.shown >= 0 && !s.desktop) return act(ACT_CLOSE, s.shown);
@@ -709,6 +721,8 @@ inline CursorCore::Shape shapeAt(const Scene& s, int x, int y) {
                          || folderHit(s.start, s.all, s.folder, x, y) >= 0;
         return row || (y >= kBarY && x < kStartRight) ? CursorCore::SHAPE_HAND : CursorCore::SHAPE_ARROW;
     }
+    if (s.about && s.menu == XPCore::MENU_NONE && y < kBarY)
+        return aboutHit(x, y) ? CursorCore::SHAPE_HAND : CursorCore::SHAPE_ARROW;
     if (s.menu == XPCore::MENU_DROP) {
         const Drop::Built drop = Drop::build(s.drop, s.dropCtx);
         const Drop::Built sub = s.dropSub >= 0 ? Drop::build(s.dropSub, s.dropCtx, &drop) : Drop::Built();

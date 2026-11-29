@@ -693,6 +693,17 @@ void Display::drawLogOn() {
     }
 }
 
+// The log-on logo (XP-Welcome's box (12, 72, 88×44)) with its top-left at (x, y), on xpWelcome — the About box's banner
+// (P-2026-11-29.38).
+void Display::drawLogo(int x, int y) {
+    using namespace Theme::XP;
+    XP::drawFlag(x + 58, y + 2, 2);
+    italic(kWindowBits, 63, 12, x, y + 30);
+    char b[4];
+    strncpy_P(b, PSTR("xp"), sizeof(b));
+    sysText("JBMono-11", b, x + 69, y + 31, WELCOME_ORANGE, WELCOME);
+}
+
 // Welcome (XP-Connecting): only the italic "welcome" — ssid / attempt are
 // no longer shown (P-2026-11-26.9); painted once, later calls are no-ops.
 void Display::drawConnecting(const char*, int) {

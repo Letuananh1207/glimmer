@@ -84,6 +84,7 @@ extern const Control::Windows& mainWindows();
 extern void        mainSetWindows(const Control::Windows& w);
 extern const Control::Menu& mainMenu();
 extern bool        mainSetMenu(const Control::Menu& m);
+extern int         mainAboutProg();   // P-2026-11-29.38: the window the About box is up on, −1 none
 extern void        mainSetPower(bool on);
 extern void        mainSetMines(const Mines::View& v);
 #include "perf_core.h"
@@ -238,6 +239,7 @@ static void handleApiState() {
                      : k == XPCore::MENU_START ? "start" : k == XPCore::MENU_TURNOFF ? "turnoff"
                      : k == XPCore::MENU_ALTTAB ? "alttab" : k == XPCore::MENU_TASKBAR ? "taskbar" : "none";
         if (k == XPCore::MENU_ICON_PROG || k == XPCore::MENU_ICON_TRASH) d[F("menu")] = F("icon");   // P-.34
+        if (mainAboutProg() >= 0) d[F("about")] = XPCore::progName(mainAboutProg());   // P-2026-11-29.38
         if (k == XPCore::MENU_DROP) {   // P-2026-11-29.37: a menu-bar drop-down (Drop::Menu) and its sub-menu
             d[F("menu")] = F("drop");
             d[F("menu_drop")] = mainMenu().drop;

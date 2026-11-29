@@ -31,6 +31,7 @@ namespace Display {
     bool drawSetupQr(int16_t x, int16_t y, uint8_t module, const char* ssid);
     void drawConnecting(const char* ssid, int attempt);   // welcome: painted once
     void drawLogOn();                                     // P-2026-11-29.36: after Đăng xuất (LogOn channel)
+    void drawLogo(int x, int y);   // P-2026-11-29.38: the log-on logo (flag ×2, Window xp) in its 88×44 box, on xpWelcome
     void drawError(const char* title, const char* msg);
     void drawOtaProgress(uint8_t pct);             // "đang cập nhật...": painted once
     void drawShutDown();                           // "đang tắt máy..." (P-2026-11-27.24): painted once

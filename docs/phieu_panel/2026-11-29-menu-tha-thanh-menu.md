@@ -1,6 +1,6 @@
 # Phiếu màn thiết bị: Menu thả cho mọi thanh menu XP (+ thanh menu Dò mìn, ▾ của Explorer)
 
-- Trạng thái: đã áp (P-2026-11-29.37) — mục Trợ giúp › Giới thiệu mở hộp khi áp P-2026-11-29.38
+- Trạng thái: đã áp (P-2026-11-29.37, Giới thiệu: P-2026-11-29.38)
 - Đã vẽ: P-2026-11-29.37
 - Ngày: 2026-11-29 · Nguồn: yêu cầu người dùng "làm tiếp chương trình XP còn thiếu" (bạn chọn: Hoàn thiện menu, Hộp
   Thuộc tính, Giới thiệu + Trợ giúp); người dùng 2026-11-28: tính năng mới phải dùng trọn, giống hệt Windows XP

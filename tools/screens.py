@@ -3290,6 +3290,42 @@ SCREENS_C = [
 
 # ── the catalogue: (title, note, draw, design image under design/panel/screens/@2x) ──
 FUN5 = ("agent", "photo", "weather", "clock", "fun")
+# ── P-2026-11-29.38 XP-About (xp_about.cpp) ──
+def about_box(sc, name, prog_name, icon, hot=True):
+    sc.rect(8, 26, 224, 184, X["FRAME"])
+    for i, c in enumerate(("3D95FF", "2B80F5", "1C6BE8", "0F5BDC")):
+        sc.rect(8, 26 + 5 * i, 224, 5, hx(c))
+    sc.rect(10, 46, 220, 162, X["BODY"])
+    sc.text("JBMono-12B", f"Giới thiệu {name}", 14, 29, X["WHITE"])
+    sc.rect(214, 29, 14, 14, X["CLOSE"])
+    for i in range(8):
+        sc.pixel(217 + i, 32 + i, X["WHITE"]); sc.pixel(224 - i, 32 + i, X["WHITE"])
+    sc.rect(10, 48, 220, 44, X["WELCOME"])
+    draw_flag(sc, 72, 50, 2)
+    italic(sc, "kWindowBits", 63, 12, 14, 78)
+    sc.text("JBMono-11", "xp", 83, 79, X["WELCOME_ORANGE"])
+    sc.text("JBMono-16B", "glimmer", 124, 60, X["WHITE"])
+    sc.rect(10, 92, 220, 2, X["WELCOME_ORANGE"])
+    color_icon(sc, icon, 16, 100, 2)
+    sc.text("JBMono-12B", prog_name, 56, 100, X["BLACK"])
+    sc.text("JBMono-11", "Phiên bản 0.23.0", 56, 114, X["BLACK"])
+    sc.text("JBMono-11", f"Máy {HOST.split('.')[0]}", 56, 127, X["BLACK"])
+    sc.text("JBMono-11", "ESP8266 · 160 MHz", 56, 140, X["BLACK"])
+    sc.hline(14, 154, 212, X["MENU_BORDER"]); sc.hline(14, 155, 212, X["WHITE"])
+    sc.text("JBMono-11", "Bộ nhớ trống: 24 KB / 80 KB", 14, 158, X["BLACK"])
+    sc.text("JBMono-11", "Flash trống: 412 KB / 1 MB", 14, 171, X["BLACK"])
+    sc.text("JBMono-11", "Đã chạy: 2NG 3G 14P", 14, 190, X["LABEL"])
+    push_button(sc, 166, 186, 56, 21, "OK", "hot" if hot else "up")
+
+
+SCREENS_P38 = [
+    ("Giới thiệu · Máy tính", "XP-About-Calc", lambda s: (calc(s, display="56088.", mem=True),
+                                                         about_box(s, "Máy tính bỏ túi", "Máy tính bỏ túi", "calc"),
+                                                         cursor(s, "arrow", 197, 196)), "XPAboutCalc"),
+    ("Giới thiệu · Explorer", "XP-About-Explorer", lambda s: (explorer(s), about_box(s, "glimmer", "glimmer", "computer")),
+     "XPAboutExplorer"),
+]
+
 SCREENS_P37 = [   # P-2026-11-29.37 XP-Drop (Explorer)
     ("Explorer › Tệp", "XP-Ex-MenuFile", lambda s: (explorer(s, "photos", sel=2, back=True, drop="ex_file", drop_hover=0),
                                                     cursor(s, "arrow", 40, 47)), "XPExMenuFile"),
@@ -3378,6 +3414,7 @@ SCREENS = [
     *SCREENS_P35,                                                        # P-2026-11-29.35
     *SCREENS_P36A,                                                       # P-2026-11-29.36 đợt A
     *SCREENS_P37,                                                        # P-2026-11-29.37
+    *SCREENS_P38,                                                        # P-2026-11-29.38
 ]
 
 

@@ -249,14 +249,6 @@ const char kAbTm[] PROGMEM = "Quản lý tác vụ";
 const char kAbNote[] PROGMEM = "Ghi chú";
 const char kAbSol[] PROGMEM = "Xếp bài";
 const char kAbMines[] PROGMEM = "Dò mìn";
-PGM_P aboutName(int prog) {   // if-chain: a switch would be a lookup table in RAM
-    if (prog == PROG_CALC) return kAbCalc;
-    if (prog == PROG_TASKMGR) return kAbTm;
-    if (prog == PROG_NOTE) return kAbNote;
-    if (prog == PROG_SOL) return kAbSol;
-    if (prog == PROG_MINES) return kAbMines;
-    return kAbEx;
-}
 
 // • 5×5 at (x + 6, item + 6) (one of a group).
 void dot(int x, int y, uint16_t c) {
@@ -284,7 +276,7 @@ void dropBox(const Drop::Built& b, int prog, int hover) {
         t[sizeof(t) - 1] = 0;
         if (b.label[r] == Drop::L_ABOUT) {
             const size_t k = strlen(t);
-            strncpy_P(t + k, aboutName(prog), sizeof(t) - k);
+            strncpy_P(t + k, XPMenu::aboutName(prog), sizeof(t) - k);
             t[sizeof(t) - 1] = 0;
         }
         const bool bold = f & Drop::BOLD;
@@ -312,6 +304,15 @@ void pressed(int x, int y, int w, int h) {
 extern Drop::Ctx mainDropCtx();
 
 namespace XPMenu {
+
+const char* aboutName(int prog) {   // if-chain: a switch would be a lookup table in RAM
+    if (prog == PROG_CALC) return kAbCalc;
+    if (prog == PROG_TASKMGR) return kAbTm;
+    if (prog == PROG_NOTE) return kAbNote;
+    if (prog == PROG_SOL) return kAbSol;
+    if (prog == PROG_MINES) return kAbMines;
+    return kAbEx;
+}
 
 void drop(const Control::Menu& m) {
     const Drop::Ctx c = mainDropCtx();
