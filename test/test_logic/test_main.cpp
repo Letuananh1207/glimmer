@@ -2712,6 +2712,36 @@ void test_netstat() {
     TEST_ASSERT_EQUAL_STRING("192.168.1.42", b);
 }
 
+// R-DK-34 (app design 2026-11-29.16): the text datagram 'G' 'T' 1 seq len bytes — whole UTF-8 letters, ≤ 32 bytes.
+void test_text_datagram() {
+    using namespace InputCore;
+    const uint8_t ok[] = {'G', 'T', 1, 0x01, 0x02, 3, 'c', 0xC3, 0xB4};   // "cô"
+    uint16_t seq = 0; const uint8_t* b = nullptr; uint8_t len = 0;
+    TEST_ASSERT_TRUE(parseText(ok, sizeof(ok), seq, b, len));
+    TEST_ASSERT_EQUAL(0x0102, seq);
+    TEST_ASSERT_EQUAL(3, len);
+    TEST_ASSERT_EQUAL(ok + 6, b);
+    const uint8_t cut[] = {'G', 'T', 1, 0, 1, 2, 'c', 0xC3};             // a letter cut in two
+    TEST_ASSERT_FALSE(parseText(cut, sizeof(cut), seq, b, len));
+    const uint8_t badLen[] = {'G', 'T', 1, 0, 1, 4, 'a', 'b', 'c'};     // len says 4, 3 came
+    TEST_ASSERT_FALSE(parseText(badLen, sizeof(badLen), seq, b, len));
+    const uint8_t empty[] = {'G', 'T', 1, 0, 1, 0};
+    TEST_ASSERT_FALSE(parseText(empty, sizeof(empty), seq, b, len));
+    const uint8_t key[] = {'G', 'K', 1, 0, 1, 0, KEY_ENTER};
+    TEST_ASSERT_FALSE(parseText(key, sizeof(key), seq, b, len));
+    uint8_t big[6 + 33] = {'G', 'T', 1, 0, 1, 33};
+    for (int i = 6; i < 39; i++) big[i] = 'a';
+    TEST_ASSERT_FALSE(parseText(big, sizeof(big), seq, b, len));        // > 32 bytes
+    big[5] = 32;
+    TEST_ASSERT_TRUE(parseText(big, 38, seq, b, len));
+    const uint8_t viet[] = {0xE1, 0xBB, 0x87, 'n'};                      // "ện"
+    TEST_ASSERT_TRUE(utf8Whole(viet, 4));
+    const uint8_t stray[] = {0x87, 'n'};
+    TEST_ASSERT_FALSE(utf8Whole(stray, 2));
+    KeyPress kp;
+    TEST_ASSERT_FALSE(parseKey(ok, sizeof(ok), kp));                    // not a key
+}
+
 void test_desk_icons_fun() {
     using namespace XPCore;
     DeskIcon ic[kDeskMax];
@@ -3672,6 +3702,7 @@ int main(int, char**) {
     RUN_TEST(test_desk_icons_fun);
     RUN_TEST(test_explorer_docs_net);
     RUN_TEST(test_netstat);
+    RUN_TEST(test_text_datagram);
     RUN_TEST(test_mines_view);
     RUN_TEST(test_pointer_turnoff_and_hot);
     RUN_TEST(test_menu_hover_same_menu);

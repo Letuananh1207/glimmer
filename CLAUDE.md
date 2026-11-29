@@ -445,7 +445,9 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   (Thiết bị → Máy tính; Số liệu / Cài đặt / Thêm-gỡ do nothing until their windows are drawn), Tắt máy tính. Stage 3
   (`input.stage` 3): right click → the device opens the desktop / window menu (`Control::Menu::prog` = its window),
   lights the item under the pointer, acts on a click / Enter (`InputCore::menuChoose`); key datagram
-  `'G' 'K' 1 seq16 mods key` (`InputCore::keyAction`: Win, Esc, Alt+F4 — desktop = Tắt máy tính, Alt+Tab box committed
+  `'G' 'K' 1 seq16 mods key` (text datagram `'G' 'T' 1 seq16 len bytes` from the app's keyboard, R-DK-34: parsed by
+  `InputCore::parseText`, rides the key queue as `KEY_TEXT` in order, its bytes in `Cursor::takeText`; dropped until
+  the Run / Search box is drawn — `input.stage` stays 5; `InputCore::keyAction`: Win, Esc, Alt+F4 — desktop = Tắt máy tính, Alt+Tab box committed
   1 s after the last press or by another key, arrows / Tab / Enter in menus, Start, the box and the desktop,
   Ctrl+Alt+Del → Trình quản lý tác vụ). Stage 4: Thời tiết's tabs, Ngày và Giờ (`ClockCore::hitAt` / `apply`; a zone
   picked is saved as `tzMinutes`) and Dò mìn (`Mines::Game` in RAM, `reveal` / `flag` / `viewOf`; the device's RNG) are

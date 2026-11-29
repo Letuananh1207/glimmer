@@ -568,6 +568,35 @@ inline bool parseKey(const uint8_t* p, size_t n, KeyPress& out) {
     out.key = p[6];
     return true;
 }
+// ── Text (app R-DK-34, design 2026-11-29.16: the phone's keyboard) ──
+// Text datagram (UDP :4210): 'G' 'T' 1 seqHi seqLo len bytes[len] — len 1…32 UTF-8 bytes, never a letter cut in two,
+// sent 3 times with one seq. The app numbers keys and texts from one counter, so their order is kept: a text rides
+// the key queue as a KeyPress with key KEY_TEXT and mods = its length (its bytes wait in Cursor's text queue).
+// Nothing types into the device yet (the Run / Search box is not drawn): input.stage stays 5 until it is.
+constexpr uint8_t kTextVersion = 1;
+constexpr size_t kTextHead = 6, kTextMax = 32;
+constexpr uint8_t KEY_TEXT = 0xFE;
+// Whole UTF-8 letters only (no cut sequence, no overlong lead, no stray continuation byte).
+inline bool utf8Whole(const uint8_t* s, size_t n) {
+    for (size_t i = 0; i < n;) {
+        const uint8_t c = s[i];
+        size_t k = c < 0x80 ? 1 : (c & 0xE0) == 0xC0 ? 2 : (c & 0xF0) == 0xE0 ? 3 : (c & 0xF8) == 0xF0 ? 4 : 0;
+        if (!k || (k == 2 && c < 0xC2) || i + k > n) return false;
+        for (size_t j = 1; j < k; j++) if ((s[i + j] & 0xC0) != 0x80) return false;
+        i += k;
+    }
+    return true;
+}
+inline bool parseText(const uint8_t* p, size_t n, uint16_t& seq, const uint8_t*& bytes, uint8_t& len) {
+    if (!p || n < kTextHead + 1 || p[0] != 'G' || p[1] != 'T' || p[2] != kTextVersion) return false;
+    if (p[5] == 0 || p[5] > kTextMax || n != kTextHead + p[5]) return false;
+    if (!utf8Whole(p + kTextHead, p[5])) return false;
+    seq = (uint16_t)(p[3] << 8 | p[4]);
+    bytes = p + kTextHead;
+    len = p[5];
+    return true;
+}
+
 inline void encodeKey(const KeyPress& k, uint8_t out[kKeyLen]) {
     out[0] = 'G'; out[1] = 'K'; out[2] = kKeyVersion;
     out[3] = (uint8_t)(k.seq >> 8); out[4] = (uint8_t)k.seq; out[5] = k.mods; out[6] = k.key;

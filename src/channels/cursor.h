@@ -55,6 +55,9 @@ struct PressAt { InputCore::Press press; uint8_t x, y; uint32_t at; };
 int     takePresses(PressAt* out, int max);
 // Keys (stage 3, 'G' 'K' datagrams) received since the last call, oldest first.
 int     takeKeys(InputCore::KeyPress* out, int max);
+// R-DK-34: a KEY_TEXT key's bytes (its mods = their count), in order; [out] (len + 1 bytes) gets them NUL-ended,
+// nullptr drops them. Every KEY_TEXT taken must be followed by its takeText.
+int     takeText(char* out, int len);
 
 bool    seen();                  // a packet came since boot (the app drives a cursor)
 uint8_t x();

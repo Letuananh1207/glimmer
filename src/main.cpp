@@ -2148,6 +2148,9 @@ static void inputTick() {
     const int n = Cursor::takePresses(pr, 4);
     InputCore::KeyPress ks[4];
     const int nk = Cursor::takeKeys(ks, 4);
+    // R-DK-34: typed text — its bytes leave the queue with their key, ready or not; no box takes them yet (the Run /
+    // Search box is not drawn, input.stage stays 5).
+    for (int i = 0; i < nk; i++) if (ks[i].key == InputCore::KEY_TEXT) Cursor::takeText(nullptr, ks[i].mods);
     const bool ready = g_activeCount && g_power.p == Control::POWER_ON && cursorAllowed();
     if (g_menu.kind == XPCore::MENU_ALTTAB && (int32_t)(millis() - g_altCommitAt) >= 0) altTabCommit();
     if (g_calcUpAt && (int32_t)(millis() - g_calcUpAt) >= 0) {   // Máy tính bỏ túi: the pressed key lets go
@@ -2165,6 +2168,7 @@ static void inputTick() {
         applyClick(InputCore::leftClick(inputScene(), x, y, dbl));
     }
     for (int i = 0; i < nk; i++) {
+        if (ks[i].key == InputCore::KEY_TEXT) continue;   // R-DK-34: taken above
         // Alt+Tab, or Shift+Tab while the box is up (= Alt+Shift+Tab: one tile back, the box stays).
         const bool altTab = ks[i].key == InputCore::KEY_TAB
                             && ((ks[i].mods & InputCore::MOD_ALT)

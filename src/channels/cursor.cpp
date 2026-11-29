@@ -34,6 +34,10 @@ int      s_pressN = 0;
 // Keys (stage 3): own seq (the 3 copies of a key are taken once).
 InputCore::KeyPress s_keys[kPressQ];
 int      s_keyN = 0;
+// R-DK-34: the bytes of the texts in s_keys (KEY_TEXT entries, oldest first) — one datagram's worth + a little.
+constexpr int kTextQ = 40;
+uint8_t  s_text[kTextQ];
+int      s_textN = 0;
 bool     s_keySeen = false;
 uint16_t s_keySeq = 0;
 
@@ -108,7 +112,7 @@ void begin() {
 bool poll(uint32_t) {
     if (!s_listening) return false;
     bool changed = false;
-    uint8_t buf[16];
+    uint8_t buf[InputCore::kTextHead + InputCore::kTextMax];   // the largest datagram: a text
     // Drain: only the newest packet matters.
     for (int n = 0; n < 8; n++) {
         const int len = s_udp.parsePacket();
@@ -116,6 +120,24 @@ bool poll(uint32_t) {
         const int got = s_udp.read(buf, sizeof(buf));
         if (got != len) continue;
         InputCore::KeyPress kp;
+        uint16_t tseq;
+        const uint8_t* tb;
+        uint8_t tlen;
+        if (InputCore::parseText(buf, (size_t)got, tseq, tb, tlen)) {   // R-DK-34: in the key queue, in order
+            if (s_keySeen && !stillCurrent(tseq, s_keySeq)) continue;
+            s_keySeen = true;
+            s_keySeq = tseq;
+            if (s_keyN < kPressQ && s_textN + tlen <= kTextQ) {
+                memcpy(s_text + s_textN, tb, tlen);
+                s_textN += tlen;
+                kp.seq = tseq;
+                kp.key = InputCore::KEY_TEXT;
+                kp.mods = tlen;
+                s_keys[s_keyN++] = kp;
+                changed = true;
+            }
+            continue;
+        }
         if (InputCore::parseKey(buf, (size_t)got, kp)) {
             if (s_keySeen && !stillCurrent(kp.seq, s_keySeq)) continue;
             s_keySeen = true;
@@ -212,6 +234,14 @@ bool deviceDriven() { return s_v2; }
 void setShape(Shape s) {
     s_devShape = s;
     if (s_v2) s_want.shape = s;
+}
+
+int takeText(char* out, int len) {
+    const int n = len < s_textN ? len : s_textN;
+    if (out) { memcpy(out, s_text, n); out[n] = 0; }
+    memmove(s_text, s_text + n, s_textN - n);
+    s_textN -= n;
+    return n;
 }
 
 int takeKeys(InputCore::KeyPress* out, int max) {
