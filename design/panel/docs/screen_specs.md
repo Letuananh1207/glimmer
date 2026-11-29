@@ -1844,6 +1844,8 @@ Nguồn `source/Photo-Empty.dc.html` · ảnh `screens/@2x/PhotoEmpty.png`
 
 ## 17. Kiểu XP (Luna) — giao diện toàn máy
 
+> **P-2026-11-29.41 — FreeCell:** trò chơi mới của gói Giải trí (XP FreeCell, ván chia như Microsoft), Start › Trò chơi 3 mục — xem mục XP-FreeCell.
+
 > **P-2026-11-29.40 — menu chuột phải:** Sắp xếp biểu tượng ▸ (Tên / Loại, Hiện biểu tượng), Thanh công cụ › Khởi chạy nhanh; các mục còn mờ có lý do — xem mục XP-CtxMore.
 
 > **P-2026-11-29.39 — hộp Thuộc tính:** cửa sổ Thuộc tính cho tệp ảnh, tệp trong Thùng rác, chương trình, Thùng rác, thanh tác vụ (Hiện đồng hồ); Đặt làm hình nền = ảnh giữa trên #004E98 — xem mục XP-Prop.
@@ -3190,6 +3192,39 @@ tắt).
 - Thanh tác vụ › `Xếp chồng / ngang / dọc cửa sổ`, `✓ Khoá thanh tác vụ` — cửa sổ không đổi cỡ; thanh luôn khoá.
 - Cửa sổ › `Khôi phục`, `Di chuyển`, `Kích thước`, `Phóng to` — mọi cửa sổ là cửa sổ phóng to; XP làm mờ đúng các mục này
   khi cửa sổ phóng to (Khôi phục ở XP sáng — ở đây mờ vì không có cỡ nhỏ hơn).
+
+### XP-FreeCell — FreeCell (P-2026-11-29.41)
+
+> **P-2026-11-29.41 — FreeCell như XP (skill Giải trí `fun`).** Phiếu `docs/phieu_panel/2026-11-29-tro-choi-phu-kien-moi.md`.
+> Nguồn / ảnh: `XP-FC-New`, `XP-FC-Play`, `XP-FC-EmptyCol`, `XP-FC-Win`, `XP-FC-Lost`, `XP-FC-Menu`, `XP-Start-Games3`
+> (`source/<tên>.dc.html`, `screens/@2x/<tên bỏ gạch>.png`). Token `themeXP.freecell`. Thành phần XP thật: *FreeCell*.
+> Không làm Hearts (3 người máy + nhiều chữ), Paint (không framebuffer), Pinball (chạy liên tục).
+
+- **Cửa sổ**: tiêu đề `FreeCell #<ván>` (`JBMono-12B`, ≈ 110 px với 4 chữ số), biểu tượng 16 (3 lá chồng, cơ đỏ) — cũng ở
+  thanh tác vụ, Alt+Tab, Start; ×2 = 32. Thân nỉ `#008000` (2, 40, 236×174), không thanh trạng thái.
+- **Thanh menu** (2, 22, 236×18): `Trò chơi` (2, 64) · `Trợ giúp` (66, 64); bên phải `Còn lại: <N>` `JBMono-11` black TR
+  (232, 24) (N = lá chưa lên ô đích; như XP *Cards Left*).
+- **Lá 28×38** (Xếp bài P-.35 thu hẹp): viền black góc cắt 1 px, nền white; số `JBMono-12B` TL (x+2, y); chất 7×7 tại
+  (x+20, y+3); chất lớn 14×14 tại (x+7, y+19); đỏ xpRed `#C1272D`. Chọn = đảo màu (nền black, đen → white, đỏ → `#00E0E0`).
+- **Cột** k = 0…7 tại x = 4 + 29k. Hàng trên y 44: ô trống k 0–3, ô đích k 4–7 (rỗng = viền 1 px `#004000`; ô đích hiện lá
+  trên cùng); không có ông vua giữa (không đủ chỗ). Bàn từ y 90, lá cách 12 px; cột dài → bước = (211 − 38 − 90) / (n − 1)
+  (≥ 4 với 19 lá + 1). Cột rỗng = viền.
+- **Ván**: chia theo thuật toán Microsoft (LCG `seed × 214013 + 2531011`, ván #1 hàng đầu `J♦ 2♦ 9♥ J♣ 5♦ 7♥ 7♣ 5♥`), số
+  1–32000; Ván mới = số ngẫu nhiên. Máy giữ ván trong RAM (52 lá + chọn + 1 bước hoàn tác).
+- **Chơi**: nhấp lá dưới cùng của cột / ô trống → chọn; nhấp cột / ô khác → đặt nếu hợp luật (lá kém 1, khác màu; ô đích
+  cùng chất tăng dần), không hợp → bỏ chọn (XP báo "Nước đi không hợp lệ" — ở đây chỉ bỏ chọn). Nhấp đúp lá → ô trống còn
+  trống. Một lần đi được tối đa (ô trống rỗng + 1) × 2^(cột rỗng) lá. Máy tự đưa lá lên ô đích khi không lá nào còn cần nó
+  (như XP).
+- **Tới cột trống** (`XPFCEmptyCol`): hộp XP *Move to Empty Column* — khung hộp P-.32 (18, 60, 204×110), tiêu đề `Chuyển tới
+  cột trống`, `Chuyển cả dãy` / `hay chỉ một lá?`, nút `Cả dãy` (chọn sẵn) · `Một lá`.
+- **Thắng** (`XPFCWin`): 4 ô đích là K, bàn trống, `Còn lại: 0`; hộp `FreeCell`: `Chúc mừng, bạn thắng!` / `Chơi ván khác?`
+  Có / Không. **Hết nước** (`XPFCLost`, máy tự phát hiện): `Hết nước đi.` / `Chơi lại ván này?` Có (= cùng ván) / Không.
+- **Menu Trò chơi** (`XPFCMenu`, XP-Drop, (2, 39, 109)): `Ván mới` · `Chọn ván...` (mờ — cần nhập số) · `Chơi lại ván` · — ·
+  `Thống kê...` / `Tùy chọn...` (mờ) · — · `Hoàn tác` (1 bước, mờ khi chưa đi) · — · `Thoát`. **Trợ giúp**: `Chủ đề trợ giúp`
+  (mờ) · — · `Giới thiệu FreeCell` (hộp Giới thiệu P-.38).
+- **Vẽ lại từng phần**: đi một nước = vẽ lại cột / ô rời và cột / ô tới (+ `Còn lại`); chọn / bỏ chọn = chỉ lá đó.
+- **Start › Tất cả chương trình › Trò chơi ▸** (`XPStartGames3`): `Dò mìn` · `FreeCell` · `Xếp bài` (vần), menu con (5, 22,
+  140×64).
 
 ### XP-Pointer — con trỏ, mục sáng, nút hot, tắt máy (app là chuột / bàn phím / nút nguồn)
 

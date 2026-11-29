@@ -4748,6 +4748,82 @@
         }
       },
       "since": "P-2026-11-29.40"
+    },
+    "freecell": {
+      "xp": "FreeCell",
+      "title": "FreeCell #<n>",
+      "felt": {
+        "rect": [
+          2,
+          40,
+          236,
+          174
+        ],
+        "color": "#008000"
+      },
+      "menuBar": [
+        "Trò chơi",
+        "Trợ giúp"
+      ],
+      "cardsLeft": {
+        "text": "Còn lại: <N>",
+        "font": "jb11",
+        "tr": [
+          232,
+          24
+        ]
+      },
+      "card": {
+        "w": 28,
+        "h": 38,
+        "rank": [
+          2,
+          0
+        ],
+        "pip": [
+          20,
+          3
+        ],
+        "bigPip": [
+          7,
+          19
+        ],
+        "red": "#C1272D",
+        "selInk": "#00E0E0"
+      },
+      "colX": "4 + 29k",
+      "topY": 44,
+      "freeCells": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "homeCells": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "emptyOutline": "#004000",
+      "tableauY": 90,
+      "step": 12,
+      "bottomMax": 211,
+      "deal": "Microsoft LCG seed*214013+2531011, games 1-32000",
+      "startGames": {
+        "items": [
+          "Dò mìn",
+          "FreeCell",
+          "Xếp bài"
+        ],
+        "rect": [
+          5,
+          22,
+          140,
+          64
+        ]
+      },
+      "since": "P-2026-11-29.41"
     }
   }
 }

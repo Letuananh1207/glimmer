@@ -5,6 +5,26 @@ màn và việc cần làm — không ghi đường dẫn file hay cách code. P
 
 ---
 
+## P-2026-11-29.41 — FreeCell
+
+- **FreeCell** (chương trình mới, skill Giải trí; `source/XP-FC-New|Play|EmptyCol|Win|Lost|Menu.dc.html`; `screen_specs.md`
+  §17 mục XP-FreeCell; token `themeXP.freecell`): XP *FreeCell* — tiêu đề `FreeCell #<ván>`, thanh menu Trò chơi · Trợ giúp
+  + `Còn lại: N` bên phải, nỉ xanh không thanh trạng thái; lá 28×38 (kiểu Xếp bài), 8 cột x 4 + 29k; 4 ô trống + 4 ô đích y
+  44, bàn y 90 bước 12. Ván chia đúng thuật toán Microsoft (#1–32000). Nhấp chọn / nhấp đặt, nhấp đúp → ô trống, tự lên ô
+  đích; cột trống → hộp `Chuyển tới cột trống` (Cả dãy / Một lá); thắng / hết nước → hộp Có / Không.
+- Menu Trò chơi: Ván mới · Chọn ván... (mờ) · Chơi lại ván · Thống kê / Tùy chọn (mờ) · Hoàn tác · Thoát; Trợ giúp ›
+  Giới thiệu FreeCell.
+- **Start › Trò chơi ▸** (`XP-Start-Games3`): Dò mìn · FreeCell · Xếp bài.
+- Phiếu: `docs/phieu_panel/2026-11-29-tro-choi-phu-kien-moi.md` (chọn FreeCell; Hearts / Paint / Pinball không làm — lý do
+  trong đặc tả)
+- Cần firmware: luật FreeCell thuần có test (chia ván Microsoft, nước đi hợp lệ, số lá đi một lần, tự lên ô đích, phát hiện
+  hết nước), biểu tượng 16 / 32 FreeCell.
+
+**Việc cần làm trong code:**
+- Chương trình `FreeCell` (gói Giải trí): cửa sổ, thanh menu + menu thả, chơi bằng chuột (nhấp / nhấp đúp) và phím (Esc
+  bỏ chọn), vẽ lại từng cột / ô; hộp cột trống, thắng, hết nước; Hoàn tác 1 bước; Chơi lại ván; Giới thiệu.
+- Start › Tất cả chương trình › Trò chơi có 3 mục; FreeCell vào danh sách hay dùng khi mở, Alt+Tab, Thuộc tính (biểu tượng).
+
 ## P-2026-11-29.40 — Menu chuột phải: Sắp xếp biểu tượng, Hiện biểu tượng, Khởi chạy nhanh
 
 - **Desktop** (`source/XP-Menu-DeskArrange.dc.html`, `XP-Desk-SortName`, `XP-Desk-NoIcons`; `screen_specs.md` §17 mục
