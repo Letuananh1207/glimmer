@@ -111,7 +111,7 @@ namespace {
 struct Ctx { int from, n, i; LineFn fn; void* ctx; };
 }
 
-int lines(const char* name, int from, int n, LineFn fn, void* ctx) {
+int lines(const char* name, int from, int n, LineFn fn, void* ctx, bool count) {
     char path[40];
     pathOf(name, path, sizeof(path));
     File f = LittleFS.open(path, "r");
@@ -123,7 +123,7 @@ int lines(const char* name, int from, int n, LineFn fn, void* ctx) {
         c.i++;
     });
     uint8_t buf[64];
-    while (f.available()) {
+    while (f.available() && (count || c.i < from + n)) {
         const int k = f.read(buf, sizeof(buf));
         for (int j = 0; j < k; j++) w.push((char)buf[j]);
     }

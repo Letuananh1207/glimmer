@@ -106,7 +106,8 @@ void page(const View& v, int only) {
     for (uint16_t o = a; o < b && y < kViewH; i++) {
         o = readLine(rd, o, l);
         const int h = heightOf(l.kind);
-        if (y + h > 0 && (only < 0 || only == i)) line(l, y, i == v.hot);
+        // Only a line the clip touches (a cursor repaint: one or two lines — no font switch for the others).
+        if (y + h > 0 && (only < 0 || only == i) && Display::clipHits(2, kViewY + y, 220, h)) line(l, y, i == v.hot);
         y += h;
     }
     Display::endOffset();

@@ -2,6 +2,8 @@
 #include <LittleFS.h>
 #include "display.h"
 #include "tjpgd.h"
+// tools/lib_patch.py: MCUs wholly above this source row are only Huffman-decoded (no IDCT, no output).
+extern "C" uint16_t jd_skip_above;
 #include "desk_wallpaper.h"
 #include "jpeg_thumb.h"
 
@@ -100,7 +102,12 @@ bool paintJpegAt(const char* path, int ox, int oy, int w, int h, const Rect& cli
         if (r == JDR_OK && jd.width == w && jd.height == h) {
             bool sw = tft.getSwapBytes();
             tft.setSwapBytes(true);                    // decoder emits native-order RGB565
+            // Rows above the area are not decoded to pixels (lib_patch.py). Stretched 188 → 240 with 13 rows cut:
+            // screen row s shows source row (s + 13) · 188 / 240 — one row of margin.
+            int skip = stretch ? ((clip.y0 + 13) * Photos::kSide) / 240 - 1 : clip.y0 - oy;
+            jd_skip_above = (uint16_t)(skip > 0 ? skip : 0);
             r = jd_decomp(&jd, jdOut, 0);
+            jd_skip_above = 0;
             tft.setSwapBytes(sw);
             ok = r == JDR_OK || (r == JDR_INTR && c.stopped);
         }
@@ -129,14 +136,15 @@ void paintSolid(const Rect& clip, Wallpaper::Cap* caps, int n) {
 // ── Fallback (design pixel wallpaper) ──
 
 void paintFallback(const Rect& clip, Wallpaper::Cap* caps, int n) {
-    int i = 0;                                      // run index
-    for (int y = 0; y <= clip.y1; y++) {
+    for (int y = clip.y0; y <= clip.y1; y++) {
+        int i = pgm_read_word(&Desk::kDeskRowStart[y]);   // the row's first run (no walk from row 0)
         int x = 0;
         while (x < Desk::kDeskW) {
             const uint8_t ci  = pgm_read_byte(&Desk::kDeskRuns[2 * i]);
             const uint8_t len = pgm_read_byte(&Desk::kDeskRuns[2 * i + 1]);
             i++;
-            if (y >= clip.y0) {
+            if (x + len > clip.x0) {
+                if (x > clip.x1) break;                   // past the clip: the rest of the row is not needed
                 const int a = imax(x, clip.x0), b = imin(x + len - 1, clip.x1);
                 const uint16_t col = pgm_read_word(&Desk::kDeskPal[ci]);
                 if (a <= b) tft.drawFastHLine(a, y, b - a + 1, col);
@@ -215,9 +223,7 @@ uint32_t size() {
 
 uint16_t fallbackAt(int x, int y) {
     if (x < 0 || y < 0 || x >= Desk::kDeskW || y >= Desk::kDeskH) return 0;
-    int i = 0;
-    for (int yy = 0; yy < y; yy++)
-        for (int xx = 0; xx < Desk::kDeskW; i++) xx += pgm_read_byte(&Desk::kDeskRuns[2 * i + 1]);
+    int i = pgm_read_word(&Desk::kDeskRowStart[y]);   // ~5 runs a row: a few steps, not the whole picture
     for (int xx = 0;; i++) {
         xx += pgm_read_byte(&Desk::kDeskRuns[2 * i + 1]);
         if (x < xx) return pgm_read_word(&Desk::kDeskPal[pgm_read_byte(&Desk::kDeskRuns[2 * i])]);

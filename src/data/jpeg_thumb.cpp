@@ -3,6 +3,8 @@
 #include <LittleFS.h>
 #include "display.h"
 #include "tjpgd.h"
+// tools/lib_patch.py: MCUs wholly above this source row are only Huffman-decoded (no IDCT, no output).
+extern "C" uint16_t jd_skip_above;
 #include "photos_core.h"
 
 namespace {
@@ -61,7 +63,10 @@ bool draw(const char* path, int expectW, int expectH, uint8_t scale, int x, int 
         if (r == JDR_OK && jd.width == expectW && jd.height == expectH) {
             const bool sw = tft.getSwapBytes();
             tft.setSwapBytes(true);                  // the decoder emits native-order RGB565
+            // The rows above the clip are not decoded to pixels (lib_patch.py); stretched: as before (all rows).
+            if (!to && cy > y) jd_skip_above = (uint16_t)((cy - y) << scale);
             r = jd_decomp(&jd, out, scale);
+            jd_skip_above = 0;
             tft.setSwapBytes(sw);
             ok = r == JDR_OK || (r == JDR_INTR && c.stopped);
         }

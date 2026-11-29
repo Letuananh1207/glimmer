@@ -70,10 +70,14 @@ int paintText(const View& v) {
         if (Display::clipHits(kBarX, kBarY, 16, 174)) tft.fillRect(kBarX, kBarY, 16, 174, kTrack);   // no bar: the track
         return 0;
     }
+    // A cursor repaint: the lines shown only when the clip touches the text, and the count of the last full paint
+    // for the bar (the whole note was read each move: ~25 ms).
+    static int s_total = 0;
     int top = v.top;
-    const int total = Notes::lines(v.file, top, kRows, lineFn, &top);
-    scrollBar(total, top);
-    return total;
+    if (!Display::repainting()) s_total = Notes::lines(v.file, top, kRows, lineFn, &top);
+    else if (Display::clipHits(kTextX, kTextY, 216, kLineH * kRows)) Notes::lines(v.file, top, kRows, lineFn, &top, false);
+    scrollBar(s_total, top);
+    return s_total;
 }
 
 void when(uint32_t at, char* out, size_t n) {

@@ -346,6 +346,9 @@ static void handleApiState() {
     cur[F("shape")] = Cursor::shape();
     cur[F("shown")] = Cursor::shown();
     cur[F("repaint_ms")]  = Cursor::repaintMs();
+#ifdef GLIMMER_PROF
+    { extern uint32_t g_prof[12]; JsonArray pa = d[F("prof")].to<JsonArray>(); for (int i = 0; i < 12; i++) pa.add(g_prof[i]); }
+#endif
     cur[F("repaint_max")] = Cursor::repaintMax();
     d[F("wallpaper")]           = Wallpaper::present();
     d[F("next_fetch_s")]        = mainNextFetchInMs() / 1000;

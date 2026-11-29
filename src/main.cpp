@@ -660,11 +660,23 @@ static void drawDueContent(uint32_t now) {
 // and the panel can't be read back (cursor.h). The window's tick() runs first
 // so the values its draw() seeds are the ones the rest of the screen shows;
 // draw() sees Display::repainting() and skips its side effects.
+#ifdef GLIMMER_PROF
+uint32_t g_prof[12];   // -D GLIMMER_PROF (diagnosis): µs of the last cursor repaint — tick, begin, draw, taskbar, menu, push, fonts, #fonts; 8–11 free for a channel
+#define PROF_AT(i) do { const uint32_t t_ = micros(); g_prof[i] = t_ - prof_t; prof_t = t_; } while (0)
+#else
+#define PROF_AT(i) do {} while (0)
+#endif
 static void repaintRect(int x, int y, int w, int h) {
     if (g_apMode || !g_activeCount) return;
+#ifdef GLIMMER_PROF
+    uint32_t prof_t = micros();
+    g_prof[6] = g_prof[7] = 0;
+#endif
     const Channel& ch = kChannels[g_activeIdx[g_activePtr]];
     if (!g_contentDue && g_menu.kind == XPCore::MENU_NONE && ch.tick && !aboutShown()) ch.tick(makeCtx());
+    PROF_AT(0);
     Display::beginRepaint(x, y, w, h);
+    PROF_AT(1);
     // L-9: the Start menu covers (0, 0)–(239, 213) — a box inside it needs no window under it.
     const bool underStart = g_menu.kind == XPCore::MENU_START && y + h <= Layout::TASKBAR_Y;
     if (underStart) {
@@ -675,10 +687,14 @@ static void repaintRect(int x, int y, int w, int h) {
     } else {
         ch.draw(makeCtx());
     }
+    PROF_AT(2);
     if (y + h > Layout::TASKBAR_Y) Taskbar::repaint();
+    PROF_AT(3);
     if (!underStart && aboutShown()) XPAbout::draw(g_about);
     if (g_menu.kind != XPCore::MENU_NONE) paintMenu();
+    PROF_AT(4);
     Display::endRepaint();
+    PROF_AT(5);
 }
 
 // Where the mouse cursor may show: a desktop / window / card on a lit screen.

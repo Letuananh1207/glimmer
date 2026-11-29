@@ -42,6 +42,9 @@ extern const ExplorerCore::View& mainExplorerView();
 static constexpr uint16_t kFrame = 0xAD53, kRule = 0xD69A;            // #ACA899 #D0D0BF
 static View   s_view;
 static int8_t s_hot = -1;                                             // 0 Dọn sạch, 1 Khôi phục, 2 Không
+// Read once per full paint, kept for the cursor repaints (each was a LittleFS walk / file reads: 20–50 ms a move).
+static uint32_t s_fsFree = 0, s_fsTotal = 0, s_bytes = 0;            // Bộ nhớ (C:); Ảnh của tôi / Thùng rác bytes
+static int8_t   s_notes = 0;                                          // Ghi chú's files
 
 struct P { char b[48]; explicit P(PGM_P s) { strncpy_P(b, s, sizeof(b)); b[sizeof(b) - 1] = 0; } };
 #define F_(s) (P(PSTR(s)).b)
@@ -146,7 +149,7 @@ static void placeComputer() {   // P-2026-11-29.36: under the toolbar, the folde
         groupHead(F_("Ổ đĩa"), 66);
         ICON(XpIcons, Drive, 10, 86);
         text(F_("Bộ nhớ (C:)"), 48, 84, C::BLACK, C::WHITE);
-        const uint32_t fr = Photos::fsFree(), tot = Photos::fsTotal();
+        const uint32_t fr = s_fsFree, tot = s_fsTotal;
         tft.drawRect(48, 97, 122, 10, C::FIELD_BORDER);
         tft.fillRect(49, 98, 120, 8, C::WHITE);
         tft.fillRect(49, 98, driveUsedW(fr, tot), 8, C::USER_SEL);
@@ -184,9 +187,8 @@ static void docsRow(int i) {
     }
     ICON(XpIcons, Folder, 10, 116);
     rowName(F_("Ghi chú"), 48, 120, lit);
-    Notes::Info all[Notes::kMaxFiles];
     char b[20];
-    snprintf_P(b, sizeof(b), PSTR("%d tệp"), Notes::list(all, Notes::kMaxFiles));
+    snprintf_P(b, sizeof(b), PSTR("%d tệp"), s_notes);
     text(b, 48, 133, C::LABEL, C::WHITE);
 }
 
@@ -276,7 +278,7 @@ static void placeDetails() {
     const Thumb t = detailsThumb(n, s_view.top);
     XP::vScroll(kDetBarX, kDetRowY, kDetBarH, t.y, t.h);
     char b[40];
-    objectsText(n, photosBytes(), true, b, sizeof(b));
+    objectsText(n, s_bytes, true, b, sizeof(b));
     statusCells(b, F_("Ảnh của tôi"));
 }
 
@@ -289,7 +291,7 @@ static void placePhotos() {
     for (int i = 0; i < Photos::total(); i++) thumb(i);
     photosScroll();
     char b[40];
-    objectsText(Photos::total(), photosBytes(), true, b, sizeof(b));
+    objectsText(Photos::total(), s_bytes, true, b, sizeof(b));
     statusCells(b, F_("Ảnh của tôi"));
 }
 
@@ -340,9 +342,9 @@ static void placeTrash() {   // P-2026-11-29.36: the buttons' band under the too
     }
     Entry e;
     for (int i = 0; i < Trash::count() && i < kRowsShown; i++)
-        if (Trash::at(i, e)) trashRow(i, e);
+        if (Display::clipHits(7, kRowY + kRowH * i, 226, kRowH) && Trash::at(i, e)) trashRow(i, e);   // a file read each
     char b[40];
-    objectsText(Trash::count(), Trash::bytes(), true, b, sizeof(b));
+    objectsText(Trash::count(), s_bytes, true, b, sizeof(b));
     statusCells(b, F_("Thùng rác"));
 }
 
@@ -396,6 +398,14 @@ void chExplorerDraw(const ChannelCtx&) {
     if (!Display::repainting()) {
         s_view = mainExplorerView();
         if (s_view.place >= PLACE_COUNT) s_view.place = PLACE_COMPUTER;
+        // What the place's text needs from the filesystem, once (the cursor's repaints reuse it).
+        if (s_view.place == PLACE_COMPUTER) { s_fsFree = Photos::fsFree(); s_fsTotal = Photos::fsTotal(); }
+        else if (s_view.place == PLACE_PHOTOS) s_bytes = photosBytes();
+        else if (s_view.place == PLACE_TRASH) s_bytes = Trash::bytes();
+        else if (s_view.place == PLACE_DOCS) {
+            Notes::Info all[Notes::kMaxFiles];
+            s_notes = (int8_t)Notes::list(all, Notes::kMaxFiles);
+        }
     }
     XPCore::explorerIcon() = chExplorerPlaceIcon(s_view.place);
     const XPCore::WinFrame f = XPCore::frameOf("Explorer");

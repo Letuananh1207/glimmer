@@ -122,7 +122,16 @@ secrets.
   `DONE`…) stay English; `ch_attention.cpp` translates them on screen.
 - Before shipping a label, measure it against its slot (status title ≈ 88
   px, right meta ≈ 72 px) — Vietnamese runs longer than the English did.
-6. **Shipped** (`data/fonts/`): JBMono-11/13/12B/16B, VT323-32/44/86. The
+6. **In flash too**: JBMono-11 and JBMono-12B (`src/ui/font_flash.h`, `tools/fontflash.py` — rerun after
+   regenerating them): `useFont` loads them with `loadFont(array)` — a switch ~1 ms instead of ~13 ms, glyphs read
+   without file seeks (+36 KB flash). **Library speed patches** (`tools/lib_patch.py`, pre-script, idempotent):
+   TFT_eSPI skips a smooth-font glyph wholly outside the viewport before reading it; TJpgDec decodes MCUs above
+   `jd_skip_above` (set around `jd_decomp` by photos / jpeg_thumb / wallpaper) without IDCT / output. Cursor repaint
+   cost per window: `-D GLIMMER_PROF` adds `/api/state` `prof` (µs: tick, begin, draw, taskbar, menu, push, fonts,
+   #fonts). In a `draw()`, guard each text / file read with `Display::clipHits` and read slow things (LittleFS info,
+   dir walks, whole files) only when `!Display::repainting()` — measured 2026-11-29: Trợ giúp 67 → 4 ms, Explorer
+   83–103 → 10–23 ms.
+7. **Shipped** (`data/fonts/`): JBMono-11/13/12B/16B, VT323-32/44/86. The
    generator also builds VT323-110 (unused) — don't ship unused ones (1 MB FS).
 
 **VLW format** (verified against TFT_eSPI `Smooth_font.cpp`, big-endian):
@@ -222,7 +231,8 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   `menu: "icon"`. P-2026-11-29.40: the desktop / taskbar menus' ▸ (Sắp xếp biểu tượng, Thanh công cụ) open drop_core
   sub-menus (`M_DESK_ARRANGE`, `M_BAR_TOOLBARS`) in `Menu.folder` / `fitem`, after 400 ms on the row or at once on a
   click / →; placed by `Drop::ctxParent` (no room either side → against the wider screen edge, over the parent).
-  `Control::Windows::minMask` is 32-bit (PROG_COUNT ≤ 32). Start › Số liệu still does nothing.
+  `Control::Windows::minMask` is 32-bit (PROG_COUNT ≤ 32). (Start has no Số liệu since P-.36: not in XP; the 7-day
+  burn is the Xu hướng window.)
   **P-2026-11-29.35** (skill `fun`): **Xếp bài** (`ch_sol.cpp`, pure `sol_core.h`, `g_sol` ~90 B: all 52 cards in one array
   pile after pile; draw one, click to pick / click to place, double click → foundation, XP Standard score + clock, the
   device spots a win / no move left → Có / Không box; a new deal when the window opens while not running — the app has
@@ -442,7 +452,7 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   applies it with the same functions the HTTP commands use; windows keep an activation order (`Control::Windows::z`,
   `closeWindow` brings the previous one back). `/api/state` `input {mouse, stage}`; stage 1 = desktop (click selects,
   double click opens, Recycle Bin → Explorer › Thùng rác), taskbar (start, buttons, tray icon / clock), _ / ×, Start
-  (Thiết bị → Máy tính; Số liệu / Cài đặt / Thêm-gỡ do nothing until their windows are drawn), Tắt máy tính. Stage 3
+  (Ảnh → Ảnh của tôi, Máy tính, Cài đặt, Trợ giúp — P-.36 / .42), Tắt máy tính. Stage 3
   (`input.stage` 3): right click → the device opens the desktop / window menu (`Control::Menu::prog` = its window),
   lights the item under the pointer, acts on a click / Enter (`InputCore::menuChoose`); key datagram
   `'G' 'K' 1 seq16 mods key` (text datagram `'G' 'T' 1 seq16 len bytes` from the app's keyboard, R-DK-34: parsed by

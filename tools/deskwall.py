@@ -45,8 +45,9 @@ def main():
     if holes:
         sys.exit(f"{holes} pixels not covered by the wallpaper rectangles")
 
-    runs = []
+    runs, row_start = [], []
     for row in img:
+        row_start.append(len(runs))
         x = 0
         while x < W:
             k = 1
@@ -81,6 +82,12 @@ def main():
     flat = [v for r in runs for v in r]
     for i in range(0, len(flat), 24):
         lines.append("    " + ", ".join(str(v) for v in flat[i:i + 24]) + ",")
+    lines.append("};")
+    # Each row's first run (flash only): a pixel's colour without walking the rows above it (the label text's
+    # anti-aliasing asks per pixel; walking from row 0 made the desktop's cursor repaint ~100 ms).
+    lines.append("const uint16_t kDeskRowStart[kDeskH] PROGMEM = {")
+    for i in range(0, len(row_start), 16):
+        lines.append("    " + ", ".join(str(v) for v in row_start[i:i + 16]) + ",")
     lines.append("};")
     lines.append("}  // namespace Desk")
     open(OUT, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")

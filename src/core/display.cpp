@@ -1,4 +1,5 @@
 #include "display.h"
+#include "font_flash.h"
 #include "xp.h"
 #include "theme.h"
 #include "utf8.h"
@@ -7,6 +8,9 @@
 #include <qrcode.h>
 #include <LittleFS.h>
 #include <new>
+#ifdef GLIMMER_PROF
+extern uint32_t g_prof[12];   // main.cpp, diagnosis only
+#endif
 static TFT_eSPI s_panel = TFT_eSPI();
 TFT_eSPI* g_tft = &s_panel;
 // L-8: a clipped repaint draws here (at most the cursor's 21×22 box or a taskbar button: ~1 KB), then one push.
@@ -119,7 +123,17 @@ void Display::useFont(const char* name) {
     if (loaded && strcmp(loaded, name) == 0) return;
     if (loaded) tft.unloadFont();
     loaded = name;
+    // JBMono-11 / -12B live in flash too (tools/fontflash.py): ~1 ms to switch, glyphs read without file seeks.
+    if (const uint8_t* a = FontFlash::find(name)) { tft.loadFont(a); return; }
+#ifdef GLIMMER_PROF
+    const uint32_t t0 = micros();
+    const bool fast = fastLoadFont(tft, name);
+    g_prof[6] += micros() - t0;
+    g_prof[7]++;
+    if (fast) return;
+#else
     if (fastLoadFont(tft, name)) return;
+#endif
     // Fallback: the library's loader. VLW files live at /fonts/<name>.vlw on LittleFS; TFT_eSPI prepends '/' and
     // appends '.vlw', so pass "fonts/<name>", and LittleFS explicitly (it defaults to SPIFFS).
     String path = String("fonts/") + name;

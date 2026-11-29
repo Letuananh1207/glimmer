@@ -7,8 +7,8 @@
 //
 //   Start menu (xp_start.cpp)   hover = left column (pinned Claude / Codex when the agent skill is on,
 //                               then the 3 most frequently used (P-.25), Tất cả chương trình), then the
-//                               right column (Desktop, Số liệu, Cài đặt, Thêm / gỡ, Thiết bị), then the
-//                               bottom band (Khởi động lại, Tắt máy); sub = the All Programs sub-menu
+//                               right column (Ảnh, Máy tính, Cài đặt, Trợ giúp — P-.36 / .42), then the
+//                               bottom band (Đăng xuất, Tắt máy); sub = the All Programs sub-menu
 //                               (folders Phụ kiện / Trò chơi, then every installed program; P-2026-11-29.33);
 //                               folder = the folder open, its one item lit = fitem
 //   Tắt máy tính (xp_turnoff)   0 Chờ, 1 Tắt, 2 Khởi động lại, 3 Hủy

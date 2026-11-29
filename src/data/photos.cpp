@@ -4,6 +4,8 @@
 #include <ESP8266HTTPClient.h>
 #include "display.h"
 #include "tjpgd.h"
+// tools/lib_patch.py: MCUs wholly above this source row are only Huffman-decoded (no IDCT, no output).
+extern "C" uint16_t jd_skip_above;
 #include "jpeg_thumb.h"
 
 namespace {
@@ -151,7 +153,11 @@ static bool drawPath(const char* p, int x, int y, int top = 0, int rows = kSide)
         if (r == JDR_OK && jd.width == kSide && jd.height == kSide) {
             bool sw = tft.getSwapBytes();
             tft.setSwapBytes(true);                    // decoder emits native-order RGB565
+            // A clipped repaint: the rows above the clip are not decoded to pixels (lib_patch.py).
+            const int first = Display::repainting() && cy > y + top ? cy : y + top;
+            jd_skip_above = (uint16_t)(first > y ? first - y : 0);
             r = jd_decomp(&jd, jdOut, 0);
+            jd_skip_above = 0;
             tft.setSwapBytes(sw);
             ok = r == JDR_OK || (r == JDR_INTR && c.stopped);
         }
