@@ -1844,6 +1844,8 @@ Nguồn `source/Photo-Empty.dc.html` · ảnh `screens/@2x/PhotoEmpty.png`
 
 ## 17. Kiểu XP (Luna) — giao diện toàn máy
 
+> **P-2026-11-29.45 — Chạy và Tìm kiếm:** hộp Chạy (gõ lệnh, lịch sử, lỗi), cửa sổ Kết quả tìm kiếm, Start có Tìm kiếm · Chạy... — xem mục XP-Run.
+
 > **P-2026-11-29.44 — desktop như XP thật:** Tài liệu của tôi · Máy tính · Nơi mạng · Thùng rác + lối tắt Claude / Codex có mũi tên; bỏ biểu tượng Ảnh; Kết nối mạng + Trạng thái kết nối — xem mục XP-DeskXP.
 
 > **P-2026-11-29.43 — hình nền từ ảnh kín màn:** Đặt làm hình nền = Kéo giãn (ảnh ×1,277, cắt 13 hàng trên / dưới), thay Giữa của P-.39 — xem mục XP-WallStretch.
@@ -3316,6 +3318,48 @@ tác vụ): tiêu đề `Trạng thái kết nối`; tab `Chung` (43) · `Hỗ t
 - Hỗ trợ: groupbox `Trạng thái kết nối` (12, 54, 216×98): `Kiểu địa chỉ:` DHCP · `Địa chỉ IP:` · `Mặt nạ:` · `Cổng:` · `Tên
   máy:` (deviceHost); `Chi tiết...` (12, 158, 82) mờ · **`Sửa chữa`** (146, 158, 82) = nối lại Wi-Fi (như XP Repair; màn về
   Chưa kết nối rồi Đã kết nối).
+
+### XP-Run — Chạy... và Tìm kiếm (P-2026-11-29.45)
+
+> **P-2026-11-29.45 — hộp Chạy (XP *Run*), cửa sổ Tìm kiếm (XP *Search Results*), Start có Tìm kiếm · Chạy....** Phiếu
+> `docs/phieu_panel/2026-11-29-chay-va-tim-kiem.md`. Nguồn / ảnh: `XP-Run`, `XP-Run-Typing`, `XP-Run-Error`, `XP-Search`,
+> `XP-Search-Results`, `XP-Search-None`, `XP-Start-RunSearch` (`source/<tên>.dc.html`, `screens/@2x/<tên bỏ gạch>.png`).
+> Token `themeXP.run`. Chữ gõ từ app: gói `'G' 'T' 1 seq len bytes` (≤ 32 B UTF-8, app 2026-11-29.16), cần `input.stage` ≥ 6.
+
+**Ô chữ** (chung, `XP::field` 18 cao): chữ `JBMono-11` black TL (x+3, y+2); con trỏ chữ 1×12 black tại cuối chữ, nhấp nháy
+500 ms (vẽ lại chỉ 1×12); ≤ 32 ký tự (`Utf8::copy`), ô thấy ⌊(w − 6 − nút) / 7⌋ ký tự, cuộn ngang cho con trỏ luôn thấy.
+Phím: chữ chèn tại con trỏ; Backspace / Delete xoá một chữ (Utf8::prevChar); ← → dời con trỏ; Home / End nếu có; Enter =
+nút mặc định; Esc = Hủy. Chữ đang được chọn (xpSelect, chữ white): gõ thay, Backspace xoá hết.
+
+**Chạy** (`XPRun`; Start › Chạy..., Windows+R): hộp của màn (không nút thanh tác vụ; như Giới thiệu P-.38, chặn cửa sổ dưới)
+(8, 50, 224×132), tiêu đề `Chạy` + ×; biểu tượng chạy 32 (16, 78); 3 dòng TL (56, 78 / 91 / 104): `Gõ tên chương trình, thư` ·
+`mục, tài liệu và máy sẽ` · `mở nó cho bạn.`; `Mở:` (16, 124) + ô (44, 121, 180×18) + ▾ (208, 122, 15×16); nút `OK` (56,
+150, 52; mặc định) · `Hủy` (112, 150, 52) · `Duyệt...` (168, 150, 56; mờ).
+- Mở ra: lệnh gần nhất trong ô, **được chọn sẵn**. Đang gõ (`XPRunTyping`): danh sách thả (44, 139, 180 × 4 + 16n) viền black
+  nền white, mục 16 cao (chữ (49, 142 + 16k)) = lệnh cũ **bắt đầu bằng** chữ đang gõ (mục đầu sáng xpSelect, ↑ ↓ đi, Enter
+  chọn); ▾ → cả danh sách. Lịch sử ≤ 5 lệnh, mới nhất trước, lưu `/run.txt` (mỗi dòng một lệnh; đọc khi mở hộp).
+- Lệnh (so khớp không phân biệt hoa thường, bỏ dấu tiếng Việt; khoảng trắng đầu / cuối bỏ): `calc`, `máy tính bỏ túi` →
+  Máy tính bỏ túi · `taskmgr` → Trình quản lý tác vụ · `notepad`, `ghi chú` → Ghi chú · `winmine`, `dò mìn` → Dò mìn ·
+  `sol`, `xếp bài` → Xếp bài · `freecell` → FreeCell · `explorer` → Explorer › Máy tính · `control`, `cài đặt` → Cài đặt ·
+  `desk.cpl` → Thuộc tính màn hình · `timedate.cpl` → Ngày và giờ · `appwiz.cpl` → Thêm / gỡ chương trình · `help`, `trợ
+  giúp` → Trợ giúp và hỗ trợ · `claude`, `codex` → cửa sổ đó · tên một ảnh (`p3.jpg`) → Xem ảnh. Chương trình của gói đang
+  tắt = không tìm thấy. Đúng → đóng hộp, lưu lịch sử, mở chương trình.
+- Sai (`XPRunError`): hộp lỗi (8, 70, 224×100), tiêu đề = chữ đã gõ (cắt 18 ký tự + `...`), biểu tượng lỗi 32 (X white trên
+  tròn đỏ) (18, 100); `Không tìm thấy '<tên>'.` (cắt tên 10 ký tự + `...`) · `Hãy kiểm tra lại tên.` TL (56, 100 / 114);
+  `OK` (94, 140, 52) → về hộp Chạy, chữ được chọn.
+
+**Kết quả tìm kiếm** (`XPSearch*`; Start › Tìm kiếm; cửa sổ riêng, nút thanh tác vụ, biểu tượng kính lúp 16): `Tất cả hoặc một
+phần tên tệp:` (8, 26) (29 ký tự, 203 px); ô (8, 41, 166×18); `Tìm` (180, 40, 52; mặc định, Enter). Danh sách field (6, 64,
+228×132): đầu cột `Tên` (12, 66) | `Trong thư mục` (118, 66), vạch x 112; dòng 18 từ y 83 (biểu tượng 16 (10, +1), tên (30, +2),
+nơi (118, +2)), chọn xpSelect; > 6 dòng → thanh cuộn như Explorer. Nhấp đúp = mở như Explorer (ảnh → Xem ảnh; Thùng rác →
+Explorer › Thùng rác chọn tệp đó; ghi chú → Ghi chú mở tệp đó; chương trình → mở).
+- Tìm: chuỗi con, không phân biệt hoa thường / dấu; trong Ảnh của tôi (ảnh của bạn + mẫu), Thùng rác, Ghi chú (`/notes`),
+  tên chương trình đã cài. Thứ tự: Ảnh của tôi, Thùng rác, Ghi chú, chương trình.
+- Thanh trạng thái: `<N> tệp được tìm thấy` · `Kết quả`; trước khi tìm: trống; không có (`XPSearchNone`): giữa danh sách
+  `Đã tìm xong. Không có` / `kết quả để hiện.` xpLabel TC (120, 100 / 114), trạng thái `Đã tìm xong`.
+
+**Start** (`XPStartRunSearch`): cột phải dưới Cài đặt: vạch (157, 112, 78) · `Trợ giúp` (119) · `Tìm kiếm` (140) · `Chạy...`
+(161); hàng 21 cao (153, y, 86), biểu tượng (156, y+3), chữ `JBMono-11` `#0A246A` (175, y+4).
 
 ### XP-Pointer — con trỏ, mục sáng, nút hot, tắt máy (app là chuột / bàn phím / nút nguồn)
 

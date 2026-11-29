@@ -5,6 +5,28 @@ màn và việc cần làm — không ghi đường dẫn file hay cách code. P
 
 ---
 
+## P-2026-11-29.45 — Chạy... và Tìm kiếm
+
+- **Chạy** (`source/XP-Run|XP-Run-Typing|XP-Run-Error.dc.html`; `screen_specs.md` §17 mục XP-Run; token `themeXP.run`): hộp
+  XP *Run* (Start › Chạy..., Windows+R) — ô `Mở:` gõ chữ từ app (con trỏ chữ nhấp nháy, ≤ 32 ký tự), lệnh cũ chọn sẵn, danh
+  sách lệnh cũ khớp đầu chữ, ▾ = cả lịch sử (≤ 5, lưu `/run.txt`); OK / Enter chạy, Hủy / Esc; Duyệt... mờ. Lệnh: calc,
+  taskmgr, notepad, winmine, sol, freecell, explorer, control, desk.cpl, timedate.cpl, appwiz.cpl, help, claude, codex,
+  tên Việt, tên ảnh. Sai → hộp lỗi `Không tìm thấy '<tên>'.`
+- **Tìm kiếm** (`XP-Search|XP-Search-Results|XP-Search-None`): cửa sổ XP *Search Results* một khung — ô tên + `Tìm`, danh
+  sách Tên | Trong thư mục (ảnh, Thùng rác, ghi chú, chương trình), nhấp đúp mở; không có → `Đã tìm xong. Không có kết
+  quả để hiện.`
+- **Start** (`XP-Start-RunSearch`): cột phải thêm `Tìm kiếm` · `Chạy...` dưới `Trợ giúp`.
+- Phiếu: `docs/phieu_panel/2026-11-29-chay-va-tim-kiem.md`
+- Đổi luật: lịch sử lệnh Chạy lưu tệp `/run.txt` (≤ 5 dòng); ô chữ dùng chung cho mọi chỗ gõ sau này.
+- Cần firmware: nhận gói chữ `'G' 'T'` (input.stage 6), ô chữ có con trỏ chữ; so khớp bỏ dấu tiếng Việt; biểu tượng Chạy
+  16 / 32, kính lúp 16, lỗi 32.
+
+**Việc cần làm trong code:**
+- Gói chữ `'G' 'T'` → chữ vào ô đang có con trỏ chữ; `input.stage` 6.
+- Hộp Chạy: ô chữ, danh sách lệnh cũ, bảng lệnh, hộp lỗi; Windows+R mở; lưu `/run.txt`.
+- Cửa sổ Kết quả tìm kiếm: ô chữ + Tìm, tìm trong ảnh / Thùng rác / ghi chú / chương trình, danh sách + nhấp đúp mở.
+- Start: thêm Tìm kiếm, Chạy... ở cột phải.
+
 ## P-2026-11-29.44 — Desktop như Windows XP thật
 
 - **Desktop** (`source/XP-Desk-XPIcons|XPSel.dc.html`; `screen_specs.md` §17 mục XP-DeskXP; token `themeXP.desktopXP`):
