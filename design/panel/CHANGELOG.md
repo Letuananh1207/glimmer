@@ -5,6 +5,26 @@ màn và việc cần làm — không ghi đường dẫn file hay cách code. P
 
 ---
 
+## P-2026-11-29.44 — Desktop như Windows XP thật
+
+- **Desktop** (`source/XP-Desk-XPIcons|XPSel.dc.html`; `screen_specs.md` §17 mục XP-DeskXP; token `themeXP.desktopXP`):
+  biểu tượng hệ thống XP `Tài liệu của tôi` · `Máy tính` · `Nơi mạng` (+ `Thùng rác` góc), rồi **lối tắt** `Claude` / `Codex`
+  có mũi tên lối tắt XP; lưới cột x 40 / 112, hàng y 4 / 64 / 116 / 166, nhãn dài 2 dòng. **Bỏ biểu tượng `Ảnh`** (mở thẳng
+  Xem ảnh — không có ở XP).
+- **Explorer › Tài liệu của tôi** (`XP-Explorer-Docs`): Ảnh của tôi, Ghi chú. Máy tính › Thư mục: Tài liệu của tôi.
+- **Explorer › Kết nối mạng** (`XP-Explorer-Net`, mở từ Nơi mạng): Kết nối không dây (trạng thái, SSID).
+- **Trạng thái kết nối** (`XP-Net-Status`, `XP-Net-Support`; XP Wireless Network Connection Status): Chung = trạng thái,
+  mạng, thời gian, kênh, tín hiệu 5 vạch; Hỗ trợ = DHCP, IP, mặt nạ, cổng, tên máy + `Sửa chữa` (nối lại Wi-Fi); Đóng.
+- Đổi luật: desktop không còn biểu tượng theo gói (Ảnh, Dò mìn...) — chỉ biểu tượng hệ thống + lối tắt Claude / Codex (gói
+  agent); Sắp xếp › Tên chỉ sắp lối tắt; người dùng đã duyệt 2026-11-29.
+- Cần firmware: Wi-Fi SSID / kênh / RSSI / IP / mặt nạ / cổng / thời gian đã nối; Sửa chữa = nối lại Wi-Fi tại chỗ (không
+  `ESP.restart()`); biểu tượng 32 mới (Tài liệu của tôi, Máy tính, Nơi mạng) + mũi tên lối tắt; số tệp Ghi chú.
+
+**Việc cần làm trong code:**
+- Desktop: danh sách biểu tượng mới, lưới 2 cột, nhãn 2 dòng, mũi tên lối tắt; nhấp đúp mở đúng nơi; bỏ biểu tượng Ảnh.
+- Explorer: place `Tài liệu của tôi` và `Kết nối mạng`; Máy tính › Thư mục trỏ Tài liệu của tôi.
+- Cửa sổ `Trạng thái kết nối` (2 tab, Đóng, Sửa chữa), thời gian nối vẽ lại mỗi giây.
+
 ## P-2026-11-29.43 — Hình nền từ ảnh kín toàn màn (Kéo giãn)
 
 - **Desktop** (`source/XP-Desk-PhotoStretch.dc.html`; `screen_specs.md` §17 mục XP-WallStretch; ảnh `XPDeskPhotoStretch.png`;

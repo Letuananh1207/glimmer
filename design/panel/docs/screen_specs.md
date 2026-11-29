@@ -1844,6 +1844,8 @@ Nguồn `source/Photo-Empty.dc.html` · ảnh `screens/@2x/PhotoEmpty.png`
 
 ## 17. Kiểu XP (Luna) — giao diện toàn máy
 
+> **P-2026-11-29.44 — desktop như XP thật:** Tài liệu của tôi · Máy tính · Nơi mạng · Thùng rác + lối tắt Claude / Codex có mũi tên; bỏ biểu tượng Ảnh; Kết nối mạng + Trạng thái kết nối — xem mục XP-DeskXP.
+
 > **P-2026-11-29.43 — hình nền từ ảnh kín màn:** Đặt làm hình nền = Kéo giãn (ảnh ×1,277, cắt 13 hàng trên / dưới), thay Giữa của P-.39 — xem mục XP-WallStretch.
 
 > **P-2026-11-29.42 — Trợ giúp và hỗ trợ:** cửa sổ XP Windows Help một khung (Mục lục, trang, liên kết, Quay lại), Start cột phải thêm Trợ giúp — xem mục XP-Help.
@@ -3275,6 +3277,45 @@ tắt).
   mã các khối chạm vùng vẽ lại (như cũ).
 - Biểu tượng desktop + Thùng rác vẽ đè như cũ. Áp cho mọi ảnh của Ảnh của tôi (ảnh của bạn và ảnh mẫu).
 - Thuộc tính màn hình › Màn nền: mục là `<tệp> (kéo giãn)` thay `(giữa)`; xem trước 1/4 = ảnh phóng thu nhỏ như vậy.
+
+### XP-DeskXP — desktop như XP thật: biểu tượng hệ thống, lối tắt, Nơi mạng (P-2026-11-29.44)
+
+> **P-2026-11-29.44 — desktop có Tài liệu của tôi · Máy tính · Nơi mạng · Thùng rác; Claude / Codex là lối tắt; bỏ biểu
+> tượng Ảnh.** Người dùng 2026-11-29: desktop chưa giống XP, biểu tượng Ảnh mở thẳng ảnh là sai, XP còn tiện ích mặc định.
+> Nguồn / ảnh: `XP-Desk-XPIcons`, `XP-Desk-XPSel`, `XP-Explorer-Docs`, `XP-Explorer-Net`, `XP-Net-Status`, `XP-Net-Support`
+> (`source/<tên>.dc.html`, `screens/@2x/<tên bỏ gạch>.png`). Token `themeXP.desktopXP`. Thay luật biểu tượng của P-.17 /
+> P-.36 / P-.40 (desktop không còn biểu tượng theo gói).
+
+**Desktop** (`XPDeskXPIcons`, `XPDeskXPSel`):
+- Biểu tượng hệ thống (không mũi tên), thứ tự XP: `Tài liệu của tôi` · `Máy tính` · `Nơi mạng`; `Thùng rác` góc phải dưới
+  (P-.36). Sau đó các **lối tắt** chương trình: `Claude`, `Codex` (khi gói agent bật) — mũi tên lối tắt 9×9 (viền black,
+  nền white, mũi tên black lên-phải) tại (trái biểu tượng, đỉnh + 13/14) như XP.
+- Lưới: cột tâm x **40**, **112**; hàng (đỉnh biểu tượng) y **4 / 64 / 116 / 166**; đầy cột 1 thì sang cột 2. Biểu tượng
+  32×28 căn giữa cột; nhãn `JBMono-11` white bóng black (+1, +1) TC (tâm, đỉnh + 30), ngắt 2 dòng khi > 10 ký tự (`Tài liệu`
+  / `của tôi`, dòng 13). Ví dụ: cột 1 = Tài liệu của tôi, Máy tính, Nơi mạng, Claude; cột 2 = Codex.
+- Chọn (`XPDeskXPSel`): điểm biểu tượng (x+y chẵn) phủ `#316AC5`; nền nhãn `#316AC5` (rộng 7 × ký tự + 4) chữ white, không bóng.
+- Nhấp đúp: Tài liệu của tôi → Explorer › Tài liệu của tôi; Máy tính → Explorer › Máy tính; Nơi mạng → Explorer › Kết nối
+  mạng; Thùng rác → Explorer › Thùng rác; lối tắt → chương trình. Sắp xếp biểu tượng › Tên (P-.40) chỉ sắp các lối tắt
+  (biểu tượng hệ thống luôn đứng đầu, như XP).
+- Bỏ biểu tượng `Ảnh` (mở thẳng Xem ảnh — không phải XP). Ảnh của tôi = trong Tài liệu của tôi; Start › Ảnh vẫn mở Ảnh của tôi.
+
+**Explorer › Tài liệu của tôi** (`XPExplorerDocs`; place mới, menu + thanh nút P-.36): nhóm `Thư mục` (66): `Ảnh của tôi` (biểu
+tượng (10, 86), chữ (48, 90)) · `Ghi chú` (thư mục (10, 116), chữ (48, 120), `<N> tệp` xpLabel (48, 133)). Lên từ đây →
+Màn nền (desktop). Ghi chú nhấp đúp → cửa sổ Ghi chú (hộp Mở P-.35). Máy tính › Thư mục: `Tài liệu của tôi` thay `Ảnh của tôi`.
+
+**Explorer › Kết nối mạng** (`XPExplorerNet`; XP *Network Connections*): nhóm `Không dây` (66): biểu tượng máy + sóng xanh
+(12, 86), `Kết nối không dây` (50, 84) · `Đã kết nối` / `Chưa kết nối` (50, 98) · SSID (50, 111); chọn = xpSelect (9, 82,
+211×44). Nhấp đúp → Trạng thái kết nối.
+
+**Trạng thái kết nối** (`XPNetStatus`, `XPNetSupport`; XP *Wireless Network Connection Status*; cửa sổ riêng có nút thanh
+tác vụ): tiêu đề `Trạng thái kết nối`; tab `Chung` (43) · `Hỗ trợ` (50) tại (6, 26); trang (6, 41, 228×140); `Đóng` (166, 187, 63).
+- Chung: groupbox `Kết nối` (12, 54, 216×96): nhãn TL x 20 / giá trị TR x 220, y 66 + 14k — `Trạng thái:` Đã kết nối ·
+  `Mạng:` SSID · `Thời gian:` HH:MM:SS từ lúc nối (mỗi giây vẽ lại ô này) · `Kênh:` số; `Tín hiệu:` (20, 126) + 5 vạch rộng 4
+  bước 6 tại x 192, cao 4 + 3k, đáy y 138, xanh `#21A121` / xám `#C0C0C0` (RSSI ≥ −55 → 5, −65 → 4, −72 → 3, −80 → 2, khác 1).
+  Nút `Thuộc tính` (12, 158, 82) · `Tắt` (100, 158, 56) mờ.
+- Hỗ trợ: groupbox `Trạng thái kết nối` (12, 54, 216×98): `Kiểu địa chỉ:` DHCP · `Địa chỉ IP:` · `Mặt nạ:` · `Cổng:` · `Tên
+  máy:` (deviceHost); `Chi tiết...` (12, 158, 82) mờ · **`Sửa chữa`** (146, 158, 82) = nối lại Wi-Fi (như XP Repair; màn về
+  Chưa kết nối rồi Đã kết nối).
 
 ### XP-Pointer — con trỏ, mục sáng, nút hot, tắt máy (app là chuột / bàn phím / nút nguồn)
 

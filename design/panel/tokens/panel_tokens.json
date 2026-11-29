@@ -4945,6 +4945,95 @@
       },
       "replaces": "properties.wallpaperCenter (P-2026-11-29.39)",
       "since": "P-2026-11-29.43"
+    },
+    "desktopXP": {
+      "system": [
+        "Tài liệu của tôi",
+        "Máy tính",
+        "Nơi mạng"
+      ],
+      "bin": "corner (P-.36)",
+      "shortcuts": [
+        "Claude",
+        "Codex"
+      ],
+      "cols": [
+        40,
+        112
+      ],
+      "rows": [
+        4,
+        64,
+        116,
+        166
+      ],
+      "icon": [
+        32,
+        28
+      ],
+      "labelDy": 30,
+      "labelWrapChars": 10,
+      "lineH": 13,
+      "shortcutArrow": {
+        "size": 9,
+        "rows": [
+          "XXXXXXXXX",
+          "XWWWWWWWX",
+          "XWWWXXXWX",
+          "XWWWWXXWX",
+          "XWWWXWXWX",
+          "XWWXWWWWX",
+          "XWXWWWWWX",
+          "XWWWWWWWX",
+          "XXXXXXXXX"
+        ]
+      },
+      "select": "#316AC5",
+      "netStatus": {
+        "tabs": [
+          [
+            "Chung",
+            43
+          ],
+          [
+            "Hỗ trợ",
+            50
+          ]
+        ],
+        "group": [
+          12,
+          54,
+          216,
+          96
+        ],
+        "rowY": "66+14k",
+        "bars": {
+          "x": 192,
+          "step": 6,
+          "w": 4,
+          "h": "4+3k",
+          "bottom": 138,
+          "on": "#21A121",
+          "off": "#C0C0C0",
+          "rssi": [
+            -55,
+            -65,
+            -72,
+            -80
+          ]
+        },
+        "close": [
+          166,
+          187,
+          63
+        ],
+        "repair": [
+          146,
+          158,
+          82
+        ]
+      },
+      "since": "P-2026-11-29.44"
     }
   }
 }
