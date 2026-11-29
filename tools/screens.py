@@ -3295,10 +3295,9 @@ def props(sc, kind="photo", name="p3.jpg", clock=True, dirty=False, hot=None, wi
         draw_icon(sc, "clawd", 14, 50, 2, CLAWD_ORANGE)
         field(sc, 56, 54, 166, 18); sc.text("JBMono-11", name, 59, 56, X["BLACK"])
         _prop_rule(sc, 80)
-        row("Loại:", "Chương trình", 85); row("Gói:", "Agent", 99)
+        row("Loại:", "Chương trình", 85)   # 2026-11-29 (P-.47): no Gói, no Thêm / gỡ...
         _prop_rule(sc, 115)
         row("Vị trí:", "Màn nền, Start", 120); row("Phiên bản:", "0.23.0", 134)
-        push_button(sc, 118, 154, 104, 21, "Thêm / gỡ...", "hot" if hot == 3 else "up")
     elif kind == "bin":
         run_icon(sc, _xp_icon("TrashFull"), 14, 52)
         sc.text("JBMono-12B", "Thùng rác", 56, 56, X["BLACK"])
