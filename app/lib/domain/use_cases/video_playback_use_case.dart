@@ -78,6 +78,9 @@ class VideoPlaybackUseCase {
     final v = (await _library.list()).where((e) => e.id == id).firstOrNull;
     final src = await _library.source(id);
     if (v == null || src == null) return const Result.ok(null);
+    // Buffering at once (the first start of the player + loading the file take seconds): the device sees `buffer`.
+    _set(Playback(id: id, state: PlayState.buffer, durMs: v.durationMs, volume: _p.volume, muted: _p.muted, loop: _p.loop));
+    _lastAsk = _now();
     await _player.load(
       path: src,
       title: v.title,
@@ -181,15 +184,23 @@ class VideoPlaybackUseCase {
       case 'list':
         return ServedVideo(status: HttpStatus.ok, body: utf8.encode(listText(await _library.list())));
       case 'frame':
-        return _frame();
+        return q['peek'] == '1' ? _peek() : _frame();
       case 'cmd':
         final c = parseCommand(q);
         if (c == null) return ServedVideo(status: HttpStatus.badRequest);
-        await _command(c);
+        // Answered at once (the device waits 3 s at most; starting the player can take longer), done after.
+        unawaited(_command(c));
         return ServedVideo(status: HttpStatus.ok, body: utf8.encode('ok'));
       default:
         return ServedVideo(status: HttpStatus.notFound);
     }
+  }
+
+  /// The device's heartbeat while it draws nothing (Thư viện, minimized, a card over it): it still plays it (R-VD-6).
+  Future<ServedVideo> _peek() async {
+    _lastAsk = _now();
+    if (_p.deviceLost) _set(_p.copyWith(deviceLost: false));
+    return ServedVideo(status: HttpStatus.noContent, headers: frameHeaders(_p.copyWith(posMs: positionMs)));
   }
 
   Future<ServedVideo> _frame() async {

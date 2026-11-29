@@ -45,7 +45,12 @@ bool list(MediaCore::State& s) {
     const int code = http.GET();
     if (code != 200) { http.end(); return false; }
     const int len = http.getSize();
-    if (len <= 0 || len > 2048) { http.end(); return false; }
+    if (len == 0) {   // the phone's library is empty: an answer, not a failure
+        http.end();
+        MediaCore::parseList(s, "");
+        return true;
+    }
+    if (len < 0 || len > 2048) { http.end(); return false; }
     char* buf = (char*)malloc((size_t)len + 1);
     if (!buf) { http.end(); return false; }
     WiFiClient* in = http.getStreamPtr();
@@ -84,11 +89,11 @@ bool cmd(const char* what, int id, int32_t pos, int v, int on) {
     return code == 200;
 }
 
-int frame(MediaCore::State& s, uint8_t*& buf, size_t& len) {
+int frame(MediaCore::State& s, uint8_t*& buf, size_t& len, bool peek) {
     buf = nullptr;
     len = 0;
     char p[64];
-    if (!path(p, sizeof(p), PSTR("frame"))) return -1;
+    if (!path(p, sizeof(p), peek ? PSTR("frame?peek=1") : PSTR("frame"))) return -1;
     if (!s_conn) {
         s_conn = new (std::nothrow) Conn;
         if (!s_conn) return -1;

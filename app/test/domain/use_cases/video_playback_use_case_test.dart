@@ -46,7 +46,12 @@ void main() {
     rig.repo.dispose();
   });
 
-  Future<ServedVideo> ask(String what, [Map<String, String> q = const {}]) => server.videoRoute!(what, q);
+  Future<ServedVideo> ask(String what, [Map<String, String> q = const {}]) async {
+    final r = await server.videoRoute!(what, q);
+    await Future<void>.delayed(Duration.zero);   // a command runs after its answer
+    await Future<void>.delayed(Duration.zero);
+    return r;
+  }
 
   test('R-VD-4 the device lists the videos and gets the frame of the sound\'s position', () async {
     await rig.connect(_url, _state());
@@ -124,6 +129,19 @@ void main() {
     expect(pb.playback.deviceLost, isFalse);
     expect(player.playing, isTrue);
     expect(rig.posts('/api/media'), hasLength(2));
+  });
+
+  test('R-VD-6 the device heartbeat (peek) while it draws nothing keeps it found, no picture sent', () async {
+    await rig.connect(_url, _state());
+    await pb.play(1);
+    for (var i = 0; i < 3; i++) {
+      now = now.add(const Duration(seconds: 3));
+      final h = await ask('frame', {'peek': '1'});
+      expect((h.status, h.body.length, h.headers['X-State']), (204, 0, 'play'));
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    expect(pb.playback.deviceLost, isFalse);
+    expect(player.playing, isTrue);
   });
 
   test('R-VD-2 deleting the video that plays stops it first; R-VD-3 errors pass through', () async {

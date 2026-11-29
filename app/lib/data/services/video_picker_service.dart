@@ -1,18 +1,18 @@
-import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
 
-/// Android's video picker (videos only, design 2026-11-29.17 "+ Thêm video"); no extra permission.
+/// Android's file picker for videos only (design 2026-11-29.17 "+ Thêm video"); no extra permission. It keeps the
+/// video's own name (the photo picker hands back a numbered copy: "1000033324").
 class VideoPickerService {
-  VideoPickerService() : _picker = ImagePicker();
-
-  final ImagePicker _picker;
-
-  /// The picked video's path and name; null when the user backed out.
+  /// The picked video's path and name (no extension); null when the user backed out.
   Future<({String path, String name})?> pick() async {
-    final f = await _picker.pickVideo(source: ImageSource.gallery);
-    if (f == null) return null;
+    final picked = await FilePicker.pickFiles(type: FileType.video);
+    if (picked.isEmpty) return null;
+    final f = picked.first;
+    final path = f.path;
+    if (path == null) return null;
     var name = f.name;
     final dot = name.lastIndexOf('.');
     if (dot > 0) name = name.substring(0, dot);
-    return (path: f.path, name: name);
+    return (path: path, name: name);
   }
 }

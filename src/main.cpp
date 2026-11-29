@@ -2032,7 +2032,18 @@ static void mediaPump(uint32_t now) {
     if (!g_media || g_media->box || (int32_t)(now - g_frameAt) < 0) return;
     MediaCore::State& s = *g_media;
     const bool shown = (mediaOnScreen() && s.pane == MediaCore::PANE_NOW) || mediaFullOnScreen();
-    if (!shown || g_menu.kind != XPCore::MENU_NONE || s.cur < 0) return;
+    if (s.cur < 0) return;
+    if (!shown || g_menu.kind != XPCore::MENU_NONE) {
+        // Not drawn (Thư viện, minimized, a menu / a card over it): a heartbeat once a second while it plays, so the
+        // phone does not take the device for lost (app R-VD-6); quiet when it misses.
+        if (!MediaCore::active(s)) return;
+        g_frameAt = now + 1000;
+        uint8_t* none = nullptr;
+        size_t n = 0;
+        MediaNet::frame(s, none, n, true);
+        free(none);
+        return;
+    }
     // Paused / stopped: ask once a second (the phone may play on — its ▶, its notification); a miss then is quiet.
     const bool idle = !MediaCore::active(s);
     g_frameAt = now + (idle ? 1000 : MediaCore::kFrameMs);
