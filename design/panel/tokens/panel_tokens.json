@@ -4683,6 +4683,71 @@
         ]
       },
       "since": "P-2026-11-29.39"
+    },
+    "ctxMore": {
+      "submenu": {
+        "right": "x+w-3",
+        "left": "x-w2+3",
+        "neither": "flush to the wider screen side (x 2 or 236-w2)",
+        "y": "item-2",
+        "delayMs": 400
+      },
+      "arrange": {
+        "w": 130,
+        "items": [
+          "Tên",
+          "Kích thước (dim)",
+          "Loại",
+          "Sửa đổi (dim)",
+          "—",
+          "✓ Tự sắp xếp (dim)",
+          "✓ Căn theo lưới (dim)",
+          "—",
+          "✓ Hiện biểu tượng"
+        ],
+        "settings": {
+          "deskSort": "0 Loại / 1 Tên",
+          "deskIcons": true
+        }
+      },
+      "toolbars": {
+        "w": 130,
+        "items": [
+          "Địa chỉ (dim)",
+          "Liên kết (dim)",
+          "Màn nền (dim)",
+          "Khởi chạy nhanh"
+        ],
+        "setting": {
+          "quickLaunch": false
+        }
+      },
+      "quickLaunch": {
+        "grips": [
+          70,
+          94
+        ],
+        "grip": {
+          "dot": "#5A8EE8",
+          "shade": "#0B3CA8",
+          "step": 3,
+          "y": [
+            218,
+            235
+          ]
+        },
+        "showDesktop16": [
+          75,
+          219
+        ],
+        "buttonsFrom": 99,
+        "buttonStep": 30,
+        "buttons": {
+          "weatherTray": 2,
+          "noWeather": 3
+        }
+      },
+      "since": "P-2026-11-29.40"
     }
   }
 }

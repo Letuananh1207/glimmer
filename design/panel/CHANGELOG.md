@@ -5,6 +5,29 @@ màn và việc cần làm — không ghi đường dẫn file hay cách code. P
 
 ---
 
+## P-2026-11-29.40 — Menu chuột phải: Sắp xếp biểu tượng, Hiện biểu tượng, Khởi chạy nhanh
+
+- **Desktop** (`source/XP-Menu-DeskArrange.dc.html`, `XP-Desk-SortName`, `XP-Desk-NoIcons`; `screen_specs.md` §17 mục
+  XP-CtxMore): `Sắp xếp biểu tượng ▸` mở menu con XP — `Tên` / `Loại` sắp lại cột biểu tượng (lưu); `Kích thước`,
+  `Sửa đổi`, `✓ Tự sắp xếp`, `✓ Căn theo lưới` mờ; `✓ Hiện biểu tượng` bật / tắt (tắt = chỉ hình nền, cả Thùng rác).
+- **Thanh tác vụ** (`XP-Menu-Toolbars`, `XP-Taskbar-QuickLaunch`): `Thanh công cụ ▸` = Địa chỉ / Liên kết / Màn nền (mờ) ·
+  `Khởi chạy nhanh` bật / tắt; bật → tay nắm x 70 / 94 + biểu tượng Hiện màn nền (75, 219), nút cửa sổ từ x 99 (2 nút khi
+  khay thời tiết bật, 3 khi tắt).
+- **Menu con** không đủ chỗ hai bên → sát mép màn bên rộng hơn, đè menu cha (như XP).
+- **Giữ mờ, có lý do** (ghi trong đặc tả): Dán, Dán lối tắt, Mới ▸; Tạo lối tắt, Xoá, Đổi tên; Xếp ×3, Khoá thanh tác vụ;
+  menu cửa sổ Khôi phục / Di chuyển / Kích thước / Phóng to (cửa sổ luôn phóng to — XP cũng mờ các mục này).
+- Phiếu: `docs/phieu_panel/2026-11-29-menu-chuot-phai-con-mo.md`
+- Đổi luật: Khởi chạy nhanh bật thì thanh tác vụ chứa ít nút cửa sổ hơn (2 / 3 thay 3 / 4); Hiện biểu tượng tắt thì
+  desktop không có Thùng rác (mở từ Explorer).
+- Cần firmware: setting mới `deskSort` (0 Loại, 1 Tên), `deskIcons` (bật), `quickLaunch` (tắt) — lưu config.
+
+**Việc cần làm trong code:**
+- Menu desktop: mục Sắp xếp biểu tượng mở menu con; Tên / Loại sắp lại biểu tượng desktop, Hiện biểu tượng bật / tắt;
+  lưu setting, vẽ lại desktop.
+- Menu thanh tác vụ: Thanh công cụ mở menu con; Khởi chạy nhanh bật / tắt; thanh tác vụ vẽ vùng Khởi chạy nhanh, nút cửa
+  sổ dời và giảm số nút; nhấp biểu tượng = Hiện màn nền.
+- Menu con: luật đặt chỗ mới (sát mép màn khi hai bên đều thiếu).
+
 ## P-2026-11-29.39 — Hộp Thuộc tính và Đặt làm hình nền
 
 - **Hộp Thuộc tính** (`source/XP-Prop-Photo|Trashed|Program|Bin|Taskbar.dc.html`; `screen_specs.md` §17 mục XP-Prop; token

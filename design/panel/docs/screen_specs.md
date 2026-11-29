@@ -1844,6 +1844,8 @@ Nguồn `source/Photo-Empty.dc.html` · ảnh `screens/@2x/PhotoEmpty.png`
 
 ## 17. Kiểu XP (Luna) — giao diện toàn máy
 
+> **P-2026-11-29.40 — menu chuột phải:** Sắp xếp biểu tượng ▸ (Tên / Loại, Hiện biểu tượng), Thanh công cụ › Khởi chạy nhanh; các mục còn mờ có lý do — xem mục XP-CtxMore.
+
 > **P-2026-11-29.39 — hộp Thuộc tính:** cửa sổ Thuộc tính cho tệp ảnh, tệp trong Thùng rác, chương trình, Thùng rác, thanh tác vụ (Hiện đồng hồ); Đặt làm hình nền = ảnh giữa trên #004E98 — xem mục XP-Prop.
 
 > **P-2026-11-29.38 — hộp Giới thiệu:** Trợ giúp › Giới thiệu <tên> mở hộp XP About dùng chung (logo Window xp, phiên bản, máy, bộ nhớ, OK) — xem mục XP-About.
@@ -3150,6 +3152,44 @@ Claude = Clawd lớn); ô tên field (56, 54, 166×18) chữ (59, 56) — chỉ 
 → như XP không hỏi: hình nền = ảnh 188 ở **giữa** (26, 13) trên nền `#004E98` (kiểu *Giữa* của XP; máy không co giãn);
 biểu tượng desktop + Thùng rác góc vẽ đè lên ảnh (bóng chữ như cũ). Thay hình nền đang có (kiểu 0 / 1 / 2). Thuộc tính
 màn hình › Màn nền hiện `<tệp> (giữa)` là mục đang chọn. Xoá ảnh đang làm hình nền → về Đồi xanh.
+
+### XP-CtxMore — các mục menu chuột phải còn mờ (P-2026-11-29.40)
+
+> **P-2026-11-29.40 — Sắp xếp biểu tượng ▸, Hiện biểu tượng, Thanh công cụ › Khởi chạy nhanh; các mục còn lại giữ mờ có
+> lý do.** Phiếu `docs/phieu_panel/2026-11-29-menu-chuot-phai-con-mo.md`. Nguồn / ảnh: `XP-Menu-DeskArrange`,
+> `XP-Desk-SortName`, `XP-Desk-NoIcons`, `XP-Menu-Toolbars`, `XP-Taskbar-QuickLaunch` (`source/<tên>.dc.html`,
+> `screens/@2x/<tên bỏ gạch>.png`). Token `themeXP.ctxMore`.
+
+**Menu con** (chung): khung XP-Drop (mục 17, vạch 7, ✓ / ▸); mở bên phải (x + w − 3, mục − 2); không đủ → bên trái
+(x − w + 3); không đủ cả hai → **sát mép màn bên rộng hơn** (x 2 hoặc 236 − w), đè lên menu cha; mục cha giữ sáng. Mở sau
+400 ms con trỏ đứng trên mục ▸ hoặc ngay khi nhấp / →.
+
+**Desktop › Sắp xếp biểu tượng ▸** (`XPMenuDeskArrange`; XP *Arrange Icons By*; rộng 130): `Tên` · `Kích thước` (mờ) ·
+`Loại` · `Sửa đổi` (mờ) · — · `✓ Tự sắp xếp` (mờ) · `✓ Căn theo lưới` (mờ) · — · `✓ Hiện biểu tượng`. Ví dụ: menu desktop
+tại (4, 30, 166) → menu con (106, 30).
+- `Tên` / `Loại` = lệnh một lần (không dấu •, như XP): xếp lại cột biểu tượng x 40 (ô 48 px từ y 8) — Tên = theo vần
+  tiếng Việt (`Ảnh` · `Claude` · `Codex` · `Dò mìn`…; `XPDeskSortName`), Loại = thứ tự gói (mặc định, như nay). Lưu
+  setting `deskSort` (0 Loại, 1 Tên); vẽ lại cột biểu tượng.
+- Kích thước / Sửa đổi mờ: lối tắt chương trình không có cỡ / ngày. Tự sắp xếp / Căn theo lưới mờ ✓: luôn bật (không kéo
+  biểu tượng).
+- `Hiện biểu tượng` bật / tắt, lưu `deskIcons`; tắt (`XPDeskNoIcons`) = desktop chỉ hình nền — **cả Thùng rác** (như
+  XP); nhấp / nhấp đúp desktop không chọn gì; menu desktop vẫn mở được để bật lại.
+
+**Thanh tác vụ › Thanh công cụ ▸** (`XPMenuToolbars`; XP *Toolbars*; rộng 130; menu thanh tác vụ (62, 35, 177) → menu con
+sát trái (2, 35)): `Địa chỉ` · `Liên kết` · `Màn nền` (mờ) · `Khởi chạy nhanh` (✓ khi bật). Lưu `quickLaunch` (mặc định
+tắt).
+- **Khởi chạy nhanh bật** (`XPTaskbarQuickLaunch`; XP *Quick Launch*): tay nắm (chấm 2×2 `#5A8EE8` + 1 px `#0B3CA8`, bước 3,
+  y 218–235) tại x 70 và x 94; biểu tượng `Hiện màn nền` 16 tại (75, 219) — nhấp = Hiện màn nền (như mục menu); không vẽ
+  khung nút, sáng viền khi con trỏ trên (nút phẳng XP). Nút cửa sổ dời từ x 71 → **x 99**, bước 30: còn **2 nút** khi khay
+  thời tiết (x 176) bật, 3 khi tắt (thay 3 / 4).
+
+**Giữ mờ** (không đổi hình, lý do ghi để khỏi hỏi lại):
+- Desktop › `Dán`, `Dán lối tắt` — không có bộ nhớ tạm tệp; `Mới ▸` — đặt tên cần bàn phím chữ (xem lại sau phiếu
+  `2026-11-29-chay-va-tim-kiem.md`).
+- Biểu tượng › `Tạo lối tắt`, `Xoá` — lối tắt desktop theo gói (Thêm / gỡ chương trình); `Đổi tên` — cần bàn phím chữ.
+- Thanh tác vụ › `Xếp chồng / ngang / dọc cửa sổ`, `✓ Khoá thanh tác vụ` — cửa sổ không đổi cỡ; thanh luôn khoá.
+- Cửa sổ › `Khôi phục`, `Di chuyển`, `Kích thước`, `Phóng to` — mọi cửa sổ là cửa sổ phóng to; XP làm mờ đúng các mục này
+  khi cửa sổ phóng to (Khôi phục ở XP sáng — ở đây mờ vì không có cỡ nhỏ hơn).
 
 ### XP-Pointer — con trỏ, mục sáng, nút hot, tắt máy (app là chuột / bàn phím / nút nguồn)
 
