@@ -22,7 +22,7 @@ enum : int8_t { KEY_NONE = -1, KEY_BACK = kGrid, KEY_CE, KEY_C, KEY_COUNT };
 constexpr int kDisplayMax = 16;                                // characters on the display
 
 struct View {
-    char   display[kDisplayMax + 1] = "0.";
+    char   display[kDisplayMax + 7] = "0.";   // + room for Nhóm chữ số's commas (P-2026-11-29.37)
     bool   error = false;        // "Không thể chia cho 0." instead of the number
     bool   mem = false;          // something in memory: "M" in the memory cell
     int8_t down = KEY_NONE;      // the key held down (the app's click)
@@ -81,6 +81,9 @@ struct State {
     double value = 0, acc = 0, lastOperand = 0, memory = 0;
     int8_t op = OP_NONE, lastOp = OP_NONE;
     bool   error = false;
+    // P-2026-11-29.37 (XP-Calc-MenuEdit / -MenuView): Sửa › Chép / Dán (its own clipboard, RAM), Xem › Nhóm chữ số.
+    double clip = 0;
+    bool   hasClip = false, group = false;
 };
 
 inline double parseNum(const char* s) {
@@ -170,7 +173,13 @@ inline bool applyOp(int8_t op, double a, double b, double& r) {
         default: r = b; return true;
     }
 }
-inline void setError(State& s) { const double m = s.memory; s = State(); s.memory = m; s.error = true; }
+// C / CE / an error keep what is not the sum: memory, the clipboard, Nhóm chữ số.
+inline void clearKeep(State& s, bool error) {
+    State k;
+    k.memory = s.memory; k.clip = s.clip; k.hasClip = s.hasClip; k.group = s.group; k.error = error;
+    s = k;
+}
+inline void setError(State& s) { clearKeep(s, true); }
 // A function result (%, sqrt, 1/x, MR) on screen: it counts as a typed number for the next operation.
 inline void showResult(State& s, double v) {
     char t[kDisplayMax + 2];
@@ -182,7 +191,7 @@ inline void showResult(State& s, double v) {
 }
 
 inline void press(State& s, int k) {
-    if (s.error) { if (k == KEY_C || k == KEY_CE) { const double m = s.memory; s = State(); s.memory = m; } return; }
+    if (s.error) { if (k == KEY_C || k == KEY_CE) clearKeep(s, false); return; }
     const int c = k < kGrid ? k % kCols : -1, r = k < kGrid ? k / kCols : -1;
     // Digits: columns 1–3 of rows 0–2, and 0 at (3, 1).
     int digit = -1;
@@ -250,13 +259,30 @@ inline void press(State& s, int k) {
             return;
         }
         case KEY_CE: s.entry[0] = 0; s.value = 0; return;
-        case KEY_C:  { const double m = s.memory; s = State(); s.memory = m; return; }
+        case KEY_C:  clearKeep(s, false); return;
         case 0:  s.memory = 0; return;                                                       // MC
         case 6:  showResult(s, s.memory); return;                                            // MR
         case 12: s.memory = shownOf(s); return;                                              // MS
         case 18: s.memory += shownOf(s); return;                                             // M+
         default: return;
     }
+}
+
+// Sửa › Chép: the number shown into the clipboard (XP copies the display). Dán: typed in as a number.
+inline void copy(State& s) { if (!s.error) { s.clip = shownOf(s); s.hasClip = true; } }
+inline void paste(State& s) { if (!s.error && s.hasClip) showResult(s, s.clip); }
+// Xem › Nhóm chữ số: commas every 3 digits of the whole part ("56,088.", "-1,234.5").
+inline void groupDigits(const char* in, char* out) {
+    const char* p = in;
+    size_t k = 0;
+    if (*p == '-') out[k++] = *p++;
+    size_t digits = 0;
+    while (p[digits] >= '0' && p[digits] <= '9') digits++;
+    for (size_t i = 0; i < digits; i++) {
+        if (i && (digits - i) % 3 == 0) out[k++] = ',';
+        out[k++] = p[i];
+    }
+    strcpy(out + k, p + digits);
 }
 
 // What the window shows for [s]; [down] = the key drawn pressed.
@@ -271,6 +297,11 @@ inline View viewOf(const State& s, int8_t down) {
         char t[kDisplayMax + 2];
         format(s.value, t);
         setDisplay(v, t);
+    }
+    if (s.group && !strchr(v.display, 'e')) {   // 1.5e+20 stays as it is
+        char t[sizeof(v.display)];
+        groupDigits(v.display, t);
+        strcpy(v.display, t);
     }
     v.error = s.error;
     v.mem = s.memory != 0;

@@ -101,7 +101,8 @@ struct Scene {
     bool slideshow = false;        //   the Picture Viewer's slide show is on screen
     // P-2026-11-29.37: MENU_DROP — the drop-down and its sub-menu (n = 0: closed) as drawn; [hover] its item lit,
     // [fitem] the sub-menu's. [modal] = the window has a box up (its menu bar does nothing, as XP).
-    Drop::Built drop, dropSub;
+    int8_t drop = -1, dropSub = -1;   // Drop::Menu (the Built are made where needed: kept out of this struct's
+    Drop::Ctx dropCtx{};              // RAM template)
     bool modal = false;
 };
 
@@ -306,21 +307,23 @@ inline Action dropChoose(int prog, const Drop::Built& b, int i) {
 // A click with a drop-down open: its items / its sub-menu's act; ▸ opens the sub-menu; another item of the same
 // menu bar opens that menu, its own item closes it; anywhere else it closes (the click goes no further, as XP).
 inline Action dropClick(const Scene& s, int x, int y) {
-    const int prog = Drop::progOf(s.drop.menu);
-    if (s.dropSub.n && Drop::has(s.dropSub, x, y)) {
-        const int i = Drop::itemAt(s.dropSub, x, y);
-        return i < 0 ? Action() : dropChoose(prog, s.dropSub, i);
+    const int prog = Drop::progOf(s.drop);
+    const Drop::Built drop = Drop::build(s.drop, s.dropCtx);
+    const Drop::Built sub = s.dropSub >= 0 ? Drop::build(s.dropSub, s.dropCtx, &drop) : Drop::Built();
+    if (sub.n && Drop::has(sub, x, y)) {
+        const int i = Drop::itemAt(sub, x, y);
+        return i < 0 ? Action() : dropChoose(prog, sub, i);
     }
-    if (Drop::has(s.drop, x, y)) {
-        const int i = Drop::itemAt(s.drop, x, y);
+    if (Drop::has(drop, x, y)) {
+        const int i = Drop::itemAt(drop, x, y);
         if (i < 0) return Action();
-        const int sub = Drop::subOf(s.drop, i);
-        if (sub != Drop::M_NONE) return dropHover(prog, i, sub, -1);
-        return dropChoose(prog, s.drop, i);
+        const int sm = Drop::subOf(drop, i);
+        if (sm != Drop::M_NONE) return dropHover(prog, i, sm, -1);
+        return dropChoose(prog, drop, i);
     }
     const int bm = s.modal ? Drop::M_NONE : Drop::barMenuAt(prog, x, y);
-    if (bm != Drop::M_NONE && Drop::barIndex(s.drop.menu) >= 0)
-        return bm == s.drop.menu ? act(ACT_MENU_CLOSE) : dropOpen(prog, bm);
+    if (bm != Drop::M_NONE && Drop::barIndex(s.drop) >= 0)
+        return bm == s.drop ? act(ACT_MENU_CLOSE) : dropOpen(prog, bm);
     return act(ACT_MENU_CLOSE);
 }
 inline Action menuAt(XPCore::MenuKind k, int x, int y, int prog = XPCore::PROG_NONE, bool minimized = false) {
@@ -525,31 +528,33 @@ inline int nextUsable(const Scene& s, int i, int d) {
 // Keys with a drop-down open (XP): ↑ ↓ walk (dim items too), → opens ▸ / the next bar menu, ← closes the sub-menu /
 // the bar menu before, Enter chooses, Esc closes one level.
 inline Action dropKey(const Scene& s, uint8_t k) {   // if-chain: a switch's jump table would sit in RAM
-    const int prog = Drop::progOf(s.drop.menu);
-    const bool inSub = s.dropSub.n > 0 && s.fitem >= 0;
-    if (k == KEY_ESC) return s.dropSub.n ? dropHover(prog, s.hover, Drop::M_NONE, -1) : act(ACT_MENU_CLOSE);
+    const int prog = Drop::progOf(s.drop);
+    const Drop::Built drop = Drop::build(s.drop, s.dropCtx);
+    const Drop::Built sub = s.dropSub >= 0 ? Drop::build(s.dropSub, s.dropCtx, &drop) : Drop::Built();
+    const bool inSub = sub.n > 0 && s.fitem >= 0;
+    if (k == KEY_ESC) return sub.n ? dropHover(prog, s.hover, Drop::M_NONE, -1) : act(ACT_MENU_CLOSE);
     if (k == KEY_DOWN || k == KEY_TAB || k == KEY_UP) {
         const int d = k == KEY_UP ? -1 : 1;
-        if (inSub) return dropHover(prog, s.hover, s.dropSub.menu, Drop::step(s.dropSub, s.fitem, d));
-        return dropHover(prog, Drop::step(s.drop, s.hover, d), Drop::M_NONE, -1);
+        if (inSub) return dropHover(prog, s.hover, s.dropSub, Drop::step(sub, s.fitem, d));
+        return dropHover(prog, Drop::step(drop, s.hover, d), Drop::M_NONE, -1);
     }
     if (k == KEY_RIGHT) {
-        const int sub = s.hover >= 0 && !s.dropSub.n ? Drop::subOf(s.drop, s.hover) : Drop::M_NONE;
-        if (sub != Drop::M_NONE) return dropHover(prog, s.hover, sub, 0);
-        const int next = Drop::nextBarMenu(s.drop.menu, 1);
+        const int sm = s.hover >= 0 && !sub.n ? Drop::subOf(drop, s.hover) : Drop::M_NONE;
+        if (sm != Drop::M_NONE) return dropHover(prog, s.hover, sm, 0);
+        const int next = Drop::nextBarMenu(s.drop, 1);
         return next == Drop::M_NONE ? Action() : dropOpen(prog, next, 0);
     }
     if (k == KEY_LEFT) {
-        if (s.dropSub.n) return dropHover(prog, s.hover, Drop::M_NONE, -1);
-        const int prev = Drop::nextBarMenu(s.drop.menu, -1);
+        if (sub.n) return dropHover(prog, s.hover, Drop::M_NONE, -1);
+        const int prev = Drop::nextBarMenu(s.drop, -1);
         return prev == Drop::M_NONE ? Action() : dropOpen(prog, prev, 0);
     }
     if (k == KEY_ENTER) {
-        if (inSub) return dropChoose(prog, s.dropSub, s.fitem);
+        if (inSub) return dropChoose(prog, sub, s.fitem);
         if (s.hover < 0) return Action();
-        const int sub = Drop::subOf(s.drop, s.hover);
-        if (sub != Drop::M_NONE) return dropHover(prog, s.hover, sub, 0);
-        return dropChoose(prog, s.drop, s.hover);
+        const int sm = Drop::subOf(drop, s.hover);
+        if (sm != Drop::M_NONE) return dropHover(prog, s.hover, sm, 0);
+        return dropChoose(prog, drop, s.hover);
     }
     return Action();
 }
@@ -705,9 +710,11 @@ inline CursorCore::Shape shapeAt(const Scene& s, int x, int y) {
         return row || (y >= kBarY && x < kStartRight) ? CursorCore::SHAPE_HAND : CursorCore::SHAPE_ARROW;
     }
     if (s.menu == XPCore::MENU_DROP) {
-        const Drop::Built& b = s.dropSub.n && Drop::has(s.dropSub, x, y) ? s.dropSub : s.drop;
+        const Drop::Built drop = Drop::build(s.drop, s.dropCtx);
+        const Drop::Built sub = s.dropSub >= 0 ? Drop::build(s.dropSub, s.dropCtx, &drop) : Drop::Built();
+        const Drop::Built& b = sub.n && Drop::has(sub, x, y) ? sub : drop;
         const int i = Drop::itemAt(b, x, y);
-        const bool bar = Drop::barMenuAt(Drop::progOf(s.drop.menu), x, y) != Drop::M_NONE;
+        const bool bar = Drop::barMenuAt(Drop::progOf(s.drop), x, y) != Drop::M_NONE;
         return (i >= 0 && (Drop::usable(b, i) || Drop::subOf(b, i) != Drop::M_NONE)) || bar ? CursorCore::SHAPE_HAND
                                                                                               : CursorCore::SHAPE_ARROW;
     }

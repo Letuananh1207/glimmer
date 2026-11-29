@@ -16,7 +16,8 @@
 namespace Mines {
 
 constexpr int kCols = 9, kRows = 9, kCells = 81, kMines = 10;
-constexpr int kBoardX = 48, kBoardY = 64, kCell = 16;    // cell (c, r) at (48 + 16c, 64 + 16r)
+// P-2026-11-29.37 (XP-Mines-Bar): under XP's menu bar the cells are 15 px — cell (c, r) at (52 + 15c, 75 + 15r).
+constexpr int kBoardX = 52, kBoardY = 75, kCell = 15;
 constexpr int kSecsMax = 999;
 
 enum Face : uint8_t { FACE_SMILE, FACE_WOW, FACE_COOL, FACE_DEAD };
@@ -183,8 +184,8 @@ inline View viewOf(const Game& g, uint32_t now) {
     return v;
 }
 
-// The face button 26 × 26 at (107, 29).
-inline bool faceAt(int x, int y) { return x >= 107 && x < 133 && y >= 29 && y < 55; }
+// The face button 26 × 26 at (107, 43) (P-2026-11-29.37).
+inline bool faceAt(int x, int y) { return x >= 107 && x < 133 && y >= 43 && y < 69; }
 
 constexpr uint8_t kSegDigit[10] = {0x7E, 0x30, 0x6D, 0x79, 0x33, 0x5B, 0x5F, 0x70, 0x7F, 0x7B};
 constexpr uint8_t kSegMinus = 0x01;

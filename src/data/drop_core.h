@@ -166,24 +166,26 @@ inline int barMenuAt(int prog, int x, int y) {
 }
 
 // ── What the window says about itself (filled by main.cpp) ──
+// Plain structs with no member defaults: a struct with defaults is copied from a template that sits in RAM (ESP8266).
+// Always declare them zeroed: `Ctx c{};`, `Built b{};`.
 struct Ctx {
-    uint8_t exPlace = 0;          // ExplorerCore::Place
-    bool exSel = false;           //   a file chosen
-    bool exDetails = false;       //   Ảnh của tôi shown as Details
-    uint8_t exBack[4] = {}, exNBack = 0;   //   ▾ Quay lại: the places to go back to (oldest first)
-    bool props = false;           // the Thuộc tính window exists in this firmware (P-2026-11-29.39)
-    bool about = false;           // the Giới thiệu box exists (P-2026-11-29.38)
-    bool calcClip = false, calcGroup = false;
-    bool tmMinOnUse = false, tmTask = false;   // Trình quản lý tác vụ: Ứng dụng with a task chosen
-    uint8_t tmSpeed = 1;          // 0 Cao, 1 Thường, 2 Thấp, 3 Tạm dừng
+    uint8_t exPlace;              // ExplorerCore::Place
+    bool exSel;                   //   a file chosen
+    bool exDetails;               //   Ảnh của tôi shown as Details
+    uint8_t exBack[4], exNBack;   //   ▾ Quay lại: the places to go back to (oldest first)
+    bool props;                   // the Thuộc tính window exists in this firmware (P-2026-11-29.39)
+    bool about;                   // the Giới thiệu box exists (P-2026-11-29.38)
+    bool calcClip, calcGroup;
+    bool tmMinOnUse, tmTask;      // Trình quản lý tác vụ: Ứng dụng with a task chosen
+    uint8_t tmSpeed;              // 0 Cao, 1 Thường, 2 Thấp, 3 Tạm dừng
 };
 
 constexpr int kMaxRows = 10;
-struct Built {
-    int8_t menu = M_NONE;
-    uint8_t n = 0;                    // rows (separators included)
+struct Built {                        // n = 0: none (then [menu] means nothing)
+    int8_t menu;
+    uint8_t n;                        // rows (separators included)
     uint8_t label[kMaxRows], flags[kMaxRows];
-    int16_t x = 0, y = 0, w = 0, h = 0;
+    int16_t x, y, w, h;
 };
 inline int rowsH(const Built& b) {
     int h = 2 * XPCore::kMenuPad;
@@ -216,7 +218,7 @@ inline void setFlag(uint8_t& f, uint8_t bit, bool on) { f = on ? (uint8_t)(f | b
 
 // Menu [m] as the window [c] shows it; [parent] = for a sub-menu, the menu it opens from (its place).
 inline Built build(int m, const Ctx& c, const Built* parent = nullptr) {
-    Built b;
+    Built b{};
     if (m < 0 || m >= M_COUNT) return b;
     const Spec s = spec(m);
     b.menu = (int8_t)m;

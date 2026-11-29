@@ -214,6 +214,10 @@ static Sol::Game        g_sol;            // Xếp bài's game (P-2026-11-29.35,
 static NoteCore::View   g_note;           // Ghi chú: the note shown, its scroll, the Mở box
 static Perf::History    g_perf;
 static uint32_t         g_perfSeq = 0, g_heapTotal = 0, g_idleUs = 0;
+// P-2026-11-29.37 (XP-TM-MenuOptions / -MenuView): Thu nhỏ khi dùng (XP's default: on), Tốc độ cập nhật (0 Cao 0.5 s,
+// 1 Thường 1 s, 2 Thấp 4 s, 3 Tạm dừng), Làm mới ngay (a sample now). RAM only, as XP's session.
+static bool             g_tmMinOnUse = true, g_perfNow = false;
+static uint8_t          g_tmSpeed = 1;
 static volatile uint32_t g_ntpLast = 0;
 static bool        g_wantHome    = true;  // boot: the desktop as soon as it can show
 
@@ -839,9 +843,9 @@ static InputCore::Scene inputScene() {
     s.modal = (s.shown == XPCore::PROG_SOL && g_sol.box) || (s.shown == XPCore::PROG_NOTE && g_note.open)
            || (s.shown == XPCore::PROG_EXPLORER && g_explorerView.confirm != ExplorerCore::CONFIRM_NONE);
     if (s.menu == XPCore::MENU_DROP) {   // P-2026-11-29.37
-        const Drop::Ctx c = mainDropCtx();
-        s.drop = Drop::build(g_menu.drop, c);
-        if (g_menu.folder >= 0) s.dropSub = Drop::build(g_menu.folder, c, &s.drop);
+        s.dropCtx = mainDropCtx();
+        s.drop = g_menu.drop;
+        s.dropSub = g_menu.folder;
     }
     s.bar = Taskbar::state();
     s.nIcons = s.desktop ? XPCore::deskIcons(g_settings.skillsOn.c_str(), s.icons) : 0;
@@ -1230,14 +1234,28 @@ static void explorerOpenPhoto(ExplorerCore::View v);
 
 // P-2026-11-29.37: what the window tells its drop-downs (dim / ✓ / • / ▾ Quay lại's places).
 Drop::Ctx mainDropCtx() {
-    Drop::Ctx c;
+    Drop::Ctx c{};
     const ExplorerCore::View& v = g_explorerView;
     c.exPlace = v.place;
     c.exSel = v.sel >= 0 && v.place != ExplorerCore::PLACE_COMPUTER;
     c.exDetails = v.details;
     c.exNBack = v.nBack;
     for (int i = 0; i < v.nBack && i < 4; i++) c.exBack[i] = v.back[i];
+    c.calcClip = g_calc.hasClip;
+    c.calcGroup = g_calc.group;
+    c.tmMinOnUse = g_tmMinOnUse;
+    c.tmSpeed = g_tmSpeed;
+    int8_t rows[6];
+    c.tmTask = g_taskMgrView.tab == 0 && g_taskMgrView.sel >= 0 && g_taskMgrView.sel < taskRows(rows);
     return c;
+}
+
+static void minesNewGame();
+// Trình quản lý tác vụ: task [i] of Ứng dụng to the front (Chuyển tới / Cửa sổ › Đưa lên trước); Thu nhỏ khi dùng →
+// Trình quản lý tác vụ goes down to the taskbar (XP).
+static void taskToFront(int p) {
+    mainShowChannel(XPCore::progName(p));
+    if (g_tmMinOnUse) Control::minimizeWindow(g_windows, XPCore::PROG_TASKMGR);
 }
 
 // An item of a drop-down chosen (the menu already gone): the window does it. True = the screen was repainted.
@@ -1280,6 +1298,30 @@ static bool dropDo(int prog, uint8_t label, int index) {
         return true;
     }
     if (prog == XPCore::PROG_SOL && label == L_NEWGAME) { solDeal(); drawActive(); Cursor::overlay(); return true; }
+    if (prog == XPCore::PROG_MINES && label == L_NEWGAME) { minesNewGame(); return false; }
+    if (prog == XPCore::PROG_CALC) {   // P-2026-11-29.37 XP-Calc-MenuEdit / -MenuView
+        if (label == L_COPY) CalcCore::copy(g_calc);
+        else if (label == L_PASTE) CalcCore::paste(g_calc);
+        else if (label == L_GROUP) g_calc.group = !g_calc.group;
+        else return false;
+        mainSetCalc(CalcCore::viewOf(g_calc, CalcCore::KEY_NONE));
+        return false;
+    }
+    if (prog == XPCore::PROG_TASKMGR) {   // XP-TM-MenuOptions / -MenuView / -MenuWindow
+        if (label == L_MINONUSE) { g_tmMinOnUse = !g_tmMinOnUse; return false; }
+        if (label == L_REFRESHNOW) { g_perfNow = true; return false; }
+        if (label >= L_HIGH && label <= L_PAUSED) { g_tmSpeed = (uint8_t)(label - L_HIGH); return false; }
+        int8_t rows[6];
+        const int n = taskRows(rows), sel = g_taskMgrView.sel;
+        if (g_taskMgrView.tab != 0 || sel < 0 || sel >= n) return false;
+        if (label == L_MINIMIZE) {   // the task goes down to the taskbar; Trình quản lý tác vụ stays
+            Control::minimizeWindow(g_windows, rows[sel]);
+            drawActive();
+            Cursor::overlay();
+            return true;
+        }
+        if (label == L_FRONT) { taskToFront(rows[sel]); return true; }
+    }
     return false;
 }
 
@@ -1302,6 +1344,7 @@ static Mines::Game g_minesGame;      // stage 4: Dò mìn's game, kept by the de
 
 // Stage 4: Dò mìn's game drawn (the channel repaints only the changed cells).
 static void minesShow() { mainSetMines(Mines::viewOf(g_minesGame, millis())); }
+static void minesNewGame() { g_minesGame = Mines::Game(); minesShow(); }   // Trò chơi › Ván mới = the face (XP)
 
 // Stage 4: a click inside Ngày và Giờ / Dò mìn (was the app's clock_rules / mines_rules).
 static void insideClick(const InputCore::Action& a) {
@@ -1332,7 +1375,7 @@ static void insideClick(const InputCore::Action& a) {
             Control::removeWindow(g_windows, p);   // another window than the one on screen: only the list
             drawActive();
         } else if (h.kind == Perf::HIT_SWITCH && v.sel >= 0 && v.sel < n) {
-            mainShowChannel(XPCore::progName(rows[v.sel]));
+            taskToFront(rows[v.sel]);   // P-2026-11-29.37: Thu nhỏ khi dùng
         }
         return;
     }
@@ -1697,8 +1740,8 @@ static void insideKey(const InputCore::Action& a) {
             if (v.sel >= n) v.sel = (int8_t)(n - 1);
             mainSetTaskMgr(v);
             drawActive();
-        } else if (k == KEY_ENTER && v.sel >= 0 && v.sel < n) {
-            mainShowChannel(XPCore::progName(rows[v.sel]));
+        } else if (k == KEY_ENTER && v.sel >= 0 && v.sel < n) {   // = Chuyển tới
+            taskToFront(rows[v.sel]);
         } else if (k == KEY_DELETE && v.sel >= 0 && v.sel < n) {   // XP: Delete = Kết thúc tác vụ
             const int p = rows[v.sel];
             v.sel = -1;
@@ -1873,7 +1916,7 @@ static void pointerTick() {
     if (mouse && Cursor::deviceDriven() && g_menu.kind == XPCore::MENU_DROP) {
         const Drop::Ctx c = mainDropCtx();
         const Drop::Built b = Drop::build(g_menu.drop, c);
-        Drop::Built sb;
+        Drop::Built sb{};
         if (g_menu.folder >= 0) sb = Drop::build(g_menu.folder, c, &b);
         const int prog = Drop::progOf(g_menu.drop);
         const int bm = Drop::barIndex(g_menu.drop) >= 0 ? Drop::barMenuAt(prog, x, y) : Drop::M_NONE;
@@ -2535,7 +2578,10 @@ void loop() {
 
     // Task Manager's samples (P-2026-11-28.28): once a second — CPU = the share not spent in the delay below.
     static uint32_t perfAt = 0, perfUs = 0;
-    if (now - perfAt >= 1000UL) {
+    // Tốc độ cập nhật: Cao 0.5 s, Thường 1 s, Thấp 4 s, Tạm dừng never (no table: it would sit in RAM)
+    const uint32_t period = g_tmSpeed == 0 ? 500 : g_tmSpeed == 1 ? 1000 : g_tmSpeed == 2 ? 4000 : 0;
+    if (g_perfNow || (period && now - perfAt >= period)) {
+        g_perfNow = false;
         const uint32_t us = micros();
         if (perfAt) {
             g_perf.cpu.push(Perf::cpuPct(g_idleUs, us - perfUs));

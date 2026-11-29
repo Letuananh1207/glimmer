@@ -1,11 +1,11 @@
 // Mines — Dò mìn, Minesweeper of Windows XP, Beginner 9×9 (P-2026-11-27.25, screen_specs §17 XP-Mines,
 // sources XP-Mines*.dc.html; skill Giải trí `fun`).
 //
-//   window      XP::window "Dò mìn", title mine (6, 5); no menu bar (the body is 192 px) — a new game is a
-//               click on the face, as XP
-//   body        (2, 22, 236×192) #C0C0C0
-//   counters    sunken 2 (45, 26, 150×31): LED (51, 30) mines left, face 26×26 (107, 29), LED (148, 30) seconds
-//   board       sunken 3 (45, 61, 150×150), cell (c, r) 16×16 at (48 + 16c, 64 + 16r)
+//   window      XP::window "Dò mìn", title mine (6, 5); P-2026-11-29.37 XP-Mines-Bar: XP's menu bar Trò chơi ·
+//               Trợ giúp (drop-downs: drop_core.h); a new game is also a click on the face, as XP
+//   body        (2, 40, 236×174) #C0C0C0
+//   counters    sunken 2 (49, 42, 141×29): LED (53, 44) mines left, face 26×26 (107, 43), LED (145, 44) seconds
+//   board       sunken 3 (49, 72, 141×141), cell (c, r) 15×15 at (52 + 15c, 75 + 15r)
 //
 // The app keeps the game (mines_core.h) and sends the board; this draws it. A new board repaints only the
 // cells that changed, the face / LEDs only when they change; tick() advances the seconds LED. draw()
@@ -17,6 +17,7 @@
 #include "xp.h"
 #include "mines_core.h"
 #include "mines_icons.h"
+#include "drop_core.h"
 
 using namespace Mines;
 namespace C = Theme::XP::Mines;
@@ -26,16 +27,18 @@ static uint32_t s_sentMs = 0;        // millis when it came (the seconds run on 
 static View     s_drawn;             // what is on the panel (cells, face, left)
 static int      s_drawnSecs = -1;    // seconds on the right LED, -1 = not drawn
 
-static constexpr int kLedY = 30, kLedLeftX = 51, kLedRightX = 148, kLedW = 41, kLedH = 25;
-static constexpr int kFaceX = 107, kFaceY = 29, kFaceSize = 26;
+static constexpr int kLedY = 44, kLedLeftX = 53, kLedRightX = 145, kLedW = 41, kLedH = 25;
+static constexpr int kFaceX = 107, kFaceY = 43, kFaceSize = 26;
 // The wrong-flag cross, {row, x, width} from the cell's corner (source XP-Mines-Lose): 2-px strokes, the
-// middle rows 3 wide, one step longer at the bottom left / right.
-static constexpr uint8_t kCross[][3] = {
-    {3, 3, 2}, {3, 12, 2}, {4, 4, 2}, {4, 11, 2}, {5, 5, 2}, {5, 10, 2}, {6, 6, 2}, {6, 9, 2},
-    {7, 7, 3}, {8, 7, 3},
-    {9, 6, 2}, {9, 9, 2}, {10, 5, 2}, {10, 10, 2}, {11, 4, 2}, {11, 11, 2}, {12, 3, 2}, {12, 12, 2},
-    {13, 2, 2}, {13, 13, 2},
+// middle rows 3 wide, one step longer at the bottom left / right. P-2026-11-29.37: one px up / left in the 15-px cell
+// (as the mine, (+1, +1)). In flash: a constexpr table would sit in RAM.
+static const uint8_t kCross[][3] PROGMEM = {
+    {2, 2, 2}, {2, 11, 2}, {3, 3, 2}, {3, 10, 2}, {4, 4, 2}, {4, 9, 2}, {5, 5, 2}, {5, 8, 2},
+    {6, 6, 3}, {7, 6, 3},
+    {8, 5, 2}, {8, 8, 2}, {9, 4, 2}, {9, 9, 2}, {10, 3, 2}, {10, 10, 2}, {11, 2, 2}, {11, 11, 2},
+    {12, 1, 2}, {12, 12, 2},
 };
+const char kMinesBar[] PROGMEM = "Trò chơi|Trợ giúp";
 
 bool chMinesEnabled(const ChannelCtx&) { return true; }   // the skill toggle decides
 
@@ -67,7 +70,7 @@ static void paintCell(int i, char c) {
     if (c == '.' || c == 'F') {                                   // not opened: raised 2
         tft.fillRect(x, y, kCell, kCell, C::FACE);
         bevel(x, y, kCell, kCell, 2, true);
-        if (c == 'F') runs(kFlagRuns, kFlagRunCount, kFlagPal, x + 4, y + 3);
+        if (c == 'F') runs(kFlagRuns, kFlagRunCount, kFlagPal, x + 3, y + 3);
         return;
     }
     // Opened (also 'P', pressed): flat, a #808080 rule on the top and left.
@@ -81,9 +84,10 @@ static void paintCell(int i, char c) {
         const char s[2] = {c, 0};
         tft.drawString(s, x + 8, y + 8);
     } else if (c == 'M' || c == 'X' || c == 'W') {
-        runs(kMineRuns, kMineRunCount, kMinePal, x + 2, y + 2);
+        runs(kMineRuns, kMineRunCount, kMinePal, x + 1, y + 1);
         if (c == 'W') {                                           // wrong flag: XP-Mines-Lose's red cross
-            for (const auto& s : kCross) tft.fillRect(x + s[1], y + s[0], s[2], 1, C::BLAST);
+            for (const auto& s : kCross)
+                tft.fillRect(x + pgm_read_byte(&s[1]), y + pgm_read_byte(&s[0]), pgm_read_byte(&s[2]), 1, C::BLAST);
         }
     }
 }
@@ -122,13 +126,15 @@ static void paintFace(int face) {
 
 void chMinesDraw(const ChannelCtx& ctx) {
     XP::window("Dò mìn", XPCore::ICON_MINES, false);
-    tft.fillRect(2, 22, 236, 192, C::FACE);
-    if (Display::clipHits(45, 26, 150, 31)) bevel(45, 26, 150, 31, 2, false);
+    const Drop::Bar bar = Drop::barOf(XPCore::PROG_MINES);
+    XP::menuBar(kMinesBar, bar.chars, bar.n, -1);
+    if (Display::clipHits(2, 40, 236, 174)) tft.fillRect(2, 40, 236, 174, C::FACE);
+    if (Display::clipHits(49, 42, 141, 29)) bevel(49, 42, 141, 29, 2, false);
     const uint16_t secs = shownSecs(s_view, s_sentMs, ctx.now_ms);
     paintLed(kLedLeftX, s_view.left);
     paintFace(s_view.face);
     paintLed(kLedRightX, secs);
-    if (Display::clipHits(45, 61, 150, 150)) bevel(45, 61, 150, 150, 3, false);
+    if (Display::clipHits(49, 72, 141, 141)) bevel(49, 72, 141, 141, 3, false);
     for (int i = 0; i < kCells; i++) paintCell(i, s_view.cell[i]);
     if (Display::repainting()) return;                           // the caches already match the panel
     s_drawn = s_view;

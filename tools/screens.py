@@ -803,7 +803,47 @@ DROP = {
     "ex_help": (151, [("Trợ giúp và hỗ trợ", "d"), None, ("Giới thiệu glimmer", "")]),
     "ex_back": (104, [("Ảnh của tôi", ""), ("Máy tính", "")]),
     "ex_views": (109, [("Hình thu nhỏ", "o"), ("Chi tiết", "")]),
+    "calc_edit": (53, [("Chép", ""), ("Dán", "d")]),
+    "calc_view": (102, [("Chuẩn", "o"), ("Khoa học", "d"), None, ("Nhóm chữ số", "c")]),
+    "calc_help": (207, [("Chủ đề trợ giúp", "d"), None, ("Giới thiệu Máy tính bỏ túi", "d")]),
+    "tm_file": (207, [("Tác vụ mới (Chạy...)", "d"), None, ("Thoát Trình quản lý tác vụ", "")]),
+    "tm_opt": (137, [("Luôn ở trên", "dc"), ("Thu nhỏ khi dùng", "c"), ("Ẩn khi thu nhỏ", "d")]),
+    "tm_view": (142, [("Làm mới ngay", ""), ("Tốc độ cập nhật", "a"), None, ("Chọn cột...", "d")]),
+    "tm_speed": (81, [("Cao", ""), ("Thường", "o"), ("Thấp", ""), ("Tạm dừng", "")]),
+    "tm_win": (116, [("Xếp ngang", "d"), ("Xếp dọc", "d"), ("Thu nhỏ", ""), ("Phóng to", "d"), ("Xếp chồng", "d"),
+                     ("Đưa lên trước", "")]),
+    "tm_help": (200, [("Chủ đề trợ giúp", "d"), None, ("Giới thiệu Quản lý tác vụ", "d")]),
+    "note_edit": (81, [("Cắt", "d"), ("Chép", "d"), ("Dán", "d"), ("Xoá", "d"), None, ("Tìm...", "d"), None,
+                       ("Chọn hết", "d")]),
+    "note_format": (116, [("Tự xuống dòng", "dc"), ("Phông chữ...", "d")]),
+    "note_view": (137, [("Thanh trạng thái", "d")]),
+    "note_help": (151, [("Chủ đề trợ giúp", "d"), None, ("Giới thiệu Ghi chú", "d")]),
+    "sol_help": (151, [("Chủ đề trợ giúp", "d"), None, ("Giới thiệu Xếp bài", "d")]),
+    "mines_game": (109, [("Ván mới", ""), None, ("Sơ cấp", "c"), ("Trung cấp", "d"), ("Cao cấp", "d"),
+                         ("Tùy chỉnh...", "d"), None, ("Dấu hỏi (?)", "d"), None, ("Thoát", "")]),
+    "mines_help": (144, [("Chủ đề trợ giúp", "d"), None, ("Giới thiệu Dò mìn", "d")]),
 }
+
+BARS = {"calc": (["Sửa", "Xem", "Trợ giúp"], ["calc_edit", "calc_view", "calc_help"]),
+        "tm": (["Tệp", "Tùy chọn", "Xem", "Cửa sổ", "Trợ giúp"], ["tm_file", "tm_opt", "tm_view", "tm_win", "tm_help"]),
+        "note": (["Tệp", "Sửa", "Định dạng", "Xem", "Trợ giúp"],
+                 [None, "note_edit", "note_format", "note_view", "note_help"]),
+        "sol": (["Trò chơi", "Trợ giúp"], [None, "sol_help"])}
+
+
+def bar_drop(sc, bar, kind, hover=None, sub=None, sub_hover=None):
+    """A bar menu open over the window already drawn: the bar item lit, the menu at its x (right ≤ 236), y 39."""
+    items, kinds = BARS[bar]
+    i = kinds.index(kind)
+    menu_bar(sc, items, i)
+    x = 2 + sum(7 * len(t) + 8 for t in items[:i])
+    w = DROP[kind][0]
+    x = min(x, 236 - w)
+    drop_menu(sc, kind, x, 39, hover)
+    if sub:   # Tốc độ cập nhật ▸ (item 1): right of it, else left
+        sw = DROP[sub][0]
+        sx = x + w - 3 if x + w - 3 + sw <= 236 else x - sw + 3
+        drop_menu(sc, sub, sx, 39 + 2 + 17 - 2, sub_hover)
 
 
 def drop_menu(sc, kind, x, y, hover=None):
@@ -1981,9 +2021,9 @@ def setup(sc, done=(False, False, True)):
 MINES_N = {"1": "0000FF", "2": "008000", "3": "FF0000", "4": "000080", "5": "800000", "6": "008080",
            "7": "000000", "8": "808080"}
 SEG_DIGIT = [0x7E, 0x30, 0x6D, 0x79, 0x33, 0x5B, 0x5F, 0x70, 0x7F, 0x7B]
-MINES_CROSS = [(3, 3, 2), (3, 12, 2), (4, 4, 2), (4, 11, 2), (5, 5, 2), (5, 10, 2), (6, 6, 2), (6, 9, 2),
-               (7, 7, 3), (8, 7, 3), (9, 6, 2), (9, 9, 2), (10, 5, 2), (10, 10, 2), (11, 4, 2), (11, 11, 2),
-               (12, 3, 2), (12, 12, 2), (13, 2, 2), (13, 13, 2)]
+MINES_CROSS = [(2, 2, 2), (2, 11, 2), (3, 3, 2), (3, 10, 2), (4, 4, 2), (4, 9, 2), (5, 5, 2), (5, 8, 2),
+               (6, 6, 3), (7, 6, 3), (8, 5, 2), (8, 8, 2), (9, 4, 2), (9, 9, 2), (10, 3, 2), (10, 10, 2),
+               (11, 2, 2), (11, 11, 2), (12, 1, 2), (12, 12, 2)]   # P-2026-11-29.37: the 15-px cell
 
 
 def _bevel(sc, x, y, w, h, t, raised):
@@ -1993,9 +2033,9 @@ def _bevel(sc, x, y, w, h, t, raised):
         sc.hline(x + i + 1, y + h - 1 - i, w - i - 1, br); sc.vline(x + w - 1 - i, y + i + 1, h - i - 1, br)
 
 
-def _led(sc, x, v):
-    _bevel(sc, x, 30, 41, 25, 1, False)
-    sc.rect(x + 1, 31, 39, 23, X["BLACK"])
+def _led(sc, x, v, y=44):
+    _bevel(sc, x, y, 41, 25, 1, False)
+    sc.rect(x + 1, y + 1, 39, 23, X["BLACK"])
     v = min(v, 999)
     if v < 0:
         a = min(-v, 99); d = [0x01, SEG_DIGIT[a // 10], SEG_DIGIT[a % 10]]
@@ -2005,35 +2045,41 @@ def _led(sc, x, v):
         for i, seg in enumerate(_mines_segs()):
             col = hx("FF0000") if d[k] >> (6 - i) & 1 else hx("480000")
             for xx, yy, ww in seg:
-                sc.rect(x + 1 + 13 * k + xx, 31 + yy, ww, 1, col)
+                sc.rect(x + 1 + 13 * k + xx, y + 1 + yy, ww, 1, col)
 
 
-def mines(sc, board="." * 81, face="smile", left=10, secs=0, windows=("Mines",)):
+def mines(sc, board="." * 81, face="smile", left=10, secs=0, windows=("Mines",), drop=None, drop_hover=None):
+    """ch_mines.cpp (P-2026-11-29.37 XP-Mines-Bar): menu bar, counters (49, 42), board (49, 72), cells 15 px."""
     window(sc, "Dò mìn", icon="mines")
-    sc.rect(2, 22, 236, 192, hx("C0C0C0"))
-    _bevel(sc, 45, 26, 150, 31, 2, False)
-    _led(sc, 51, left)
+    menu_bar(sc, ["Trò chơi", "Trợ giúp"])
+    sc.rect(2, 40, 236, 174, hx("C0C0C0"))
+    _bevel(sc, 49, 42, 141, 29, 2, False)
+    _led(sc, 53, left)
     run_icon(sc, _mines_icon({"smile": "FaceSmile", "wow": "FaceWow", "cool": "FaceCool", "dead": "FaceDead"}[face]),
-             107, 29)
-    _led(sc, 148, secs)
-    _bevel(sc, 45, 61, 150, 150, 3, False)
+             107, 43)
+    _led(sc, 145, secs)
+    _bevel(sc, 49, 72, 141, 141, 3, False)
     for i, c in enumerate(board):
-        x, y = 48 + 16 * (i % 9), 64 + 16 * (i // 9)
+        x, y = 52 + 15 * (i % 9), 75 + 15 * (i // 9)
         if c in ".F":
-            sc.rect(x, y, 16, 16, hx("C0C0C0")); _bevel(sc, x, y, 16, 16, 2, True)
+            sc.rect(x, y, 15, 15, hx("C0C0C0")); _bevel(sc, x, y, 15, 15, 2, True)
             if c == "F":
-                run_icon(sc, _mines_icon("Flag"), x + 4, y + 3)
+                run_icon(sc, _mines_icon("Flag"), x + 3, y + 3)
             continue
-        sc.rect(x, y, 16, 16, hx("FF0000") if c == "X" else hx("C0C0C0"))
-        sc.hline(x, y, 16, hx("808080")); sc.vline(x, y, 16, hx("808080"))
+        sc.rect(x, y, 15, 15, hx("FF0000") if c == "X" else hx("C0C0C0"))
+        sc.hline(x, y, 15, hx("808080")); sc.vline(x, y, 15, hx("808080"))
         if c in MINES_N:
             sc.text("JBMono-16B", c, x + 8, y + 8, hx(MINES_N[c]), "MC")
         elif c in "MXW":
-            run_icon(sc, _mines_icon("Mine"), x + 2, y + 2)
+            run_icon(sc, _mines_icon("Mine"), x + 1, y + 1)
             if c == "W":    # ch_mines.cpp kCross
                 for row, cx, w in MINES_CROSS:
                     sc.rect(x + cx, y + row, w, 1, hx("FF0000"))
     taskbar(sc, windows=list(windows), top="Mines", badge=0, tray_weather=True)
+    if drop:
+        i = ["mines_game", "mines_help"].index(drop)
+        menu_bar(sc, ["Trò chơi", "Trợ giúp"], i)
+        drop_menu(sc, drop, (2, 66)[i], 39, drop_hover)
 
 
 def _mines_from_design(name):
@@ -3260,6 +3306,32 @@ SCREENS_P37 = [   # P-2026-11-29.37 XP-Drop (Explorer)
     ("Explorer Xem ▾", "XP-Ex-ViewDrop", lambda s: (explorer(s, "photos", sel=2, back=True, drop="ex_views",
                                                              drop_hover=1), cursor(s, "arrow", 180, 88)), "XPExViewDrop"),
     ("Explorer · Chi tiết", "XP-Ex-Details", lambda s: explorer(s, "photos", sel=2, back=True, details=True), "XPExDetails"),
+    ("Máy tính › Sửa", "XP-Calc-MenuEdit", lambda s: (calc(s, display="56088.", mem=True),
+                                                      bar_drop(s, "calc", "calc_edit", 0)), "XPCalcMenuEdit"),
+    ("Máy tính › Xem", "XP-Calc-MenuView", lambda s: (calc(s, display="56,088.", mem=True),
+                                                      bar_drop(s, "calc", "calc_view", 2)), "XPCalcMenuView"),
+    ("Máy tính › Trợ giúp", "XP-Calc-MenuHelp", lambda s: (calc(s, display="56088.", mem=True),
+                                                           bar_drop(s, "calc", "calc_help", 1)), "XPCalcMenuHelp"),
+    ("Quản lý › Tệp", "XP-TM-MenuFile", lambda s: (taskmgr(s), bar_drop(s, "tm", "tm_file", 1)), "XPTMMenuFile"),
+    ("Quản lý › Tùy chọn", "XP-TM-MenuOptions", lambda s: (taskmgr(s), bar_drop(s, "tm", "tm_opt", 1)),
+     "XPTMMenuOptions"),
+    ("Quản lý › Xem ▸", "XP-TM-MenuView",
+     lambda s: (taskmgr(s, tab=1), bar_drop(s, "tm", "tm_view", 1, "tm_speed", 1)), "XPTMMenuView"),
+    ("Quản lý › Cửa sổ", "XP-TM-MenuWindow", lambda s: (taskmgr(s), bar_drop(s, "tm", "tm_win", 2)), "XPTMMenuWindow"),
+    ("Quản lý › Trợ giúp", "XP-TM-MenuHelp", lambda s: (taskmgr(s), bar_drop(s, "tm", "tm_help", 1)), "XPTMMenuHelp"),
+    ("Ghi chú › Sửa", "XP-Note-MenuEdit", lambda s: (notepad(s), bar_drop(s, "note", "note_edit", 0)), "XPNoteMenuEdit"),
+    ("Ghi chú › Định dạng", "XP-Note-MenuFormat", lambda s: (notepad(s), bar_drop(s, "note", "note_format")),
+     "XPNoteMenuFormat"),
+    ("Ghi chú › Xem", "XP-Note-MenuView", lambda s: (notepad(s), bar_drop(s, "note", "note_view", 0)), "XPNoteMenuView"),
+    ("Ghi chú › Trợ giúp", "XP-Note-MenuHelp", lambda s: (notepad(s), bar_drop(s, "note", "note_help", 1)),
+     "XPNoteMenuHelp"),
+    ("Xếp bài › Trợ giúp", "XP-Sol-MenuHelp",
+     lambda s: (solitaire(s, **SOL_PLAY, menu=False), bar_drop(s, "sol", "sol_help", 1)), "XPSolMenuHelp"),
+    ("Dò mìn · thanh menu", "XP-Mines-Bar", lambda s: mines(s, **_mines_from_design("XP-Mines-Play")), "XPMinesBar"),
+    ("Dò mìn › Trò chơi", "XP-Mines-MenuGame",
+     lambda s: mines(s, **_mines_from_design("XP-Mines-Play"), drop="mines_game", drop_hover=0), "XPMinesMenuGame"),
+    ("Dò mìn › Trợ giúp", "XP-Mines-MenuHelp",
+     lambda s: mines(s, **_mines_from_design("XP-Mines-Play"), drop="mines_help", drop_hover=1), "XPMinesMenuHelp"),
 ]
 
 SCREENS = [

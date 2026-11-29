@@ -1677,12 +1677,13 @@ void test_menu_bar() {
     TEST_ASSERT_EQUAL(-1, XPCore::menuBarHit(tm, 5, 200, 45));
     TEST_ASSERT_EQUAL(0, XPCore::menuBarHit(Sol::kMenuChars, 2, 20, 30));
     // P-2026-11-29.37: Xếp bài › Trò chơi is a drop-down now.
-    Drop::Ctx c;
+    Drop::Ctx c{};
     InputCore::Scene s;
     s.menu = XPCore::MENU_DROP;
-    s.drop = Drop::build(Drop::M_SOL_GAME, c);
-    TEST_ASSERT_EQUAL(2, s.drop.x); TEST_ASSERT_EQUAL(39, s.drop.y); TEST_ASSERT_EQUAL(112, s.drop.w);
-    TEST_ASSERT_EQUAL(86, s.drop.h);
+    s.drop = Drop::M_SOL_GAME;
+    const Drop::Built sg = Drop::build(Drop::M_SOL_GAME, c);
+    TEST_ASSERT_EQUAL(2, sg.x); TEST_ASSERT_EQUAL(39, sg.y); TEST_ASSERT_EQUAL(112, sg.w);
+    TEST_ASSERT_EQUAL(86, sg.h);
     InputCore::Action a = InputCore::leftClick(s, 30, 39 + 2 + 8, false);
     TEST_ASSERT_EQUAL(InputCore::ACT_DROP, a.kind);
     TEST_ASSERT_EQUAL(Drop::L_NEWGAME, a.arg);
@@ -1695,7 +1696,7 @@ void test_menu_bar() {
 // P-2026-11-29.37 XP-Drop: every menu bar's drop-downs — place, rows, the window's state, mouse and keys.
 void test_drop_menus() {
     using namespace Drop;
-    Ctx c;
+    Ctx c{};
     // Explorer: Tệp (2, 39, 95×103), Công cụ / Trợ giúp kept right ≤ 236 (78, 85).
     Built f = build(M_EX_FILE, c);
     TEST_ASSERT_EQUAL(2, f.x); TEST_ASSERT_EQUAL(95, f.w); TEST_ASSERT_EQUAL(103, f.h);
@@ -1727,6 +1728,7 @@ void test_drop_menus() {
     TEST_ASSERT_EQUAL(4, back.x); TEST_ASSERT_EQUAL(62, back.y); TEST_ASSERT_EQUAL(38, back.h);
     TEST_ASSERT_EQUAL(127, build(M_EX_VIEWS, c).x);
     // Trình quản lý tác vụ › Xem: Tốc độ cập nhật ▸ opens left (16, 56, 81×72), • Thường.
+    c.tmSpeed = 1;                                                   // Thường
     Built tv = build(M_TM_VIEW, c);
     TEST_ASSERT_EQUAL(94, tv.x);
     TEST_ASSERT_EQUAL(M_TM_SPEED, subOf(tv, 1));
@@ -1763,7 +1765,8 @@ void test_drop_menus() {
     TEST_ASSERT_NOT_EQUAL(ACT_DROP_OPEN, leftClick(s, 70, 30, false).kind);
     s.modal = false;
     s.menu = XPCore::MENU_DROP;
-    s.drop = build(M_EX_VIEW, c);
+    s.drop = M_EX_VIEW;
+    s.dropCtx = c;
     TEST_ASSERT_EQUAL(ACT_DROP_OPEN, leftClick(s, 10, 30, false).kind);
     TEST_ASSERT_EQUAL(ACT_MENU_CLOSE, leftClick(s, 70, 30, false).kind);
     TEST_ASSERT_EQUAL(ACT_MENU_CLOSE, leftClick(s, 220, 180, false).kind);
@@ -1785,13 +1788,14 @@ void test_drop_menus() {
     // Trình quản lý tác vụ › Xem › Tốc độ ▸: → opens the sub-menu, its item chosen, Esc closes only it.
     Scene t;
     t.menu = XPCore::MENU_DROP;
-    t.drop = tv;
+    t.drop = M_TM_VIEW;
+    t.dropCtx = c;
     t.hover = 1;
     a = keyAction(t, KEY_RIGHT, 0, false);
     TEST_ASSERT_EQUAL(ACT_DROP_HOVER, a.kind);
     TEST_ASSERT_EQUAL(M_TM_SPEED, a.x);
     TEST_ASSERT_EQUAL(0, a.y);
-    t.dropSub = sp;
+    t.dropSub = M_TM_SPEED;
     t.fitem = 2;
     TEST_ASSERT_EQUAL(L_LOW, keyAction(t, KEY_ENTER, 0, false).arg);
     a = leftClick(t, 30, 56 + 2 + 8, false);
@@ -1800,6 +1804,29 @@ void test_drop_menus() {
     a = keyAction(t, KEY_ESC, 0, false);
     TEST_ASSERT_EQUAL(ACT_DROP_HOVER, a.kind);
     TEST_ASSERT_EQUAL(M_NONE, a.x);
+    // Máy tính bỏ túi › Sửa › Chép / Dán, Xem › Nhóm chữ số (XP-Calc-MenuEdit / -MenuView).
+    CalcCore::State k;
+    CalcCore::press(k, 1); CalcCore::press(k, 1 + 6); CalcCore::press(k, 1 + 12);   // 7 4 1
+    CalcCore::copy(k);
+    TEST_ASSERT_TRUE(k.hasClip);
+    CalcCore::press(k, CalcCore::KEY_C);
+    TEST_ASSERT_TRUE(k.hasClip);                                     // C keeps the clipboard
+    CalcCore::paste(k);
+    TEST_ASSERT_EQUAL_STRING("741.", CalcCore::viewOf(k, -1).display);
+    k.group = true;
+    CalcCore::press(k, 2); CalcCore::press(k, 3);                    // 8 9 → 74189
+    TEST_ASSERT_EQUAL_STRING("74,189.", CalcCore::viewOf(k, -1).display);
+    char g[24];
+    CalcCore::groupDigits("-1234567.5", g); TEST_ASSERT_EQUAL_STRING("-1,234,567.5", g);
+    CalcCore::groupDigits("12.", g);        TEST_ASSERT_EQUAL_STRING("12.", g);
+    // Dò mìn under its menu bar (XP-Mines-Bar): 15-px cells from (52, 75), the face at (107, 43).
+    TEST_ASSERT_EQUAL(0, Mines::cellAt(52, 75));
+    TEST_ASSERT_EQUAL(1, Mines::cellAt(67, 75));
+    TEST_ASSERT_EQUAL(80, Mines::cellAt(52 + 15 * 8 + 14, 75 + 15 * 8 + 14));
+    TEST_ASSERT_EQUAL(-1, Mines::cellAt(52 + 15 * 9, 80));
+    TEST_ASSERT_TRUE(Mines::faceAt(110, 50));
+    TEST_ASSERT_FALSE(Mines::faceAt(110, 35));
+    TEST_ASSERT_EQUAL(M_MINES_GAME, barMenuAt(XPCore::PROG_MINES, 20, 30));
 }
 
 // P-2026-11-29.36 XP-Photo-Viewer / -Slideshow: the window's buttons, the slide show's bar and keys.
@@ -2016,12 +2043,13 @@ void test_note_wrap_scroll() {
     fileName("my app!", f, sizeof(f));
     TEST_ASSERT_EQUAL_STRING("my_app_", f);
     // Ghi chú's Tệp menu (a drop-down since P-2026-11-29.37): Mở... (item 1), Thoát (item 5)
-    Drop::Ctx dc;
+    Drop::Ctx dc{};
     InputCore::Scene sc;
     sc.menu = XPCore::MENU_DROP;
-    sc.drop = Drop::build(Drop::M_NOTE_FILE, dc);
-    TEST_ASSERT_EQUAL(122, sc.drop.w);
-    TEST_ASSERT_EQUAL(120, sc.drop.h);
+    sc.drop = Drop::M_NOTE_FILE;
+    sc.dropCtx = dc;
+    TEST_ASSERT_EQUAL(122, Drop::build(Drop::M_NOTE_FILE, dc).w);
+    TEST_ASSERT_EQUAL(120, Drop::build(Drop::M_NOTE_FILE, dc).h);
     TEST_ASSERT_EQUAL(Drop::L_OPENDOTS, InputCore::leftClick(sc, 30, 39 + 2 + 17 + 8, false).arg);
     TEST_ASSERT_EQUAL(InputCore::ACT_NONE, InputCore::leftClick(sc, 30, 39 + 2 + 8, false).kind);   // Mới: dim
     const InputCore::Action ex = InputCore::leftClick(sc, 30, 39 + 2 + 5 * 17 + 2 * 7 + 8, false);
@@ -2312,12 +2340,12 @@ void test_mines_view() {
     TEST_ASSERT_EQUAL(FACE_COOL, faceOf("cool"));
     TEST_ASSERT_EQUAL(-1, faceOf("sad"));
     TEST_ASSERT_EQUAL_STRING("dead", faceName(FACE_DEAD));
-    // Cells (48 + 16c, 64 + 16r).
-    TEST_ASSERT_EQUAL(0, cellAt(48, 64));
-    TEST_ASSERT_EQUAL(10, cellAt(48 + 16 + 15, 64 + 16));
-    TEST_ASSERT_EQUAL(80, cellAt(48 + 16 * 8 + 15, 64 + 16 * 8 + 15));
-    TEST_ASSERT_EQUAL(-1, cellAt(47, 70));
-    TEST_ASSERT_EQUAL(-1, cellAt(48 + 144, 70));
+    // Cells (52 + 15c, 75 + 15r) — P-2026-11-29.37, under the menu bar.
+    TEST_ASSERT_EQUAL(0, cellAt(52, 75));
+    TEST_ASSERT_EQUAL(10, cellAt(52 + 15 + 14, 75 + 15));
+    TEST_ASSERT_EQUAL(80, cellAt(52 + 15 * 8 + 14, 75 + 15 * 8 + 14));
+    TEST_ASSERT_EQUAL(-1, cellAt(51, 80));
+    TEST_ASSERT_EQUAL(-1, cellAt(52 + 135, 80));
     // LEDs: 010, -01, capped 999.
     uint8_t d[3];
     ledDigits(10, d);
@@ -2937,7 +2965,7 @@ void test_mines_on_device() {
     v = viewOf(w, 6000);
     TEST_ASSERT_EQUAL(0, v.left);
     TEST_ASSERT_EQUAL(FACE_COOL, v.face);
-    TEST_ASSERT_TRUE(faceAt(110, 30));
+    TEST_ASSERT_TRUE(faceAt(110, 44));
 }
 
 // Stage 5: the 4 XP programs worked out on the device.

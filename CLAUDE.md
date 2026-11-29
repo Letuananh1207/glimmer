@@ -149,10 +149,15 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   + the pointer while the mouse moves, gone after 3 s) steps every `channelSec`. Ảnh trước asks the app
   `/p/<key>/prev?before=<id>` (an older app: 404 → stays). Start / desktop (P-.36): see Start lists; the Recycle Bin sits
   in the bottom-right corner (206, 158); **XP's menu bar** (`XP::menuBar`, `XPCore::menuBarX/Hit`, items 7 × chars + 8
-  wide, (2, 22, 236×18)) on Máy tính bỏ túi (Sửa · Xem · Trợ giúp), Xếp bài (Trò chơi · Trợ giúp — Trò chơi =
-  `MENU_SOL_GAME`: Ván mới · Rút bài / Tùy chọn... dim · Thoát) and Trình quản lý tác vụ (Tệp · Tùy chọn · Xem · Cửa sổ ·
-  Trợ giúp; `XP::tabs(..., top 44)`, page 134 tall, gauges 4 steps); only Trò chơi's dropdown is drawn — the others do
-  nothing yet; Start › Đăng xuất → `MENU_LOGOFF` box → logged off = the `LogOn` channel (XP's
+  wide, (2, 22, 236×18)) on Máy tính bỏ túi (Sửa · Xem · Trợ giúp), Xếp bài (Trò chơi · Trợ giúp) and Trình quản lý tác vụ
+  (Tệp · Tùy chọn · Xem · Cửa sổ · Trợ giúp; `XP::tabs(..., top 44)`, page 134 tall, gauges 4 steps), Explorer, Ghi chú,
+  Dò mìn. **Drop-downs** (P-2026-11-29.37 XP-Drop): one kind `MENU_DROP` + `Menu.drop` (`Drop::Menu`), its sub-menu in
+  `Menu.folder` / `fitem`; rows in flash (`drop_core.h`: label id = command, `Drop::build(menu, Ctx)` fills dim / ✓ / •
+  from the window), drawn by `XPMenu::drop`, worked by `InputCore::dropClick` / `dropKey` and `main.cpp dropDo`; closing
+  repaints only the boxes + the bar (`XPMenu::dropRects`). `Drop::Built` / `Ctx` have no member defaults and `Scene` keeps
+  only the menu ids — a struct with defaults is copied from a RAM template (L-4 style, measured). Máy tính bỏ túi: Chép /
+  Dán (`State.clip`), Nhóm chữ số; Trình quản lý tác vụ: Thu nhỏ khi dùng (on), Tốc độ cập nhật 0.5 / 1 / 4 s / dừng,
+  Làm mới ngay, Cửa sổ › Thu nhỏ / Đưa lên trước (RAM only); Start › Đăng xuất → `MENU_LOGOFF` box → logged off = the `LogOn` channel (XP's
   welcome, `Display::drawLogOn`; its user tile → the desktop, Tắt máy tính → the turn-off box).
 - **Skills** (`src/data/skill_core.h`; R-SK-1/2, design 2026-11-25.3): several
   on at once, at least one — `Settings::skillsOn` CSV in `Skill::kAll` order
@@ -176,7 +181,8 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
 - **Dò mìn** (`ch_mines.cpp`, `mines_core.h`, P-2026-11-27.25): **the app keeps the game** (mines, flood
   open, win / loss); `POST /api/mines {board: 81 chars '.' 'F' 'P' '0'..'8' 'M' 'X' 'W', face, left, secs,
   run}` → the device repaints only the changed cells / face / LED and runs the seconds itself;
-  `/api/state` `mines` (present = this firmware draws it). No menu bar, no `?` (P-.25).
+  `/api/state` `mines` (present = this firmware draws it). No `?` (P-.25). P-2026-11-29.37: XP's menu bar Trò chơi ·
+  Trợ giúp, cells 15 px from (52, 75), counters (49, 42), face (107, 43); Trò chơi › Ván mới = the face.
 - **More XP programs** (P-2026-11-28.28–.32): **the app is the computer** — it keeps the state / arithmetic and
   sends a view; the device draws, repaints only what changed, and lights its own buttons under the cursor
   (`chXPointer` from `pointerTick`, XP's hot ring, `XP::pushButton`). Colour 16-px icons: `src/ui/xp_icons.h`
