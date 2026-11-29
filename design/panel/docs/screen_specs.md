@@ -1844,6 +1844,8 @@ Nguồn `source/Photo-Empty.dc.html` · ảnh `screens/@2x/PhotoEmpty.png`
 
 ## 17. Kiểu XP (Luna) — giao diện toàn máy
 
+> **P-2026-11-29.43 — hình nền từ ảnh kín màn:** Đặt làm hình nền = Kéo giãn (ảnh ×1,277, cắt 13 hàng trên / dưới), thay Giữa của P-.39 — xem mục XP-WallStretch.
+
 > **P-2026-11-29.42 — Trợ giúp và hỗ trợ:** cửa sổ XP Windows Help một khung (Mục lục, trang, liên kết, Quay lại), Start cột phải thêm Trợ giúp — xem mục XP-Help.
 
 > **P-2026-11-29.41 — FreeCell:** trò chơi mới của gói Giải trí (XP FreeCell, ván chia như Microsoft), Start › Trò chơi 3 mục — xem mục XP-FreeCell.
@@ -3152,6 +3154,8 @@ Claude = Clawd lớn); ô tên field (56, 54, 166×18) chữ (59, 56) — chỉ 
   vùng giờ (58, 131, 42×25) tô `#0F8BE8`; ô (20, 160) `Hiện đồng hồ` — **đổi được**: Áp dụng sáng; Áp dụng / OK → khay
   bỏ / hiện giờ (khay hẹp lại, nút cửa sổ giữ chỗ cũ).
 
+> **P-2026-11-29.43:** ảnh giờ **kéo giãn kín 240×214** (mục XP-WallStretch), không còn ở giữa trên #004E98.
+
 **Đặt làm hình nền** (`XPMenuSetWall`, `XPDeskPhotoCenter`): mục trong menu tệp ảnh (P-.33, nay sáng; menu (94, 100, 142))
 → như XP không hỏi: hình nền = ảnh 188 ở **giữa** (26, 13) trên nền `#004E98` (kiểu *Giữa* của XP; máy không co giãn);
 biểu tượng desktop + Thùng rác góc vẽ đè lên ảnh (bóng chữ như cũ). Thay hình nền đang có (kiểu 0 / 1 / 2). Thuộc tính
@@ -3256,6 +3260,21 @@ tắt).
 - **Chữ**: 12 trang (`@id Tiêu đề`, đoạn, `> id Nhãn` = liên kết): contents (Mục lục), input, desk, windows, explorer, calc,
   taskmgr, note, mines, sol, freecell, agent — nguyên văn `docs/help_pages.txt`; firmware chép vào flash, đọc từng dòng
   khi vẽ (không giữ trang trong RAM).
+
+### XP-WallStretch — hình nền từ ảnh kín màn (P-2026-11-29.43)
+
+> **P-2026-11-29.43 — Đặt làm hình nền = Kéo giãn (lấp đầy), thay Giữa của P-.39.** Người dùng 2026-11-29: "ảnh đặt làm
+> nền không khít toàn bộ màn hình". Nguồn `source/XP-Desk-PhotoStretch.dc.html` · ảnh `XPDeskPhotoStretch.png`. Token
+> `themeXP.wallpaperStretch`. XP: Thuộc tính màn hình › Vị trí *Kéo giãn*.
+
+- Ảnh 188×188 phóng **×240/188** (≈ 1,277) giữ tỉ lệ → 240×240, **cắt 13 hàng trên + 13 hàng dưới** → kín vùng desktop
+  (0, 0, 240×214). Không còn nền `#004E98` quanh ảnh.
+- Phóng gần nhất (nearest), ngay lúc giải mã: điểm gốc (sx, sy) phủ cột dx ∈ [⌊sx·240/188⌋, ⌊(sx+1)·240/188⌋) và hàng
+  dy ∈ [⌊sy·240/188⌋ − 13, ⌊(sy+1)·240/188⌋ − 13) (1 hoặc 2 điểm mỗi chiều); bỏ phần dy < 0 hoặc ≥ 214. Mỗi khối giải mã
+  16×16 → khối đích ≤ 21×21 (bộ đệm ≤ 21×21×2 B), đẩy một lần. Không giải mã thêm lần nào; vẽ lại dưới con trỏ chỉ giải
+  mã các khối chạm vùng vẽ lại (như cũ).
+- Biểu tượng desktop + Thùng rác vẽ đè như cũ. Áp cho mọi ảnh của Ảnh của tôi (ảnh của bạn và ảnh mẫu).
+- Thuộc tính màn hình › Màn nền: mục là `<tệp> (kéo giãn)` thay `(giữa)`; xem trước 1/4 = ảnh phóng thu nhỏ như vậy.
 
 ### XP-Pointer — con trỏ, mục sáng, nút hot, tắt máy (app là chuột / bàn phím / nút nguồn)
 

@@ -5,6 +5,18 @@ màn và việc cần làm — không ghi đường dẫn file hay cách code. P
 
 ---
 
+## P-2026-11-29.43 — Hình nền từ ảnh kín toàn màn (Kéo giãn)
+
+- **Desktop** (`source/XP-Desk-PhotoStretch.dc.html`; `screen_specs.md` §17 mục XP-WallStretch; ảnh `XPDeskPhotoStretch.png`;
+  token `themeXP.wallpaperStretch`): Đặt làm hình nền (P-.39) giờ **kéo giãn** ảnh 188 → 240 (×1,277, giữ tỉ lệ), cắt 13
+  hàng trên + 13 hàng dưới → kín 240×214, như Vị trí *Kéo giãn* của XP; bỏ nền `#004E98` quanh ảnh.
+  - Máy phóng gần nhất ngay lúc giải mã (mỗi điểm → 1 hoặc 2 điểm; khối 16×16 → ≤ 21×21), không cần app.
+- Đổi luật: kiểu hình nền 3 = ảnh **kéo giãn** (thay ảnh ở giữa); Thuộc tính màn hình ghi `<tệp> (kéo giãn)`.
+
+**Việc cần làm trong code:**
+- Desktop: vẽ ảnh hình nền kéo giãn kín 240×214 theo công thức trong đặc tả (vẽ lại dưới con trỏ chỉ các khối chạm vùng);
+  xem trước trong Thuộc tính màn hình theo cùng cách; nhãn `(kéo giãn)`.
+
 ## P-2026-11-29.42 — Trợ giúp và hỗ trợ
 
 - **Cửa sổ Trợ giúp và hỗ trợ** (chương trình hệ thống mới; `source/XP-Help-Contents|Mines|Input.dc.html`;

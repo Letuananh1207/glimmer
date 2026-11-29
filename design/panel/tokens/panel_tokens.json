@@ -4926,6 +4926,25 @@
       },
       "pages": "docs/help_pages.txt",
       "since": "P-2026-11-29.42"
+    },
+    "wallpaperStretch": {
+      "xp": "Display Properties › Position: Stretch",
+      "scale": "240/188",
+      "cropTop": 13,
+      "cropBottom": 13,
+      "dest": [
+        0,
+        0,
+        240,
+        214
+      ],
+      "filter": "nearest",
+      "block": {
+        "src": 16,
+        "dstMax": 21
+      },
+      "replaces": "properties.wallpaperCenter (P-2026-11-29.39)",
+      "since": "P-2026-11-29.43"
     }
   }
 }
