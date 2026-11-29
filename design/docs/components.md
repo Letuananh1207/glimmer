@@ -61,3 +61,7 @@
 | `ScanViewfinder` | **2026-11-28.12:** khung ngắm 240 bo 12, góc 34 nét 4, phủ ngoài 50 %; màu góc theo trạng thái (ink / mint / coral), vạch quét `clawd`. §10. |
 | `SavedPasswordsSheet` | **2026-11-28.12:** bảng dưới liệt kê mạng có mật khẩu đã nhớ, mỗi dòng nút Quên (hỏi lại trước khi quên). §5. |
 | `TypingStrip` | **2026-11-29.16:** dải trên bàn phím điện thoại khi gõ chữ: gợi ý + nút Xong, ô "ĐÃ GỬI" chữ vừa gửi (giữ phần cuối) + con trỏ. §8. |
+| `VideoRow` | **2026-11-29.17:** dòng kho video — hình nhỏ 96×72 + thời lượng, tên 2 dòng, thời lượng · dung lượng, nút ▶ tròn 44 (`skillVideoTint`) và nút xoá 44; kiểu đang phát (viền + nhãn ĐANG PHÁT, nút đặc pause), kiểu firmware cũ (▶ mờ), kiểu đang chép (phủ + vòng xoay + thanh %). §11. |
+| `NowPlayingBar` | **2026-11-29.17:** thanh trình phát dính đáy khi máy đang phát video — vạch tiến độ 3, hình nhỏ 64×48, nhãn + tên + thời gian, nút âm lượng 44, nút chính 48; kiểu tạm dừng / đệm / mất máy. Chạm → `PlayerSheet`. §11. |
+| `PlayerSheet` | **2026-11-29.17:** bảng dưới trình phát: hình trên máy 240×180, thanh tua, lùi / phát / tới, âm lượng, Dừng phát. §11. |
+| Icon dock | **2026-11-29.17:** + `icons/dock-video.svg` (phim 16×11). |

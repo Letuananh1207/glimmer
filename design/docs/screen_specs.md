@@ -22,6 +22,8 @@ Mỗi màn có một prop `state` trong `source/<Màn>.dc.html` để chọn tr�
 
 ## 2. Màn hình — `DashboardScreen` (Dashboard.png, DashboardEmpty.png, DashboardStale.png, DashboardSetup.png, DashboardLoading.png, DashboardWeather.png, DashboardWeatherNoLocation.png, DashboardClock.png, DashboardSingle.png, DashboardPhoto.png, DashboardPhotoEmpty.png, DashboardPhotoFull.png, DashboardPhotoAdd.png, DashboardPhotoDelete.png, DashboardPhotoDeleting.png, DashboardPhotoDeleteError.png, DashboardLibrary.png, DashboardLibraryFew.png, DashboardLibraryEight.png, DashboardLibraryEmpty.png, DashboardLibraryOffline.png, DashboardLibraryAdding.png, DashboardLibraryAddError.png, DashboardLibraryDelete.png, DashboardLibraryDeleting.png, DashboardLibraryDeleteError.png)
 
+> **2026-11-29.17 — Tab Video** (phiếu `app/docs/phieu_thiet_ke/2026-11-29-kho-video.md`): skill Video bật → tab **Video** ngay sau Ảnh (icon `icons/dock-video.svg` phim 16×11 ×1,25, vạch `skillVideo`). Với 5 tab: lưới 5 cột, chữ tab 11. Thân tab = Kho video, vẽ ở artboard riêng — §11.
+
 > **2026-11-28.11 — Tab Ảnh thành Kho ảnh** (phiếu `app/docs/phieu_thiet_ke/2026-11-27-kho-anh.md`; luật R-AK-1…5): khi `/api/state` có `photo_source`, tab Ảnh hiện
 > kho ảnh trên điện thoại (không giới hạn) thay cho "ảnh trên thiết bị". Không có `photo_source` (firmware cũ) → tab Ảnh giữ
 > nguyên các trạng thái `photo*` bên dưới (R-AK-5). Prop `state` thêm `library` (23 ảnh, online), `libraryFew` (5),
@@ -216,6 +218,8 @@ Mỗi màn có một prop `state` trong `source/<Màn>.dc.html` để chọn tr�
   (working) hoặc nút `commonRetry` (failed) / `wifiDoneButton` (done). Đang làm thì không quay lại được.
 
 ## 6. Skill — `SkillsScreen` (Skills.png, SkillsSwitching.png, SkillsError.png, SkillsLegacy.png, SkillsLastOne.png, SkillsPhotoHint.png, SkillsPhotoFirmware.png, SkillsFunOn.png, SkillsFunSending.png, SkillsFunFw.png, SkillsFunLastOne.png)
+
+> **2026-11-29.17 — Dòng skill Video** (phiếu `app/docs/phieu_thiet_ke/2026-11-29-kho-video.md`): `SkillRow` cuối danh sách (sau Giải trí), **mặc định tắt**: icon `dock-video` 24 muted (bật: `skillVideo`, ô `skillVideoTint`), tên `skillVideoName`, mô tả `skillVideoDesc`. Mọi trạng thái có danh sách thêm dòng này, chiều cao khung không đổi. Firmware chưa có `media` → kiểu "cần firmware" như Ảnh / Giải trí. Ảnh `Skills*.png` chụp lại (trừ `SkillsLegacy`).
 
 > **2026-11-28.14 — Sửa chữ cũ:** `skillsSubtitle` → "Mỗi skill bật là một chương trình trên máy."; `skillsOrderNote` → "Mỗi skill bật thêm chương trình vào desktop và Start của thiết bị. Thẻ cần duyệt vẫn chen ngang mọi màn." (thiết bị không còn dock / tự xoay, P-2026-11-26.14). Bố cục không đổi; ảnh `Skills*.png` chụp lại.
 
@@ -544,3 +548,51 @@ Mỗi màn có một prop `state` trong `source/<Màn>.dc.html` để chọn tr�
   - `noCamera`: thay camera là nền `#0B0A0E`, giữa (trên bảng): icon camera 56 muted, `wifiScanCameraTitle` 16/700,
     `wifiScanCameraBody` 13 inkDim. Bảng: nút chính `wifiScanAllowCamera` (icon camera) → hộp xin quyền; nút viền
     `wifiScanOpenSettings` (khi bị từ chối hẳn); `wifiScanManual`.
+
+## 11. Kho video — tab Video của Số liệu (Video.png, VideoEmpty.png, VideoAdding.png, VideoErrFormat.png, VideoErrFull.png, VideoDelete.png, VideoPlaying.png, VideoPaused.png, VideoBuffering.png, VideoOffline.png, VideoPlayer.png, VideoBackground.png, VideoOldFw.png)
+
+> **2026-11-29.17 — Màn mới** (phiếu `app/docs/phieu_thiet_ke/2026-11-29-kho-video.md`; đi cùng panel P-2026-11-29.46 Windows Media Player): điện thoại là **bộ nhớ và loa** của
+> máy. Video chép vào kho của app; máy phát thì app giải mã, gửi hình 160×120 sang máy, tiếng ra loa điện thoại. Chung đầu màn +
+> thanh tab với Số liệu (§2). Prop `state`: `normal`, `empty`, `adding`, `errFormat`, `errFull`, `delete`, `playing`, `paused`,
+> `buffering`, `offline`, `player`, `background`, `oldFw`. Khung 844 (`normal`, `empty`), 900 (`adding`), 960 (`delete` và khi có
+> thanh trình phát), 990 (lỗi), 1000 (`oldFw`).
+
+- **Thẻ KHO VIDEO** (`panel`, bo 14, lề 16 ngang 6 dọc, đệm 16 16 8): nhãn `videoLibraryLabel` + `videoLibraryMeta` phải (label muted).
+  - **Dòng trạng thái** (`panel2` bo 10, đệm 10 12, cách trên 12): chấm 8 + chữ 12 ink — `videoFreeSpace` (chấm muted),
+    `videoStatusPlaying` (mint), `videoStatusPaused` (amber), `videoStatusOldFw` (amber).
+  - **Nút `videoAdd`** (cách trên 12): rộng hết, cao ≥ 52, bo 12, viền đứt 1,5 `skillVideo`, nền `skillVideoWash`, "+" 22 +
+    chữ 14/700 `skillVideo` → bộ chọn video của Android (chỉ video).
+  - **`VideoRow`** (mới nhất trên; cao ≥ 88, đệm 8 0, kẻ trên 1 `line`, cách 12): hình nhỏ 96×72 bo 8 (khung ở giây thứ 1) +
+    thời lượng góc dưới phải (10/700 ink trên `bg` 80 %, bo 4); tên 14/700 ink tối đa 2 dòng; `videoRowMeta` 12 muted; nút ▶
+    tròn 44 nền `skillVideoTint` icon play 24 `skillVideo` (`videoPlayOnDeviceA11y`) → máy phát video này; nút xoá 44 icon 24
+    muted (`videoDeleteA11y`) → `delete`.
+  - Video đang phát / tạm dừng: hình nhỏ viền trong 2 `skillVideo` + nhãn `videoPlayingBadge` (9/700 `bg` trên `skillVideo`, góc
+    trên trái); nút ▶ thành nút đặc `skillVideo` icon pause (play khi tạm dừng) màu `bg`; dòng phụ `skillVideo`.
+- **Ghi chú** dưới thẻ: icon tv 12 `skillVideo` + `videoNote` 12 muted.
+- **`empty`**: thẻ, `videoLibraryEmptyMeta`; giữa: phim pixel 48 muted, `videoEmptyTitle` 16/700, `videoEmptyBody` 13 inkDim, nút
+  chính `videoAdd` cao 48 bo 24 nền `skillVideo` chữ `bg`.
+- **`adding`**: dòng đầu danh sách = video đang chép: hình nhỏ phủ `bg` 62 % + vòng xoay 24 `skillVideo`; tên 1 dòng;
+  `videoCopying` 12 inkDim; thanh 4 bo 2 `panel2` / `skillVideo`; nút chữ `commonCancel` 13 inkDim. Meta kho đếm cả video này.
+- **`errFormat` / `errFull`**: thẻ báo `panel2` bo 14 trên thẻ kho (như Kho ảnh): `videoAddFormatTitle` / `videoAddFullTitle` 14/700
+  coral, thân 13 inkDim, nút chữ `clawd` `videoAddPickOther` / `commonRetry`. Không có dòng nào mới.
+- **`delete`**: hộp thoại 312 bo 20 đệm 24 trên `scrim`: `videoDeleteTitle` 18/700; hình nhỏ 96×72 + `videoDeleteBody` 13 inkDim;
+  `commonCancel` inkDim / `videoDeleteConfirm` coral 700. Chỉ xoá bản trong kho (video gốc trong thư viện giữ nguyên). Đang phát video
+  đó → máy dừng trước.
+- **`NowPlayingBar`** (khi máy đang phát; dính đáy, trên mọi thứ, nền `panel`, kẻ trên 1 `line`): vạch tiến độ 3 (`panel2` /
+  `skillVideo`, muted khi mất máy); hàng đệm 10 12 14 16: nút rộng (hình nhỏ 64×48 + nhãn 11 + tên 13/700 1 dòng + `videoTime` 11
+  muted) → `player`; nút âm lượng 44 icon 24 inkDim → `player`; nút chính tròn 48 `skillVideo` icon pause / play `bg`.
+  Nhãn: `videoNowPlaying` muted (`playing`), `videoPaused` muted (`paused`), `videoBuffering` amber + vòng xoay 28 thay nút
+  chính (`buffering`), `videoDeviceLost` coral + nút chữ `commonRetry` `clawd` + nút chính mờ (`offline`; tiếng dừng ngay). Thân
+  tab chừa 96 dưới cùng. Thanh này cũng nằm trên thanh điều hướng dưới ở các tab chính khi đang phát.
+- **`player`** (bảng dưới, `scrim`, `panel` bo trên 20, đệm 8 20 24, cách 14): tay nắm; `videoNowPlaying` (label) + nút ⌄ 44
+  (`videoCollapse`); ô hình 240×180 bo 10 viền `line` = khung đang gửi sang máy + `videoDeviceFrame` 11 muted; tên 16/700 +
+  `videoPlayerSub` 12 muted; thanh tua (rãnh 4 `panel2`, phần đã phát `skillVideo`, nút 18 ink, vùng chạm 44) + thời gian 11 muted
+  hai đầu; hàng nút: lùi 10 s 48 · tạm dừng / phát 64 `skillVideo` · tới 10 s 48; hàng âm lượng: icon loa nhỏ 20, thanh như
+  thanh tua, icon loa 20, số % 12 inkDim (âm lượng của trình phát trong app); nút viền `videoStop` cao 48 bo 24 (icon stop 18) →
+  máy dừng, thanh biến mất.
+- **`background`**: app ở nền → thông báo trình phát cố định của Android (MediaStyle, vẽ trung tính): `videoNotifTitle`, tên
+  video, tên máy, lùi / tạm dừng / tới / `videoStop`, thanh tiến độ; ảnh nền = hình nhỏ. Tiếng và hình tiếp tục.
+- **`oldFw`** (firmware không báo `media`): thẻ báo amber (`role=status`) `videoOldFwTitle` + `videoOldFwBody` + nút chữ
+  `videoOldFwAction` → Thiết bị; dòng trạng thái `videoStatusOldFw`; nút ▶ mờ 38 % nền `panel2` (`videoOldFwPlayA11y`); thêm /
+  xoá vẫn dùng được.
+- Skill video tắt → không có tab Video (R-SK).

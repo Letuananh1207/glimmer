@@ -157,6 +157,18 @@
     "keyPressed": {
       "value": "#1D1924",
       "use": "Mặt phím / nút chuột đang bấm"
+    },
+    "skillVideo": {
+      "value": "#C385FF",
+      "use": "Màu nhấn skill Video (= lilac, trùng skillMusic — Nhạc chưa có gói): tab Video, nút ▶, thanh trình phát"
+    },
+    "skillVideoTint": {
+      "value": "rgba(195, 133, 255, 0.16)",
+      "use": "Nền ô icon skill Video; nền nút ▶ Phát trên máy"
+    },
+    "skillVideoWash": {
+      "value": "rgba(195, 133, 255, 0.08)",
+      "use": "Nền nút viền đứt \"+ Thêm video\""
     }
   },
   "font": {

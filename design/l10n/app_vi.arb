@@ -2487,5 +2487,268 @@
   "keyKeyboardNeedUpdateA11y": "Bàn phím — máy cần cập nhật để gõ chữ",
   "@keyKeyboardNeedUpdateA11y": {
     "description": "Nhãn đọc màn hình khi khoá"
+  },
+  "skillVideoName": "Video",
+  "@skillVideoName": {
+    "description": "Tên skill / tab Video (2026-11-29.17)"
+  },
+  "skillVideoDesc": "Video từ điện thoại",
+  "@skillVideoDesc": {
+    "description": "Mô tả dòng skill Video (2026-11-29.17)"
+  },
+  "videoLibraryLabel": "KHO VIDEO",
+  "@videoLibraryLabel": {
+    "description": "Nhãn thẻ kho (2026-11-29.17)"
+  },
+  "videoLibraryMeta": "{count} video · {size}",
+  "@videoLibraryMeta": {
+    "description": "Góc phải nhãn kho: số video, tổng dung lượng (2026-11-29.17)",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "videoLibraryEmptyMeta": "chưa có video",
+  "@videoLibraryEmptyMeta": {
+    "description": "Góc phải nhãn kho khi trống (2026-11-29.17)"
+  },
+  "videoFreeSpace": "Điện thoại còn trống {size}",
+  "@videoFreeSpace": {
+    "description": "Dòng trạng thái khi không phát (2026-11-29.17)",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "videoStatusPlaying": "Máy đang phát · tiếng ra loa điện thoại",
+  "@videoStatusPlaying": {
+    "description": "Dòng trạng thái khi đang phát (chấm mint) (2026-11-29.17)"
+  },
+  "videoStatusPaused": "Máy đã tạm dừng · {pos} / {dur}",
+  "@videoStatusPaused": {
+    "description": "Dòng trạng thái khi tạm dừng (chấm amber) (2026-11-29.17)",
+    "placeholders": {
+      "pos": {
+        "type": "String"
+      },
+      "dur": {
+        "type": "String"
+      }
+    }
+  },
+  "videoStatusOldFw": "Máy chưa có Windows Media Player",
+  "@videoStatusOldFw": {
+    "description": "Dòng trạng thái firmware cũ (chấm amber) (2026-11-29.17)"
+  },
+  "videoAdd": "Thêm video",
+  "@videoAdd": {
+    "description": "Nút viền đứt đầu kho / nút chính khi trống (2026-11-29.17)"
+  },
+  "videoEmptyTitle": "Chưa có video",
+  "@videoEmptyTitle": {
+    "description": "Kho trống (2026-11-29.17)"
+  },
+  "videoEmptyBody": "Thêm video từ thư viện điện thoại. Video nằm trên điện thoại; khi máy phát, điện thoại gửi hình sang máy và phát tiếng ra loa điện thoại.",
+  "@videoEmptyBody": {
+    "description": "Kho trống (2026-11-29.17)"
+  },
+  "videoNote": "Video nằm trên điện thoại. Khi máy phát, điện thoại gửi hình sang máy và phát tiếng ra loa điện thoại.",
+  "@videoNote": {
+    "description": "Ghi chú dưới thẻ kho (2026-11-29.17)"
+  },
+  "videoRowMeta": "{dur} · {size}",
+  "@videoRowMeta": {
+    "description": "Dòng phụ mỗi video (2026-11-29.17)",
+    "placeholders": {
+      "dur": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "videoPlayOnDeviceA11y": "Phát {name} trên máy",
+  "@videoPlayOnDeviceA11y": {
+    "description": "Nút ▶ mỗi dòng (2026-11-29.17)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "videoDeleteA11y": "Xoá {name} khỏi kho",
+  "@videoDeleteA11y": {
+    "description": "Nút xoá mỗi dòng (2026-11-29.17)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "videoPlayingBadge": "ĐANG PHÁT",
+  "@videoPlayingBadge": {
+    "description": "Nhãn trên hình nhỏ của video đang phát (2026-11-29.17)"
+  },
+  "videoCopying": "Đang chép vào kho · {percent}%",
+  "@videoCopying": {
+    "description": "Dòng đang thêm (2026-11-29.17)",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "videoAddFormatTitle": "Video này không mở được",
+  "@videoAddFormatTitle": {
+    "description": "Thẻ lỗi định dạng (coral) (2026-11-29.17)"
+  },
+  "videoAddFormatBody": "„{name}“ dùng định dạng điện thoại không giải mã được. Chọn video MP4 (H.264) khác.",
+  "@videoAddFormatBody": {
+    "description": "Thẻ lỗi định dạng (2026-11-29.17)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "videoAddPickOther": "Chọn video khác",
+  "@videoAddPickOther": {
+    "description": "Nút chữ thẻ lỗi định dạng (2026-11-29.17)"
+  },
+  "videoAddFullTitle": "Điện thoại hết chỗ",
+  "@videoAddFullTitle": {
+    "description": "Thẻ lỗi hết chỗ (coral) (2026-11-29.17)"
+  },
+  "videoAddFullBody": "Cần thêm {size} để chép „{name}“ vào kho. Xoá bớt video trong kho hoặc dọn điện thoại rồi thử lại.",
+  "@videoAddFullBody": {
+    "description": "Thẻ lỗi hết chỗ (2026-11-29.17)",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "videoDeleteTitle": "Xoá video khỏi kho?",
+  "@videoDeleteTitle": {
+    "description": "Hộp thoại xoá (2026-11-29.17)"
+  },
+  "videoDeleteConfirm": "Xoá",
+  "@videoDeleteConfirm": {
+    "description": "Nút coral hộp thoại xoá (2026-11-29.17)"
+  },
+  "videoDeleteBody": "„{name}“ bị xoá khỏi kho của app, trả lại {size}. Video gốc trong thư viện điện thoại vẫn còn.",
+  "@videoDeleteBody": {
+    "description": "Hộp thoại xoá (2026-11-29.17)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "videoNowPlaying": "Đang phát trên máy",
+  "@videoNowPlaying": {
+    "description": "Thanh trình phát / tiêu đề trình phát mở rộng / thông báo (2026-11-29.17)"
+  },
+  "videoPaused": "Đã tạm dừng",
+  "@videoPaused": {
+    "description": "Thanh trình phát khi tạm dừng (2026-11-29.17)"
+  },
+  "videoBuffering": "Đang đệm…",
+  "@videoBuffering": {
+    "description": "Thanh trình phát khi đệm (amber) (2026-11-29.17)"
+  },
+  "videoDeviceLost": "Máy mất kết nối",
+  "@videoDeviceLost": {
+    "description": "Thanh trình phát khi mất máy (coral); tiếng dừng (2026-11-29.17)"
+  },
+  "videoTime": "{pos} / {dur}",
+  "@videoTime": {
+    "description": "Thời gian phát (2026-11-29.17)",
+    "placeholders": {
+      "pos": {
+        "type": "String"
+      },
+      "dur": {
+        "type": "String"
+      }
+    }
+  },
+  "videoPlay": "Phát",
+  "@videoPlay": {
+    "description": "Nút phát (a11y) (2026-11-29.17)"
+  },
+  "videoPause": "Tạm dừng",
+  "@videoPause": {
+    "description": "Nút tạm dừng (a11y + thông báo) (2026-11-29.17)"
+  },
+  "videoVolume": "Âm lượng",
+  "@videoVolume": {
+    "description": "Nút / thanh âm lượng (2026-11-29.17)"
+  },
+  "videoBack10": "Lùi 10 giây",
+  "@videoBack10": {
+    "description": "Nút lùi (2026-11-29.17)"
+  },
+  "videoForward10": "Tới 10 giây",
+  "@videoForward10": {
+    "description": "Nút tới (2026-11-29.17)"
+  },
+  "videoStop": "Dừng phát",
+  "@videoStop": {
+    "description": "Nút dừng (trình phát mở rộng, thông báo) (2026-11-29.17)"
+  },
+  "videoCollapse": "Thu nhỏ trình phát",
+  "@videoCollapse": {
+    "description": "Nút ⌄ trình phát mở rộng (2026-11-29.17)"
+  },
+  "videoDeviceFrame": "Hình trên máy · 160×120",
+  "@videoDeviceFrame": {
+    "description": "Chú thích ô hình trong trình phát mở rộng (2026-11-29.17)"
+  },
+  "videoPlayerSub": "{host} · tiếng ra loa điện thoại",
+  "@videoPlayerSub": {
+    "description": "Dòng phụ dưới tên video trong trình phát mở rộng (2026-11-29.17)",
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "videoNotifTitle": "glimmer · Đang phát trên máy",
+  "@videoNotifTitle": {
+    "description": "Đầu thông báo trình phát Android (2026-11-29.17)"
+  },
+  "videoOldFwTitle": "Máy cần cập nhật để xem video",
+  "@videoOldFwTitle": {
+    "description": "Thẻ amber firmware cũ (2026-11-29.17)"
+  },
+  "videoOldFwBody": "Firmware trên máy chưa có Windows Media Player. Kho vẫn thêm, xoá được; nút Phát sáng lại sau khi cập nhật.",
+  "@videoOldFwBody": {
+    "description": "Thẻ amber firmware cũ (2026-11-29.17)"
+  },
+  "videoOldFwAction": "Cập nhật",
+  "@videoOldFwAction": {
+    "description": "Nút chữ → Thiết bị (2026-11-29.17)"
+  },
+  "videoOldFwPlayA11y": "Phát {name} trên máy — máy cần cập nhật",
+  "@videoOldFwPlayA11y": {
+    "description": "Nút ▶ mờ (2026-11-29.17)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

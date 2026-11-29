@@ -5,6 +5,39 @@ widget và việc cần làm — không ghi đường dẫn file hay cách code.
 
 ---
 
+## 2026-11-29.17 — Kho video: điện thoại là bộ nhớ và loa cho Windows Media Player trên máy
+
+- **Kho video · tab Video của `DashboardScreen`** (màn mới; `source/Video.dc.html`, `screen_specs.md` §11; ảnh `Video*.png`, 13 ảnh):
+  - Tab **Video** ngay sau Ảnh khi skill Video bật (5 tab → chữ 11, lưới 5 cột). Thẻ KHO VIDEO: dòng trạng thái (chỗ trống /
+    máy đang phát / tạm dừng / firmware cũ), nút "+ Thêm video", mỗi video một dòng: hình nhỏ 96×72 + thời lượng, tên, dung
+    lượng, nút ▶ phát trên máy, nút xoá.
+  - Trạng thái: trống, đang chép vào kho (%, Huỷ), lỗi "Video này không mở được", lỗi "Điện thoại hết chỗ", hỏi trước khi xoá
+    (chỉ xoá bản trong kho).
+  - **Thanh trình phát** dính đáy khi máy đang phát (cũng trên thanh điều hướng dưới ở các tab chính): đang phát / tạm dừng /
+    đang đệm / máy mất kết nối (tiếng dừng, Thử lại). Chạm → **trình phát mở rộng**: hình đang gửi sang máy, tua, lùi / tới
+    10 s, âm lượng, Dừng phát.
+  - App ở nền → **thông báo trình phát** cố định của Android (lùi / tạm dừng / tới / dừng, tiến độ).
+  - Firmware chưa có `media` → thẻ amber "Máy cần cập nhật để xem video" + Cập nhật → Thiết bị; nút ▶ mờ, kho vẫn dùng được.
+- **Skill · `SkillsScreen`** (§6; ảnh `Skills*.png` trừ `SkillsLegacy`): dòng **Video** (mặc định tắt) cuối danh sách, icon
+  `icons/dock-video.svg`.
+- **Token**: `skillVideo` (= lilac, trùng `skillMusic` — Nhạc chưa có gói; đổi nếu Nhạc làm thật), `skillVideoTint`,
+  `skillVideoWash`. **Chuỗi**: 45 khoá mới (`skillVideo…`, `video…`).
+- Phiếu: `app/docs/phieu_thiet_ke/2026-11-29-kho-video.md` (đi cùng `docs/phieu_panel/2026-11-29-windows-media-player.md`, panel P-2026-11-29.46)
+- Đổi luật: skill / gói mới `video`, mặc định tắt (R-SK-1: thêm video vào danh sách mặc định tắt, như photo / fun); kho video
+  theo cách R-AK (app là bộ nhớ, thiết bị không giữ video, không giới hạn số video — chỉ chỗ trống điện thoại) — phía code chốt
+  mã R-…
+- Cần firmware: `/api/state` `media {state, title, pos, dur}` (có = firmware có Windows Media Player); nhận nguồn video của app
+  (host / port / key như nguồn ảnh) và lấy khung JPEG 160×120 (`/v/<key>/list`, `/v/<key>/frame`); lệnh phát / tạm dừng / tua /
+  âm lượng / dừng từ cửa sổ trên máy gửi về app; `skills_on` nhận `video`.
+
+**Việc cần làm trong code:**
+- Kho video (tab Video): chép video chọn từ thư viện vào kho của app (tiến độ, huỷ), hình nhỏ ở giây thứ 1, thời lượng, dung
+  lượng; từ chối định dạng không giải mã được / thiếu chỗ bằng thẻ báo; xoá có hỏi (chỉ bản trong kho).
+- Phát trên máy: giải mã trên điện thoại thành chuỗi JPEG 160×120 ~10 hình/giây phục vụ cho máy, tiếng ra loa điện thoại, hình
+  theo tiếng; nhận lệnh từ máy (phát / tua / âm lượng) và gửi lệnh từ app.
+- `NowPlayingBar` (tab Video + trên thanh điều hướng dưới), `PlayerSheet`, thông báo trình phát Android khi ở nền; đệm / mất máy.
+- `SkillsScreen`: dòng Video; tab Video chỉ khi skill bật; firmware cũ → nút ▶ mờ + thẻ cập nhật.
+
 ## 2026-11-29.16 — Gõ chữ vào máy bằng bàn phím điện thoại
 
 - **Điều khiển · `KeyPad`** (`source/Control.dc.html`, `screen_specs.md` §8; ảnh `Control*.png`, 2 ảnh mới):

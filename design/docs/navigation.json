@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-29.16",
+  "version": "2026-11-29.17",
   "start": "Connect",
   "rule": "Chưa kết nối được thiết bị → Connect. Kết nối được → khung 4 tab: tab 1 = Control (điều khiển: ô màn thiết bị + nút), tab 2 = Skills, tab 3 = Settings, tab 4 = Device. Dashboard (Số liệu) là màn phụ đẩy từ Control, mở đúng tab của kênh đang hiện. Settings và Device dùng chung; Connect, WifiSetup, PhotoCrop ngoài khung tab.",
   "screens": {
@@ -102,6 +102,7 @@
         "order": [
           "agent",
           "photo",
+          "video",
           "weather",
           "clock",
           "chat"
@@ -112,14 +113,16 @@
         "weather": "Thời tiết hôm nay + 3 ngày; chưa có vị trí → nút sang Settings",
         "clock": "Giờ thiết bị, múi giờ, kiểu giờ, ban đêm",
         "photo": "Lưới ảnh trên thiết bị (GET /api/photos), ô + Thêm ảnh → bảng chọn nguồn → PhotoCrop; bấm ảnh → hỏi xoá (DELETE /api/photos). Hình thu nhỏ = bản sao app giữ của ảnh đã gửi",
-        "layout": "≥ 4 tab: icon trên, nhãn dưới (ô 56); 2–3 tab: icon cạnh nhãn (ô 48)"
+        "layout": "≥ 4 tab: icon trên, nhãn dưới (ô 56); 2–3 tab: icon cạnh nhãn (ô 48); 5 tab: chữ 11, lưới 5 cột (2026-11-29.17)",
+        "video": "Kho video (source/Video.dc.html): video trên điện thoại, ▶ phát trên máy, xoá; thanh trình phát khi đang phát"
       },
       "to": {
         "Settings": "Nút 'Đặt vị trí trong Cài đặt' (weatherNoLoc)",
         "PhotoCrop": "Bảng 'Thêm ảnh' → chọn trong thư viện / chụp ảnh (push)"
       },
       "route": "push từ Control, có nút quay lại, không thanh dưới; tên hiện \"Số liệu\"",
-      "photoTab": "Firmware có photo_source → tab Ảnh là Kho ảnh (state library*); không có → tab Ảnh như cũ (state photo*, ≤ 8 ảnh trên thiết bị, R-AK-5)"
+      "photoTab": "Firmware có photo_source → tab Ảnh là Kho ảnh (state library*); không có → tab Ảnh như cũ (state photo*, ≤ 8 ảnh trên thiết bị, R-AK-5)",
+      "videoTab": "Tab Video chỉ có khi skill video bật (R-SK); state ở artboard riêng source/Video.dc.html"
     },
     "Settings": {
       "source": "source/Settings.dc.html",
@@ -185,7 +188,8 @@
       ],
       "to": {
         "Device": "Nút 'Cập nhật firmware' (legacy) / nút 'Cập nhật' trên dòng skill cần firmware (photoFw)"
-      }
+      },
+      "note": "2026-11-29.17: dòng Video (mặc định tắt) đứng cuối."
     },
     "PhotoCrop": {
       "source": "source/PhotoCrop.dc.html",
@@ -272,6 +276,38 @@
       "rules": [
         "R-WF-4: chỉ nhận mã Wi-Fi mở có tên bắt đầu glimmer-setup; mã khác → wrongCode, không làm gì",
         "Đọc được → rung nhẹ, tự đóng (thay bằng màn Cài Wi-Fi ở bước đúng)"
+      ]
+    },
+    "Video": {
+      "source": "source/Video.dc.html",
+      "tabOf": "Dashboard",
+      "states": [
+        "normal",
+        "empty",
+        "adding",
+        "errFormat",
+        "errFull",
+        "delete",
+        "playing",
+        "paused",
+        "buffering",
+        "offline",
+        "player",
+        "background",
+        "oldFw"
+      ],
+      "to": {
+        "Device": "Nút 'videoOldFwAction' (oldFw)",
+        "Video.player": "Chạm thanh trình phát",
+        "Video.delete": "Nút xoá trên dòng"
+      },
+      "nowPlayingBar": "Khi máy đang phát: thanh trình phát dính đáy tab Video, và trên thanh điều hướng dưới ở Điều khiển / Skill / Cài đặt / Thiết bị",
+      "background": "App ra nền khi đang phát → thông báo trình phát cố định của Android (lùi / tạm dừng / tới / dừng); tiếng tiếp tục",
+      "rules": [
+        "R-AK-* theo cách kho ảnh: app là bộ nhớ, thiết bị không giữ video",
+        "Tiếng chỉ ra loa điện thoại; điện thoại là đồng hồ phát",
+        "Số liệu Claude / Codex vẫn do thiết bị tự lấy",
+        "Skill video tắt → không có tab"
       ]
     }
   },
@@ -367,6 +403,18 @@
         "pack": true,
         "icon": "icons/dock-fun.svg",
         "program": "Dò mìn"
+      },
+      {
+        "id": "video",
+        "name": "skillVideoName",
+        "accent": "skillVideo",
+        "dockTab": "video",
+        "pack": true,
+        "default": false,
+        "icon": "icons/dock-video.svg",
+        "program": "Media Player",
+        "device": "skills_on có video; nguồn video của app; /api/state media",
+        "needsFirmware": "media có trong /api/state"
       }
     ],
     "enabled": "Danh sách; ít nhất một; mặc định agent + weather + clock",
