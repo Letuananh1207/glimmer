@@ -161,3 +161,19 @@ bị là màn hình. Thiết bị xin, app trả; thiết bị giữ bản đệ
 | R-AK-3 | Bộ đệm trên thiết bị = **8 ảnh mới nhất** của kho (app tự chọn, không có nút ghim): ảnh rời khỏi 8 mới nhất thì xoá khỏi thiết bị, ảnh mới nhất còn thiếu thì tải lên (mới trước; thiết bị đầy / hết chỗ thì dừng). Ảnh trên thiết bị không do kho gửi (trang web, máy khác) không bao giờ bị xoá. | Kho 9 ảnh, thiết bị giữ 8 → thêm ảnh 10: xoá bản của ảnh cũ nhất trong 8, tải ảnh 10 | ok |
 | R-AK-4 | Kho được phục vụ trong mạng nhà (HTTP thường, cổng 8787, bận thì cổng khác) khi app đang mở và 2 phút sau khi app ra nền; đường dẫn có khoá ngẫu nhiên mỗi lần chạy app. Mở app / quay lại app / nối thiết bị → gửi thiết bị `{host, port, key}` (`POST /api/photos/source`), host = địa chỉ điện thoại cùng mạng với thiết bị. App vắng → thiết bị chiếu bộ đệm, 60 s sau xin lại. | Thiết bị 192.168.1.50, điện thoại 192.168.1.20 → `{host: 192.168.1.20, port: 8787, key: …}` | ok |
 | R-AK-5 | Firmware chưa có `photo_source` trong `/api/state` → không gửi nguồn, không đồng bộ bộ đệm; gửi ảnh như cũ (thẳng xuống thiết bị) và vẫn thêm vào kho. | Firmware 0.24 → gửi ảnh = `POST /api/photos` như trước | ok |
+
+## 11. Kho video (điện thoại là bộ nhớ và loa cho Windows Media Player)
+
+Bạn chốt 2026-11-29 (kế hoạch `docs/tasks/2026-11-29-thiet-ke-2026-11-29.17.md`, panel P-2026-11-29.46): video nằm trên
+điện thoại; máy (cửa sổ Windows Media Player) xin khung hình, tiếng ra loa điện thoại. Giao thức do firmware chốt
+(`src/data/media_core.h`). "Trải nghiệm xem tốt nhất" → khung được tách sẵn lúc chép vào kho.
+
+| Mã | Quy tắc | Ví dụ | App |
+| --- | --- | --- | --- |
+| R-VD-1 | Tab Video hiện khi gói **Giải trí (`fun`)** bật (Media Player trên máy thuộc Giải trí); không có gói `video` riêng, màn Skill không có dòng Video. | Giải trí tắt → không có tab Video | ok |
+| R-VD-2 | Mọi video người dùng thêm nằm trong **kho trên điện thoại** (`videos/<mã>/` + `videos.json`), không giới hạn số video (chỉ chỗ trống); mã tăng dần, không dùng lại; mới nhất ở trên. Xoá (có hỏi) = xoá bản trong kho, video gốc trong thư viện giữ nguyên; video đang phát → dừng trước. | Thêm video thứ 3 → mã 3, đứng đầu danh sách | ok |
+| R-VD-3 | Chép vào kho = chép file + đọc thời lượng + hình nhỏ ở giây thứ 1 + **tách 10 khung / giây** thành JPEG baseline 160×120 (≤ 10 KB mỗi khung). Có %; Huỷ giữa chừng không để lại gì. Không giải mã được → thẻ lỗi định dạng; thiếu chỗ → thẻ hết chỗ; không thêm dòng nào. | Video 30 s → 300 khung; huỷ ở 40 % → kho như trước | ok |
+| R-VD-4 | Máy xin `GET /v/<key>/list` → mỗi dòng `mã<TAB>giây<TAB>tên`, ≤ 16 video mới nhất. `GET /v/<key>/frame` → khung số ⌊vị trí tiếng / 100 ms⌋ của video đang phát (200 + `X-State`, `X-Id`, `X-Pos`, `X-Dur`, `X-Buffer`); không có video / hết bài → 204. | Đang ở 12,34 s → khung 123 | ok |
+| R-VD-5 | Lệnh từ máy (`/v/<key>/cmd?do=play / pause / resume / stop / seek / vol / mute / loop`) và từ app (thanh đang phát, trình phát, thông báo) cùng đổi một trạng thái phát; tua giới hạn trong 0…thời lượng; âm lượng 0…100; hết bài: Lặp lại bật → phát lại từ đầu, tắt → `end` rồi dừng. | Máy gửi `seek&pos=999999` cho video 30 s → 30 s, hết bài | ok |
+| R-VD-6 | Đang phát mà máy không xin khung quá 5 s → "Máy mất kết nối": tiếng tạm dừng, nút Thử lại (phát tiếp + bảo máy mở Media Player). | Máy tắt nguồn giữa chừng → 5 s sau tiếng dừng | ok |
+| R-VD-7 | Firmware không có `media` trong `/api/state` → nút ▶ mờ + thẻ "Máy cần cập nhật để xem video"; thêm / xoá vẫn dùng được. ▶ trên một dòng → app phát rồi gửi `POST /api/media {play: <mã>}` để máy mở Media Player. | Firmware 0.24 → ▶ mờ | ok |

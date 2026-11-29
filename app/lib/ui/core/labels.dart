@@ -59,6 +59,8 @@ extension Labels on AppLocalizations {
         AppErrorKind.photoNotFound => devErrHttp(e.status),
         AppErrorKind.controlUnsupported => devErrControlUnsupported,
         AppErrorKind.cancelled => commonCancel,
+        AppErrorKind.videoFormat => videoAddFormatTitle,
+        AppErrorKind.videoFull => videoAddFullTitle,
         AppErrorKind.other => e.detail,
       };
 }

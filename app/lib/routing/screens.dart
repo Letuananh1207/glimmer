@@ -29,6 +29,9 @@ import '../ui/device/view_models/device_view_model.dart';
 import '../ui/device/widgets/device_screen.dart';
 import '../ui/dashboard/view_models/library_tab_view_model.dart';
 import '../ui/dashboard/view_models/photo_tab_view_model.dart';
+import '../ui/dashboard/view_models/video_tab_view_model.dart';
+import '../domain/use_cases/video_library_use_case.dart';
+import '../domain/use_cases/video_playback_use_case.dart';
 import '../ui/home/view_models/home_view_model.dart';
 import '../ui/photo_crop/view_models/photo_crop_view_model.dart';
 import '../ui/photo_crop/widgets/photo_crop_screen.dart';
@@ -94,6 +97,7 @@ Widget dashboardScreen({
   String? initialTab,
   required VoidCallback onBack,
   required VoidCallback onOpenSettings,
+  VoidCallback? onUpdateFirmware,
   required Future<PhotoPixels?> Function(PhotoCropArgs args) onCropPhoto,
 }) =>
     ViewModelHost(
@@ -114,13 +118,22 @@ Widget dashboardScreen({
             send: c.read<SendPhotoUseCase>(),
             photos: c.read<PhotoRepository>(),
           ),
-          builder: (_, library) => DashboardScreen(
-            viewModel: vm,
-            photos: photos,
-            library: library,
-            onOpenSettings: onOpenSettings,
-            onCropPhoto: onCropPhoto,
-            onBack: onBack,
+          builder: (_, library) => ViewModelHost(
+            create: (c) => VideoTabViewModel(
+              videos: c.read<VideoLibraryUseCase>(),
+              playback: c.read<VideoPlaybackUseCase>(),
+              device: c.read<DeviceRepository>(),
+            ),
+            builder: (_, video) => DashboardScreen(
+              viewModel: vm,
+              photos: photos,
+              library: library,
+              video: video,
+              onUpdateFirmware: onUpdateFirmware ?? () {},
+              onOpenSettings: onOpenSettings,
+              onCropPhoto: onCropPhoto,
+              onBack: onBack,
+            ),
           ),
         ),
       ),

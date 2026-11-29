@@ -1,4 +1,5 @@
 import '../../../domain/models/library_photo.dart';
+import '../../../domain/models/video_item.dart';
 import '../../services/photo_server_service.dart';
 import 'photo_server_repository.dart';
 
@@ -33,4 +34,13 @@ class PhotoServerRepositoryLocal implements PhotoServerRepository {
 
   @override
   Future<void> stop() => _server.stop();
+
+  @override
+  set video(Future<ServedVideo> Function(String what, Map<String, String> query)? route) => _server.video =
+      route == null
+      ? null
+      : (what, q) async {
+          final r = await route(what, q);
+          return (status: r.status, headers: r.headers, body: r.body, type: r.type);
+        };
 }

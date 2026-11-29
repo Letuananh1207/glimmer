@@ -310,8 +310,11 @@ static void handleApiState() {
         co[F("error")] = cv.error;
         co[F("mem")] = cv.mem;
     }
-    if (const MediaCore::State* ms = mainMedia()) {   // P-2026-11-29.46: Windows Media Player (present while open)
+    {   // P-2026-11-29.46: Windows Media Player — always present (= this firmware has it, app R-VD-7); "none" = closed
         JsonObject mo = d[F("media")].to<JsonObject>();
+        const MediaCore::State* ms = mainMedia();
+        if (!ms) mo[F("state")] = F("none");
+        else {
         static const char kSt[][8] PROGMEM = {"stop", "play", "pause", "buffer", "end", "error"};
         char st[8];
         strcpy_P(st, kSt[ms->play < 6 ? ms->play : 0]);
@@ -322,6 +325,7 @@ static void handleApiState() {
         mo[F("videos")] = ms->n;
         mo[F("box")] = ms->box;
         mo[F("full")] = ms->full;
+        }
     }
     {   // Explorer (P-2026-11-28.32): present = this firmware draws it; trash = items in the Recycle Bin.
         const ExplorerCore::View& ev = mainExplorerView();
@@ -1067,6 +1071,23 @@ static void handlePhotoSource() {
     sendJson(200, r);
 }
 
+// P-2026-11-29.46 (app R-VD-7): the app's ▶ — Media Player opens on the device and shows video [play] (the app plays it
+// already: no play command goes back). {"stop": true} closes nothing, only stops the device's side.
+extern bool mainMediaShow(int id);
+static void handleMedia() {
+    if (!checkAuth()) { server.send_P(401, PSTR("application/json"), PSTR("{\"error\":\"unauthorized\"}")); return; }
+    JsonDocument d;
+    if (deserializeJson(d, server.arg("plain")) || !d[F("play")].is<int>()) {
+        server.send_P(400, PSTR("application/json"), PSTR("{\"error\":\"play: video id\"}"));
+        return;
+    }
+    if (!mainMediaShow(d[F("play")].as<int>())) {
+        server.send_P(409, PSTR("application/json"), PSTR("{\"error\":\"not shown\"}"));
+        return;
+    }
+    server.send_P(200, PSTR("application/json"), PSTR("{\"ok\":true}"));
+}
+
 static void handlePhotoDelete() {
     if (!checkAuth()) { server.send_P(401, PSTR("application/json"), PSTR("{\"error\":\"unauthorized\"}")); return; }
     if (!Photos::remove(server.arg("name").c_str())) {
@@ -1464,6 +1485,7 @@ void Web::begin(Settings& settings) {
     });
 
     server.on("/api/photos/source",  HTTP_POST,   handlePhotoSource);
+    server.on("/api/media",          HTTP_POST,   handleMedia);       // P-2026-11-29.46
     server.on("/api/wallpaper",      HTTP_GET,    handleWallpaperGet);
     server.on("/api/wallpaper",      HTTP_POST,   handleWallpaperUploadDone, handleWallpaperChunk);
     server.on("/api/wallpaper",      HTTP_DELETE, handleWallpaperDelete);

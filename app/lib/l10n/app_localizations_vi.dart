@@ -1981,4 +1981,168 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get keyKeyboardNeedUpdateA11y =>
       'Bàn phím — máy cần cập nhật để gõ chữ';
+
+  @override
+  String get skillVideoName => 'Video';
+
+  @override
+  String get skillVideoDesc => 'Video từ điện thoại';
+
+  @override
+  String get videoLibraryLabel => 'KHO VIDEO';
+
+  @override
+  String videoLibraryMeta(String count, String size) {
+    return '$count video · $size';
+  }
+
+  @override
+  String get videoLibraryEmptyMeta => 'chưa có video';
+
+  @override
+  String videoFreeSpace(String size) {
+    return 'Điện thoại còn trống $size';
+  }
+
+  @override
+  String get videoStatusPlaying => 'Máy đang phát · tiếng ra loa điện thoại';
+
+  @override
+  String videoStatusPaused(String pos, String dur) {
+    return 'Máy đã tạm dừng · $pos / $dur';
+  }
+
+  @override
+  String get videoStatusOldFw => 'Máy chưa có Windows Media Player';
+
+  @override
+  String get videoAdd => 'Thêm video';
+
+  @override
+  String get videoEmptyTitle => 'Chưa có video';
+
+  @override
+  String get videoEmptyBody =>
+      'Thêm video từ thư viện điện thoại. Video nằm trên điện thoại; khi máy phát, điện thoại gửi hình sang máy và phát tiếng ra loa điện thoại.';
+
+  @override
+  String get videoNote =>
+      'Video nằm trên điện thoại. Khi máy phát, điện thoại gửi hình sang máy và phát tiếng ra loa điện thoại.';
+
+  @override
+  String videoRowMeta(String dur, String size) {
+    return '$dur · $size';
+  }
+
+  @override
+  String videoPlayOnDeviceA11y(String name) {
+    return 'Phát $name trên máy';
+  }
+
+  @override
+  String videoDeleteA11y(String name) {
+    return 'Xoá $name khỏi kho';
+  }
+
+  @override
+  String get videoPlayingBadge => 'ĐANG PHÁT';
+
+  @override
+  String videoCopying(String percent) {
+    return 'Đang chép vào kho · $percent%';
+  }
+
+  @override
+  String get videoAddFormatTitle => 'Video này không mở được';
+
+  @override
+  String videoAddFormatBody(String name) {
+    return '„$name“ dùng định dạng điện thoại không giải mã được. Chọn video MP4 (H.264) khác.';
+  }
+
+  @override
+  String get videoAddPickOther => 'Chọn video khác';
+
+  @override
+  String get videoAddFullTitle => 'Điện thoại hết chỗ';
+
+  @override
+  String videoAddFullBody(String size, String name) {
+    return 'Cần thêm $size để chép „$name“ vào kho. Xoá bớt video trong kho hoặc dọn điện thoại rồi thử lại.';
+  }
+
+  @override
+  String get videoDeleteTitle => 'Xoá video khỏi kho?';
+
+  @override
+  String get videoDeleteConfirm => 'Xoá';
+
+  @override
+  String videoDeleteBody(String name, String size) {
+    return '„$name“ bị xoá khỏi kho của app, trả lại $size. Video gốc trong thư viện điện thoại vẫn còn.';
+  }
+
+  @override
+  String get videoNowPlaying => 'Đang phát trên máy';
+
+  @override
+  String get videoPaused => 'Đã tạm dừng';
+
+  @override
+  String get videoBuffering => 'Đang đệm…';
+
+  @override
+  String get videoDeviceLost => 'Máy mất kết nối';
+
+  @override
+  String videoTime(String pos, String dur) {
+    return '$pos / $dur';
+  }
+
+  @override
+  String get videoPlay => 'Phát';
+
+  @override
+  String get videoPause => 'Tạm dừng';
+
+  @override
+  String get videoVolume => 'Âm lượng';
+
+  @override
+  String get videoBack10 => 'Lùi 10 giây';
+
+  @override
+  String get videoForward10 => 'Tới 10 giây';
+
+  @override
+  String get videoStop => 'Dừng phát';
+
+  @override
+  String get videoCollapse => 'Thu nhỏ trình phát';
+
+  @override
+  String get videoDeviceFrame => 'Hình trên máy · 160×120';
+
+  @override
+  String videoPlayerSub(String host) {
+    return '$host · tiếng ra loa điện thoại';
+  }
+
+  @override
+  String get videoNotifTitle => 'glimmer · Đang phát trên máy';
+
+  @override
+  String get videoOldFwTitle => 'Máy cần cập nhật để xem video';
+
+  @override
+  String get videoOldFwBody =>
+      'Firmware trên máy chưa có Windows Media Player. Kho vẫn thêm, xoá được; nút Phát sáng lại sau khi cập nhật.';
+
+  @override
+  String get videoOldFwAction => 'Cập nhật';
+
+  @override
+  String videoOldFwPlayA11y(String name) {
+    return 'Phát $name trên máy — máy cần cập nhật';
+  }
 }

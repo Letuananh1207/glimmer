@@ -116,6 +116,9 @@ abstract class DeviceRepository extends ChangeNotifier {
   /// R-AK-4: where the app serves its photo library — `POST /api/photos/source {host, port, key}`.
   Future<Result<void>> setPhotoSource(Map<String, Object> body);
 
+  /// R-VD-7: the device's Windows Media Player opens and plays video [id] of the app's Kho video (`POST /api/media`).
+  Future<Result<void>> playMedia(int id);
+
   /// Wait until the display answers again (after a reboot); null after [max].
   Future<DeviceState?> waitOnline({Duration max = const Duration(minutes: 3)});
 

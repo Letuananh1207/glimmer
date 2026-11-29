@@ -40,6 +40,9 @@ class SkillStyle {
         'chat' => const SkillStyle._(AppColors.muted, AppColors.panel2, dock: '$_icons/dock-chat.svg'),
         'music' => const SkillStyle._(AppColors.skillMusic, AppColors.skillMusicTint, icon: Icons.music_note),
         'social' => const SkillStyle._(AppColors.skillSocial, AppColors.skillSocialTint, icon: Icons.forum),
+        // Kho video (2026-11-29.17): the dashboard's Video tab (R-VD-1: it goes with Giải trí).
+        'video' => const SkillStyle._(AppColors.skillVideo, AppColors.skillVideoTint,
+            dock: '$_icons/dock-video.svg', dockScale: _pixelScale),
         // Giải trí (2026-11-28.13): quả mìn pixel của Dò mìn.
         'fun' => const SkillStyle._(AppColors.skillFun, AppColors.skillFunTint,
             dock: '$_icons/dock-fun.svg', dockScale: _pixelScale),
@@ -55,6 +58,7 @@ class SkillStyle {
         'music' => l.skillMusicName,
         'social' => l.skillSocialName,
         'fun' => l.skillFunName,
+        'video' => l.skillVideoName,
         _ => id,
       };
 

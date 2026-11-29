@@ -76,8 +76,14 @@ enum AppErrorKind {
   /// The firmware has no command for remote button [AppError.detail] (R-DK-3); nothing was sent.
   controlUnsupported,
 
-  /// The user cancelled the upload.
+  /// The user cancelled the upload (also: adding a video, R-VD-3).
   cancelled,
+
+  /// Kho video (R-VD-3): the picked video cannot be decoded on this phone.
+  videoFormat,
+
+  /// Kho video (R-VD-3): the phone has no room for the copy and its frames.
+  videoFull,
 
   /// Anything else; [AppError.detail] = the error.
   other,

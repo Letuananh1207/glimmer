@@ -166,6 +166,9 @@ const _packageOwners = <String, Set<String>>{
   'package:file_picker/': {'service'},
   'package:share_plus/': {'service'},
   'package:image_picker/': {'service'},
+  // Kho video (thiết kế 2026-11-29.17): phát tiếng + thông báo trình phát chạy nền — chỉ service.
+  'package:just_audio/': {'service'},
+  'package:audio_service/': {'service', 'main'},
   // Camera đọc mã QR (WifiScanScreen, 2026-11-28.12): widget xem trước camera — chỉ màn.
   'package:mobile_scanner/': {'view'},
   // Mã hoá JPEG thuần (không IO) cho skill Ảnh — chỉ quy tắc thuần `domain/rules/photo_rules.dart`.

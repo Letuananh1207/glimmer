@@ -77,4 +77,10 @@ abstract final class AppColors {
   static const Color keyEdge = Color(0xFF141118);
   /// Mặt phím / nút chuột đang bấm
   static const Color keyPressed = Color(0xFF1D1924);
+  /// Màu nhấn skill Video (= lilac, trùng skillMusic — Nhạc chưa có gói): tab Video, nút ▶, thanh trình phát
+  static const Color skillVideo = Color(0xFFC385FF);
+  /// Nền ô icon skill Video; nền nút ▶ Phát trên máy
+  static const Color skillVideoTint = Color(0x29C385FF);
+  /// Nền nút viền đứt "+ Thêm video"
+  static const Color skillVideoWash = Color(0x14C385FF);
 }

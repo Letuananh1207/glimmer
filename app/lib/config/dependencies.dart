@@ -42,6 +42,14 @@ import '../data/services/photo_library_service.dart';
 import '../data/services/photo_server_service.dart';
 import '../domain/use_cases/photo_library_use_case.dart';
 import '../domain/use_cases/photo_source_use_case.dart';
+import '../data/repositories/video/video_library_repository_local.dart';
+import '../data/repositories/video/video_player_repository_local.dart';
+import '../data/services/video_extract_service.dart';
+import '../data/services/video_picker_service.dart';
+import '../data/services/video_player_service.dart';
+import '../data/services/video_store_service.dart';
+import '../domain/use_cases/video_library_use_case.dart';
+import '../domain/use_cases/video_playback_use_case.dart';
 
 /// The one place that picks implementations and creates them.
 class Dependencies {
@@ -54,6 +62,8 @@ class Dependencies {
     required this.library,
     required this.photoSource,
     required this.wifiPasswords,
+    required this.videoPlayback,
+    required this.videos,
   });
 
   final DeviceRepository device;
@@ -69,6 +79,10 @@ class Dependencies {
   /// R-AK-4: serves [library] on the home network and keeps the device's cache.
   final PhotoSourceUseCase photoSource;
 
+  /// Kho video (R-VD-*): the playback the device and the app share, the store.
+  final VideoPlaybackUseCase videoPlayback;
+  final VideoLibraryUseCase videos;
+
   static Future<Dependencies> create() async {
     final store = await LocalStoreService.open();
     final device = DeviceRepositoryLocal(
@@ -78,15 +92,33 @@ class Dependencies {
       wifi: WifiService(),
     );
     final library = PhotoLibraryRepositoryLocal(files: PhotoLibraryService());
+    // One server on the home network: the photo library (/p/…) and Kho video (/v/…, R-VD-4).
+    final server = PhotoServerRepositoryLocal(server: PhotoServerService());
+    final photoSource = PhotoSourceUseCase(
+      device: device,
+      library: library,
+      server: server,
+      phoneIps: NetworkService().ipv4,
+    );
+    final videoLibrary = VideoLibraryRepositoryLocal(
+      store: VideoStoreService(),
+      extract: VideoExtractService(),
+      picker: VideoPickerService(),
+    );
+    final playback = VideoPlaybackUseCase(
+      device: device,
+      library: videoLibrary,
+      player: VideoPlayerRepositoryLocal(player: VideoPlayerService()),
+      server: server,
+    );
+    photoSource.keepServing = () => playback.playback.active;
     return Dependencies(
       device: device,
       library: library,
-      photoSource: PhotoSourceUseCase(
-        device: device,
-        library: library,
-        server: PhotoServerRepositoryLocal(server: PhotoServerService()),
-        phoneIps: NetworkService().ipv4,
-      ),
+      photoSource: photoSource,
+      videoPlayback: playback,
+      videos: VideoLibraryUseCase(library: videoLibrary, playback: playback),
+
       releases: ReleaseRepositoryLocal(releases: ReleasesService(), store: store),
       backups: BackupRepositoryLocal(files: FileService()),
       skills: SkillRepositoryLocal(store: store),
@@ -111,6 +143,8 @@ class Dependencies {
     ),
     Provider<PhotoLibraryRepository>.value(value: library),
     Provider<PhotoSourceUseCase>.value(value: photoSource),
+    Provider<VideoPlaybackUseCase>.value(value: videoPlayback),
+    Provider<VideoLibraryUseCase>.value(value: videos),
     Provider<SendPhotoUseCase>(
       create: (_) => SendPhotoUseCase(device: device, photos: photos, library: library, source: photoSource),
     ),

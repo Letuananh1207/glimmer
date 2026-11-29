@@ -11,6 +11,7 @@ import '../../../domain/models/project.dart';
 import '../../../domain/rules/board_rules.dart';
 import '../../../domain/rules/time_rules.dart';
 import '../../../domain/rules/usage_rules.dart';
+import '../../../domain/rules/video_rules.dart';
 import '../../../domain/use_cases/toggle_skill_use_case.dart';
 import '../../../utils/result.dart';
 import '../../../utils/safe_notifier.dart';
@@ -123,7 +124,7 @@ class DashboardViewModel extends ChangeNotifier with SafeNotifier {
   void _update() {
     final s = _device.state;
     _rows = boardRows(s?.projects ?? const []);
-    _tabs = _toggle.enabled;
+    _tabs = dashboardTabs(_toggle.enabled);   // R-VD-1: Giải trí shows as the Video tab
     if (s != null && s.time != _lastTime) {
       _lastTime = s.time;
       _skew = s.time - _phoneEpoch;

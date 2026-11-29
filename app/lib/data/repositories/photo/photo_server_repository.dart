@@ -1,4 +1,5 @@
 import '../../../domain/models/library_photo.dart';
+import '../../../domain/models/video_item.dart';
 
 /// R-AK-4: the photo library served on the home network (plain HTTP) so the device can point at it.
 abstract class PhotoServerRepository {
@@ -17,4 +18,7 @@ abstract class PhotoServerRepository {
   });
 
   Future<void> stop();
+
+  /// Kho video (R-VD-4 / R-VD-5): the device's Windows Media Player asks the same server under `/v/<key>/`.
+  set video(Future<ServedVideo> Function(String what, Map<String, String> query)? route);
 }

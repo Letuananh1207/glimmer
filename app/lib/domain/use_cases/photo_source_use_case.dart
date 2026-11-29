@@ -39,6 +39,10 @@ class PhotoSourceUseCase {
 
   Timer? _stopTimer;
 
+  /// Kho video (design 2026-11-29.17 `background`): while a video plays the server stays up past [serveAfterPause]
+  /// (the device asks its frames; the sound plays on with the notification).
+  bool Function()? keepServing;
+
   /// R-AK-5: the connected firmware points at a library.
   bool get supported => _device.connected && (_device.state?.photoSourceApi ?? false);
 
@@ -83,7 +87,13 @@ class PhotoSourceUseCase {
   /// R-AK-4: the app left the screen — keep serving [serveAfterPause], then stop (the device shows its cache).
   void paused() {
     _stopTimer?.cancel();
-    _stopTimer = Timer(serveAfterPause, () => unawaited(_server.stop()));
+    _stopTimer = Timer(serveAfterPause, () {
+      if (keepServing?.call() ?? false) {
+        paused();   // a video still plays: look again later
+      } else {
+        unawaited(_server.stop());
+      }
+    });
   }
 
   /// R-AK-3: delete library photos that left the newest from the device, upload the newest missing (newest first).

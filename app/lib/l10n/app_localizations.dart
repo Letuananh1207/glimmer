@@ -3453,6 +3453,276 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Bàn phím — máy cần cập nhật để gõ chữ'**
   String get keyKeyboardNeedUpdateA11y;
+
+  /// Tên skill / tab Video (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Video'**
+  String get skillVideoName;
+
+  /// Mô tả dòng skill Video (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Video từ điện thoại'**
+  String get skillVideoDesc;
+
+  /// Nhãn thẻ kho (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'KHO VIDEO'**
+  String get videoLibraryLabel;
+
+  /// Góc phải nhãn kho: số video, tổng dung lượng (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} video · {size}'**
+  String videoLibraryMeta(String count, String size);
+
+  /// Góc phải nhãn kho khi trống (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'chưa có video'**
+  String get videoLibraryEmptyMeta;
+
+  /// Dòng trạng thái khi không phát (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Điện thoại còn trống {size}'**
+  String videoFreeSpace(String size);
+
+  /// Dòng trạng thái khi đang phát (chấm mint) (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy đang phát · tiếng ra loa điện thoại'**
+  String get videoStatusPlaying;
+
+  /// Dòng trạng thái khi tạm dừng (chấm amber) (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy đã tạm dừng · {pos} / {dur}'**
+  String videoStatusPaused(String pos, String dur);
+
+  /// Dòng trạng thái firmware cũ (chấm amber) (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy chưa có Windows Media Player'**
+  String get videoStatusOldFw;
+
+  /// Nút viền đứt đầu kho / nút chính khi trống (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm video'**
+  String get videoAdd;
+
+  /// Kho trống (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có video'**
+  String get videoEmptyTitle;
+
+  /// Kho trống (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm video từ thư viện điện thoại. Video nằm trên điện thoại; khi máy phát, điện thoại gửi hình sang máy và phát tiếng ra loa điện thoại.'**
+  String get videoEmptyBody;
+
+  /// Ghi chú dưới thẻ kho (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Video nằm trên điện thoại. Khi máy phát, điện thoại gửi hình sang máy và phát tiếng ra loa điện thoại.'**
+  String get videoNote;
+
+  /// Dòng phụ mỗi video (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'{dur} · {size}'**
+  String videoRowMeta(String dur, String size);
+
+  /// Nút ▶ mỗi dòng (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Phát {name} trên máy'**
+  String videoPlayOnDeviceA11y(String name);
+
+  /// Nút xoá mỗi dòng (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá {name} khỏi kho'**
+  String videoDeleteA11y(String name);
+
+  /// Nhãn trên hình nhỏ của video đang phát (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'ĐANG PHÁT'**
+  String get videoPlayingBadge;
+
+  /// Dòng đang thêm (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang chép vào kho · {percent}%'**
+  String videoCopying(String percent);
+
+  /// Thẻ lỗi định dạng (coral) (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Video này không mở được'**
+  String get videoAddFormatTitle;
+
+  /// Thẻ lỗi định dạng (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'„{name}“ dùng định dạng điện thoại không giải mã được. Chọn video MP4 (H.264) khác.'**
+  String videoAddFormatBody(String name);
+
+  /// Nút chữ thẻ lỗi định dạng (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn video khác'**
+  String get videoAddPickOther;
+
+  /// Thẻ lỗi hết chỗ (coral) (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Điện thoại hết chỗ'**
+  String get videoAddFullTitle;
+
+  /// Thẻ lỗi hết chỗ (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần thêm {size} để chép „{name}“ vào kho. Xoá bớt video trong kho hoặc dọn điện thoại rồi thử lại.'**
+  String videoAddFullBody(String size, String name);
+
+  /// Hộp thoại xoá (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá video khỏi kho?'**
+  String get videoDeleteTitle;
+
+  /// Nút coral hộp thoại xoá (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá'**
+  String get videoDeleteConfirm;
+
+  /// Hộp thoại xoá (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'„{name}“ bị xoá khỏi kho của app, trả lại {size}. Video gốc trong thư viện điện thoại vẫn còn.'**
+  String videoDeleteBody(String name, String size);
+
+  /// Thanh trình phát / tiêu đề trình phát mở rộng / thông báo (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang phát trên máy'**
+  String get videoNowPlaying;
+
+  /// Thanh trình phát khi tạm dừng (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tạm dừng'**
+  String get videoPaused;
+
+  /// Thanh trình phát khi đệm (amber) (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đệm…'**
+  String get videoBuffering;
+
+  /// Thanh trình phát khi mất máy (coral); tiếng dừng (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy mất kết nối'**
+  String get videoDeviceLost;
+
+  /// Thời gian phát (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'{pos} / {dur}'**
+  String videoTime(String pos, String dur);
+
+  /// Nút phát (a11y) (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Phát'**
+  String get videoPlay;
+
+  /// Nút tạm dừng (a11y + thông báo) (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạm dừng'**
+  String get videoPause;
+
+  /// Nút / thanh âm lượng (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Âm lượng'**
+  String get videoVolume;
+
+  /// Nút lùi (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Lùi 10 giây'**
+  String get videoBack10;
+
+  /// Nút tới (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Tới 10 giây'**
+  String get videoForward10;
+
+  /// Nút dừng (trình phát mở rộng, thông báo) (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Dừng phát'**
+  String get videoStop;
+
+  /// Nút ⌄ trình phát mở rộng (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Thu nhỏ trình phát'**
+  String get videoCollapse;
+
+  /// Chú thích ô hình trong trình phát mở rộng (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Hình trên máy · 160×120'**
+  String get videoDeviceFrame;
+
+  /// Dòng phụ dưới tên video trong trình phát mở rộng (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'{host} · tiếng ra loa điện thoại'**
+  String videoPlayerSub(String host);
+
+  /// Đầu thông báo trình phát Android (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'glimmer · Đang phát trên máy'**
+  String get videoNotifTitle;
+
+  /// Thẻ amber firmware cũ (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy cần cập nhật để xem video'**
+  String get videoOldFwTitle;
+
+  /// Thẻ amber firmware cũ (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Firmware trên máy chưa có Windows Media Player. Kho vẫn thêm, xoá được; nút Phát sáng lại sau khi cập nhật.'**
+  String get videoOldFwBody;
+
+  /// Nút chữ → Thiết bị (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Cập nhật'**
+  String get videoOldFwAction;
+
+  /// Nút ▶ mờ (2026-11-29.17)
+  ///
+  /// In vi, this message translates to:
+  /// **'Phát {name} trên máy — máy cần cập nhật'**
+  String videoOldFwPlayA11y(String name);
 }
 
 class _AppLocalizationsDelegate

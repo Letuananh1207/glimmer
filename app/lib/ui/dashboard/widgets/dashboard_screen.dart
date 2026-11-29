@@ -16,12 +16,15 @@ import '../../core/widgets/show_on_device_button.dart';
 import '../view_models/dashboard_view_model.dart';
 import '../view_models/library_tab_view_model.dart';
 import '../view_models/photo_tab_view_model.dart';
+import '../view_models/video_tab_view_model.dart';
 import 'clock_tab.dart';
 import 'dashboard_cards.dart';
 import 'dashboard_header.dart';
 import 'dashboard_usage.dart';
 import 'library_tab.dart';
+import 'now_playing_bar.dart';
 import 'photo_tab.dart';
+import 'video_tab.dart';
 import 'weather_tab.dart';
 
 /// Số liệu (screen_specs §2; màn phụ đẩy từ Điều khiển từ 2026-11-26.5): thanh trên "← Số liệu" + refresh, `DockTabBar` theo skill đang bật (≥ 2), thân tab đang chọn
@@ -32,6 +35,8 @@ class DashboardScreen extends StatelessWidget {
     required this.viewModel,
     required this.photos,
     required this.library,
+    required this.video,
+    required this.onUpdateFirmware,
     required this.onOpenSettings,
     required this.onCropPhoto,
     required this.onBack,
@@ -44,6 +49,12 @@ class DashboardScreen extends StatelessWidget {
 
   /// Tab Ảnh as Kho ảnh when the firmware points at the phone's library (design 2026-11-28.11, R-AK-5).
   final LibraryTabViewModel library;
+
+  /// Tab Video — Kho video (design 2026-11-29.17, R-VD-1: with Giải trí) and its `NowPlayingBar` on every tab.
+  final VideoTabViewModel video;
+
+  /// Kho video's `videoOldFwAction` → Thiết bị.
+  final VoidCallback onUpdateFirmware;
 
   /// `weatherSetLocation`: màn Vị trí thời tiết (2026-11-26.9).
   final VoidCallback onOpenSettings;
@@ -88,7 +99,8 @@ class DashboardScreen extends StatelessWidget {
         final selected = viewModel.selected;
         final skillName = SkillStyle.name(l, selected);
         final badge = viewModel.waitingBadge;
-        return RefreshIndicator(
+        return Column(children: [
+          Expanded(child: RefreshIndicator(
           onRefresh: () => Future.wait([viewModel.refresh(), if (selected == 'photo') photos.load()]),
           child: ListView(padding: EdgeInsets.zero, children: [
             DetailsTopBar(
@@ -133,6 +145,7 @@ class DashboardScreen extends StatelessWidget {
                   else
                     PhotoTab(viewModel: photos, deviceCount: viewModel.photoCount, onCrop: _crop),
                 ],
+              'video' => [VideoTab(viewModel: video, onUpdateFirmware: onUpdateFirmware)],
               'weather' => [WeatherCard(view: viewModel.weather, onSetLocation: onOpenSettings)],
               'clock' => [ClockCard(view: viewModel.clock)],
               _ => [
@@ -150,13 +163,17 @@ class DashboardScreen extends StatelessWidget {
             },
             // weatherNoLoc: no button (nothing to show yet); Kho ảnh draws its own (none while empty).
             if (!(selected == 'weather' && viewModel.weather.status == WeatherStatus.noLocation) &&
-                !(selected == 'photo' && viewModel.photoSource != null))
+                !(selected == 'photo' && viewModel.photoSource != null) &&
+                selected != 'video')
               ShowOnDeviceButton(
                 label: l.homeShowOnDevice(skillName),
                 onPressed: () => _act(context, viewModel.showOnDevice, l.devShowOnDeviceDone(skillName)),
               ),
           ]),
-        );
+          )),
+          // Kho video: while the device plays, at the bottom over every tab (screen_specs §11).
+          NowPlayingBar(viewModel: video),
+        ]);
       },
     );
   }

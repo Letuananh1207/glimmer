@@ -5,6 +5,10 @@ import 'dart:typed_data';
 /// One photo to serve: its id, place in the library (headers X-Photo-Id / -Index / -Count) and JPEG.
 typedef ServedJpeg = ({int id, int index, int count, Uint8List jpeg});
 
+/// Kho video's answer (R-VD-4 / R-VD-5, `/v/<key>/list | frame | cmd`): status, headers, body and its type.
+typedef ServedBytes = ({int status, Map<String, String> headers, Uint8List body, String type});
+typedef VideoRoute = Future<ServedBytes> Function(String what, Map<String, String> query);
+
 /// The photo library on the home network (R-AK-4; firmware src/data/photo_source_core.h): plain HTTP, only
 /// `GET /p/<key>/next?after=<id>` and `GET /p/<key>/prev?before=<id>` (Picture Viewer's Ảnh trước, panel
 /// P-2026-11-29.36) → 200 JPEG + headers, 204 when the library is empty; anything else 404.
@@ -13,6 +17,10 @@ class PhotoServerService {
   String _key = '';
   Future<ServedJpeg?> Function(int after)? _next;
   Future<ServedJpeg?> Function(int before)? _prev;
+  VideoRoute? _video;
+
+  /// Kho video (R-VD-4): the device's Windows Media Player asks the same server (null = no video route).
+  set video(VideoRoute? route) => _video = route;
 
   bool get running => _server != null;
 
@@ -51,6 +59,18 @@ class PhotoServerService {
     final res = req.response;
     try {
       final seg = req.uri.pathSegments;
+      final video = _video;
+      if (req.method == 'GET' && seg.length == 3 && seg[0] == 'v' && seg[1] == _key && video != null) {
+        final r = await video(seg[2], req.uri.queryParameters);
+        res.statusCode = r.status;
+        r.headers.forEach(res.headers.set);
+        if (r.body.isNotEmpty || r.status == HttpStatus.ok) {
+          res.headers.contentType = ContentType.parse(r.type);
+          res.headers.contentLength = r.body.length;
+          res.add(r.body);
+        }
+        return;
+      }
       final next = _next, prev = _prev;
       final back = seg.length == 3 && seg[2] == 'prev';
       if (req.method != 'GET' ||

@@ -2032,14 +2032,20 @@ static void mediaPump(uint32_t now) {
     if (!g_media || g_media->box || (int32_t)(now - g_frameAt) < 0) return;
     MediaCore::State& s = *g_media;
     const bool shown = (mediaOnScreen() && s.pane == MediaCore::PANE_NOW) || mediaFullOnScreen();
-    if (!MediaCore::active(s) || !shown || g_menu.kind != XPCore::MENU_NONE) return;
-    g_frameAt = now + MediaCore::kFrameMs;
+    if (!shown || g_menu.kind != XPCore::MENU_NONE || s.cur < 0) return;
+    // Paused / stopped: ask once a second (the phone may play on — its ▶, its notification); a miss then is quiet.
+    const bool idle = !MediaCore::active(s);
+    g_frameAt = now + (idle ? 1000 : MediaCore::kFrameMs);
     const MediaCore::State was = s;
     uint8_t* buf = nullptr;
     size_t len = 0;
     const int r = MediaNet::frame(s, buf, len);
     if (r < 0) {
-        if (++g_frameFails >= 3) mediaNoPhone();
+        if (!idle && ++g_frameFails >= 3) mediaNoPhone();
+        return;
+    }
+    if (idle && !MediaCore::active(s) && was.play == s.play && was.posMs == s.posMs && was.cur == s.cur) {
+        free(buf);   // nothing new (the same paused picture): no repaint
         return;
     }
     g_frameFails = 0;
@@ -2123,6 +2129,29 @@ static void mediaDo(const MediaCore::Act& a) {
     }
     if (a.what == DO_BOX_CLOSE) { s.box = BOX_NONE; mediaRedraw(); return; }
 }
+// POST /api/media {play: id} (app R-VD-7): the app plays video [id] — Media Player shows it (no play command back).
+bool mainMediaShow(int id) {
+    if (g_apMode || g_power.p != Control::POWER_ON) return false;
+    const bool open = Control::isOpen(g_windows, XPCore::PROG_MEDIA);
+    if (!mainShowChannel("Media")) return false;   // Giải trí off → no Media Player
+    MediaCore::State& s = media();
+    if (open && !s.listed) mediaList();
+    if (MediaCore::indexOf(s, (uint16_t)id) < 0) mediaList();   // a video added since
+    const int i = MediaCore::indexOf(s, (uint16_t)id);
+    if (i < 0) return false;
+    s.box = MediaCore::BOX_NONE;
+    s.cur = s.sel = (int8_t)i;
+    s.play = MediaCore::ST_BUFFER;
+    s.posMs = 0;
+    s.durMs = (uint32_t)s.items[i].secs * 1000;
+    s.pane = MediaCore::PANE_NOW;
+    g_frameAt = 0;
+    g_frameFails = 0;
+    mediaFrameDrop();
+    mediaRedraw();
+    return true;
+}
+
 // Media Player's menus (XP-Drop).
 static bool mediaMenu(uint8_t label) {
     using namespace Drop;

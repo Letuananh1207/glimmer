@@ -85,6 +85,7 @@ GoRouter buildRouter(DeviceRepository device) {
                       initialTab: s.uri.queryParameters['tab'],
                       onBack: () => context.pop(),
                       onOpenSettings: () => context.push(Routes.weatherLocation),
+                      onUpdateFirmware: () => context.go(Routes.device),
                       onCropPhoto: (args) => context.push<PhotoPixels>(Routes.photoCrop, extra: args),
                     ),
                   ),

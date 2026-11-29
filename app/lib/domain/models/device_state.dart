@@ -57,6 +57,7 @@ class DeviceState {
     this.power,
     this.startRecent = const [],
     this.minesApi = false,
+    this.mediaApi = false,
     this.xpPrograms = const XpPrograms(),
     this.inputStage = 0,
     this.menu = 'none',
@@ -112,6 +113,7 @@ class DeviceState {
     power: PowerState.fromName(j['power']),
     startRecent: List.unmodifiable((j['start_recent'] as List? ?? const []).whereType<String>()),
     minesApi: j['mines'] is Map,
+    mediaApi: j['media'] is Map,
     xpPrograms: XpPrograms.fromJson(j),
     inputStage: j['input'] is Map && (j['input'] as Map)['stage'] is num ? ((j['input'] as Map)['stage'] as num).toInt() : 0,
     menu: j['menu'] is String ? j['menu'] as String : 'none',
@@ -169,6 +171,7 @@ class DeviceState {
         power: power ?? this.power,
         startRecent: startRecent,
         minesApi: minesApi,
+        mediaApi: mediaApi,
         xpPrograms: xpPrograms,
         inputStage: inputStage,
         menu: menu,
@@ -234,6 +237,9 @@ class DeviceState {
 
   /// The firmware draws Dò mìn (`mines` in `/api/state`, R-DK-23).
   final bool minesApi;
+
+  /// R-VD-7: the firmware has Windows Media Player (`media` in `/api/state`, panel P-2026-11-29.46).
+  final bool mediaApi;
 
   /// The XP programs of panel P-2026-11-28.28…32 this firmware draws (R-DK-24…29).
   final XpPrograms xpPrograms;

@@ -124,6 +124,15 @@ trong bộ đệm (8 ảnh mới nhất). Ghi qua file tạm rồi đổi tên. 
 `PhotoLibraryUseCase` đọc kho (mới nhất trước) và xoá (bản đệm trên thiết bị trước, từ chối → ảnh còn trong kho);
 `PhotoSourceInfo` (`photo_source` của `/api/state`) và `LibraryItem` chỉ ở bộ nhớ, không lưu.
 
+## Kho video (2026-11-29, R-VD-1…7)
+
+Điện thoại là bộ nhớ và loa cho Windows Media Player trên máy (kế hoạch `docs/tasks/2026-11-29-thiet-ke-2026-11-29.17.md`).
+Lưu trên máy: `<app documents>/videos/<mã>/` — `src.<đuôi>` (bản chép của video), `thumb.jpg` (khung ở giây thứ 1, 192×144),
+`frames.bin` (các khung JPEG 160×120 nối liền, 10 khung/giây) + `frames.idx` (uint32 little-endian: vị trí bắt đầu của
+từng khung, thêm một số cuối = độ dài file) — và `videos.json` `{lastId, videos: [{id, title, added (ms), durationMs,
+bytes, frames}]}` (`VideoItem`, `lib/domain/models/video_item.dart`). `id` tăng dần không dùng lại (`lastId`). Ghi qua thư
+mục tạm rồi đổi tên; huỷ giữa chừng xoá thư mục tạm. `Playback` (trạng thái phát) chỉ ở bộ nhớ. Không có dữ liệu cũ.
+
 ## Mật khẩu Wi-Fi đã nhớ (2026-11-28, R-WF-5)
 
 Lưu trong **kho bảo mật của máy** (`flutter_secure_storage` → Android Keystore; `WifiSecretsService`,

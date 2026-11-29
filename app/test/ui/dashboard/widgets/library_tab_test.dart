@@ -27,6 +27,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../testing/fakes/fake_repositories.dart';
 import '../../../../testing/fakes/fake_services.dart';
+import '../../../../testing/video_providers.dart';
 
 const _url = 'http://192.168.1.50';
 final _vi = lookupAppLocalizations(const Locale('vi'));
@@ -49,6 +50,7 @@ List<Provider<Object>> libraryProviders(DeviceRig rig, PhotoRepository photos,
     Provider<SendPhotoUseCase>.value(
       value: SendPhotoUseCase(device: rig.repo, photos: photos, library: lib, source: source, encode: encode),
     ),
+    ...videoProviders(rig),
   ];
 }
 
