@@ -4,38 +4,31 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:glimmer_app/data/repositories/device/device_repository.dart';
 import 'package:glimmer_app/data/repositories/photo/photo_repository.dart';
 import 'package:glimmer_app/data/repositories/photo/photo_repository_local.dart';
-import 'package:glimmer_app/data/repositories/skill/skill_repository_local.dart';
 import 'package:glimmer_app/data/services/device_api_service.dart';
 import 'package:glimmer_app/domain/models/device_photo.dart';
-import 'package:glimmer_app/domain/use_cases/delete_photo_use_case.dart';
-import 'package:glimmer_app/domain/use_cases/load_photos_use_case.dart';
 import 'package:glimmer_app/domain/use_cases/photo_library_use_case.dart';
 import 'package:glimmer_app/domain/use_cases/photo_source_use_case.dart';
 import 'package:glimmer_app/domain/use_cases/send_photo_use_case.dart';
-import 'package:glimmer_app/domain/use_cases/toggle_skill_use_case.dart';
 import 'package:glimmer_app/l10n/app_localizations.dart';
+import 'package:glimmer_app/ui/core/widgets/show_on_device_button.dart';
+import 'package:glimmer_app/ui/dashboard/view_models/library_tab_view_model.dart';
+import 'package:glimmer_app/ui/dashboard/widgets/library_tab.dart';
 import 'package:glimmer_app/routing/routes.dart';
-import 'package:glimmer_app/routing/screens.dart';
 import 'package:glimmer_app/ui/core/themes/app_theme.dart';
 import 'package:glimmer_app/ui/dashboard/widgets/library_grid.dart';
 import 'package:glimmer_app/ui/dashboard/widgets/photo_dialogs.dart';
 import 'package:glimmer_app/ui/dashboard/widgets/photo_grid.dart';
-import 'package:provider/provider.dart';
 
 import '../../../../testing/fakes/fake_repositories.dart';
 import '../../../../testing/fakes/fake_services.dart';
-import '../../../../testing/video_providers.dart';
 
 const _url = 'http://192.168.1.50';
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
-/// Kho ảnh over [rig]: the library in memory (pass [library] to fill it), the server faked.
-List<Provider<Object>> libraryProviders(DeviceRig rig, PhotoRepository photos,
-    {FakePhotoLibraryRepository? library, PhotoEncoder? encode}) {
-  final lib = library ?? FakePhotoLibraryRepository();
+/// Kho ảnh over [rig]: the library in memory, the server faked.
+LibraryTabViewModel _libraryVm(DeviceRig rig, PhotoRepository photos, FakePhotoLibraryRepository lib, PhotoEncoder encode) {
   final source = PhotoSourceUseCase(
     device: rig.repo,
     library: lib,
@@ -43,15 +36,11 @@ List<Provider<Object>> libraryProviders(DeviceRig rig, PhotoRepository photos,
     phoneIps: () async => ['192.168.1.20'],
     key: 'k',
   );
-  return [
-    Provider<PhotoLibraryUseCase>.value(
-      value: PhotoLibraryUseCase(device: rig.repo, library: lib, photos: photos, source: source),
-    ),
-    Provider<SendPhotoUseCase>.value(
-      value: SendPhotoUseCase(device: rig.repo, photos: photos, library: lib, source: source, encode: encode),
-    ),
-    ...videoProviders(rig),
-  ];
+  return LibraryTabViewModel(
+    library: PhotoLibraryUseCase(device: rig.repo, library: lib, photos: photos, source: source),
+    send: SendPhotoUseCase(device: rig.repo, photos: photos, library: lib, source: source, encode: encode),
+    photos: photos,
+  );
 }
 
 Uint8List _jpeg(int n) => Uint8List.fromList(List.filled(10 + n, n));
@@ -77,7 +66,7 @@ void main() {
     }
   }
 
-  /// Số liệu › Ảnh with a library of [n] photos (the [cached] newest on the device) and `photo_source` [source].
+  /// Tab Ảnh as Kho ảnh with a library of [n] photos (the [cached] newest on the device) and `photo_source` [source].
   Future<void> open(WidgetTester t, {int n = 10, int cached = 8, Map<String, Object> source = const {}}) async {
     for (var i = 1; i <= n; i++) {
       await t.runAsync(() => library.add(_jpeg(i), cachedAs: i > n - cached ? 'p$i.jpg' : null));
@@ -86,8 +75,6 @@ void main() {
       'fw': '0.25.0',
       'wifi': 'connected',
       'time': 1795500000,
-      'skills': ['agent', 'photo'],
-      'skills_on': ['agent', 'photo'],
       'photos': cached,
       'photo_source': {'state': 'online', 'remote': true, 'index': 2, 'count': n, ...source},
     });
@@ -99,43 +86,37 @@ void main() {
     });
     rig.api.on(_url, 'POST', '/api/photos/source', {'ok': true});
     rig.api.on(_url, 'POST', '/api/channel', <String, dynamic>{});
-    final skills = SkillRepositoryLocal(store: (await t.runAsync(fakeStore))!);
     await t.runAsync(() async {
       await rig.repo.connectTo(_url);
       await rig.repo.refresh();
     });
     final photos = PhotoRepositoryLocal(store: FakePhotoStoreService(), picker: picker);
     crop = Completer<PhotoPixels?>();
-    await t.pumpWidget(MultiProvider(
-      providers: [
-        ChangeNotifierProvider<DeviceRepository>.value(value: rig.repo),
-        Provider<ToggleSkillUseCase>.value(value: ToggleSkillUseCase(skills: skills, device: rig.repo)),
-        Provider<PhotoRepository>.value(value: photos),
-        Provider<LoadPhotosUseCase>.value(value: LoadPhotosUseCase(device: rig.repo, photos: photos)),
-        Provider<DeletePhotoUseCase>.value(value: DeletePhotoUseCase(device: rig.repo, photos: photos)),
-        ...libraryProviders(rig, photos, library: library, encode: (p, s, m) async => _jpeg(99)),
+    final vm = _libraryVm(rig, photos, library, (p, s, m) async => _jpeg(99));
+    addTearDown(vm.dispose);
+    await t.pumpWidget(MaterialApp(
+      theme: AppTheme.dark(),
+      locale: const Locale('vi'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
       ],
-      child: MaterialApp(
-        theme: AppTheme.dark(),
-        locale: const Locale('vi'),
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        home: Scaffold(
-          body: dashboardScreen(
-            initialTab: 'photo',
-            onBack: () {},
-            onOpenSettings: () {},
-            onCropPhoto: (a) {
-              cropped.add(a);
+      // Its host, tab Kho, waits for a design (Số liệu removed 2026-11-29).
+      home: Scaffold(
+        body: ListView(children: [
+          LibraryTab(
+            viewModel: vm,
+            source: rig.repo.state!.photoSource!,
+            onCrop: (image) {
+              cropped.add((image: image, info: const PhotoInfo(), library: true));
               return crop.future;
             },
+            showButton: ShowOnDeviceButton(label: _vi.homeShowOnDevice(_vi.skillPhotoName), onPressed: () {}),
           ),
-        ),
+        ]),
       ),
     ));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));

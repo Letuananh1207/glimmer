@@ -17,21 +17,6 @@ const deviceLostAfter = Duration(seconds: 5);
 /// R-VD-5: the device's ← → and the app's ⟲ / ⟳.
 const seekStepMs = 10000;
 
-/// R-VD-1: the Video tab shows with the Giải trí pack (Media Player on the device is in it).
-const videoSkill = 'fun';
-
-/// R-VD-1: the dashboard's tabs — Giải trí (`fun`) shows as the Video tab, right after Ảnh (or where it was).
-List<String> dashboardTabs(List<String> enabled) {
-  if (!enabled.contains(videoSkill)) return enabled;
-  final t = [for (final id in enabled) if (id != videoSkill) id];
-  final photo = t.indexOf('photo');
-  t.insert(photo >= 0 ? photo + 1 : enabled.indexOf(videoSkill).clamp(0, t.length), videoTab);
-  return t;
-}
-
-/// The Video tab's id in the dashboard (R-VD-1).
-const videoTab = 'video';
-
 /// R-VD-2: newest first.
 List<VideoItem> videoOrder(Iterable<VideoItem> videos) =>
     [...videos]..sort((a, b) => a.added == b.added ? b.id.compareTo(a.id) : b.added.compareTo(a.added));

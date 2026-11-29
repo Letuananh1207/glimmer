@@ -34,13 +34,12 @@ void begin() {
     }
 }
 
-void record(const ClaudeData& cl, const CodexData& cx) {
+void record(const ClaudeData& cl) {
     time_t now = time(nullptr);
     if (now < 1000000000L) return;
     if (cl.valid) History::record(s_ring, now, History::CLAUDE_WEEK, cl.weeklyPct);
-    if (cx.valid) History::record(s_ring, now, History::CODEX_WEEK, cx.primaryPct);
     uint32_t h = (uint32_t)(now / 3600);
-    if ((cl.valid || cx.valid) && h != s_savedHour) {
+    if (cl.valid && h != s_savedHour) {
         save();
         s_savedHour = h;
     }

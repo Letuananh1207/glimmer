@@ -12,13 +12,6 @@ VideoItem _v(int id, {String title = 'v', int dur = 30000}) => VideoItem(
 );
 
 void main() {
-  test('R-VD-1 the Video tab goes with the Giải trí pack, right after Ảnh', () {
-    expect(videoSkill, 'fun');
-    expect(dashboardTabs(['agent', 'photo', 'weather', 'clock', 'fun']), ['agent', 'photo', 'video', 'weather', 'clock']);
-    expect(dashboardTabs(['agent', 'fun', 'clock']), ['agent', 'video', 'clock']);
-    expect(dashboardTabs(['agent', 'clock']), ['agent', 'clock']);
-  });
-
   test('R-VD-2 newest first; ids never reused', () {
     expect(videoOrder([_v(1), _v(3), _v(2)]).map((v) => v.id), [3, 2, 1]);
     expect(nextVideoId([_v(1), _v(2)], 0), 3);

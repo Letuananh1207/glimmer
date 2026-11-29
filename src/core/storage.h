@@ -6,21 +6,16 @@
 struct Settings {
     String   wifiSSID;
     String   wifiPass;
-    String   claudeKey;        // sk-ant-sid02-...
-    String   codexToken;       // Bearer
-    String   codexDeviceId;    // UUID
-    String   codexModelLabel;  // user-set status bar label, e.g. "GPT-5"
+    String   claudeKey;        // sk-ant-sid02-... (2026-11-29: the Claude programs show only with it; no Codex)
     uint32_t refreshMin    = 5;
     uint32_t channelSec    = 8;
     uint8_t  brightness    = 80;     // 0-100
     int16_t  tzMinutes     = 0;      // signed offset from UTC in minutes, -720..+840.
                                      // Allows 30/45-minute timezones (India +330, Nepal +345).
     bool     showClaude    = true;
-    bool     showCodex     = true;
     bool     showHome      = true;
     bool     showClock     = true;
     bool     showForecast  = true;
-    bool     showAiDash    = true;
     bool     showInfo      = true;
     bool     showTrend     = true;
     bool     showAgents    = true;   // the Agents list channel (approval cards are separate)
@@ -28,7 +23,6 @@ struct Settings {
     bool     showStatus    = false;  // vendor status pages (2 extra TLS calls / 15 min)
     bool     autoRotate    = true;
     bool     claudeWeeklyHero = false;
-    bool     codexWeeklyHero  = false;
     bool     clock24h      = true;
     // Display polarity for this panel — keep true for SmallTV-Ultra ST7789.
     bool     invertDisplay = true;
@@ -64,9 +58,6 @@ struct Settings {
 
     // Push API auth (also used for MCP)
     String   apiToken;                // bearer token for /push and /mcp
-
-    // Enabled skills = taskbar buttons, comma-separated in Skill::kAll order (skill_core.h); at least one.
-    String   skillsOn       = "agent,weather,clock";
 };
 
 namespace Storage {

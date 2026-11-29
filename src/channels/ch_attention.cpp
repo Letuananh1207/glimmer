@@ -106,7 +106,7 @@ static int      s_cycleIdx = 0;
 static char     s_status[40] = "";
 
 static const char* agentName2(Agent a) {
-    return a == AGENT_CLAUDE ? "CLAUDE" : a == AGENT_CODEX ? "CODEX" : nullptr;
+    return a == AGENT_CLAUDE ? "CLAUDE" : nullptr;
 }
 
 // Truncate with an ellipsis until it fits maxW (current font). Cuts whole
@@ -160,7 +160,7 @@ static const char* windowTitle(Kind k) {
 }
 
 static const char* agentTitle(Agent a) {
-    return a == AGENT_CLAUDE ? "Claude" : a == AGENT_CODEX ? "Codex" : "Tác tử";
+    return a == AGENT_CLAUDE ? "Claude" : "Tác tử";
 }
 
 // "Claude finished" → "Claude đã xong"; a question's notification ("Claude is
@@ -242,7 +242,7 @@ static uint8_t eyesFor(Kind k) {
 }
 
 static uint16_t clawdColor(const Item& it) {
-    return it.agent == AGENT_CODEX ? Theme::XP::LILAC : Display::CLAWD_ORANGE;
+    return Display::CLAWD_ORANGE;
 }
 
 // Eyes/legs for this instant: a 150 ms blink every 4 s while waiting on you,
@@ -406,7 +406,7 @@ static constexpr int kSqX = 18, kTextX = 32;
 static constexpr int kTextW = kRowX + kRowW - 4 - kTextX;    // 192
 
 bool chAgentsEnabled(const ChannelCtx& ctx) {
-    return ctx.settings && ctx.settings->showAgents && !mainNightFace() && countVisible(AttentionQueue::get(), AttentionQueue::now()) > 0;
+    return ctx.settings && ctx.settings->showAgents && !ctx.settings->claudeKey.isEmpty() && !mainNightFace() && countVisible(AttentionQueue::get(), AttentionQueue::now()) > 0;
 }
 
 static void listRow(const Item& it, int y, uint32_t now, bool selected) {
@@ -436,7 +436,7 @@ static void listRow(const Item& it, int y, uint32_t now, bool selected) {
     char age[8]; TimeUtil::shortDuration((long)(now - it.created), age, sizeof(age));
     for (char* p = age; *p; p++) if (*p >= 'A' && *p <= 'Z') *p += 32;
     char meta[kLine];
-    const char* a = it.agent == AGENT_CLAUDE ? "claude" : it.agent == AGENT_CODEX ? "codex" : nullptr;
+    const char* a = it.agent == AGENT_CLAUDE ? "claude" : nullptr;
     if (a && it.project[0]) snprintf_P(meta, sizeof(meta), PSTR("%s \xC2\xB7 %s \xC2\xB7 %s"), a, it.project, age);
     else if (a)             snprintf_P(meta, sizeof(meta), PSTR("%s \xC2\xB7 %s"), a, age);
     else if (it.project[0]) snprintf_P(meta, sizeof(meta), PSTR("%s \xC2\xB7 %s"), it.project, age);

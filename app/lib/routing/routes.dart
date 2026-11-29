@@ -14,13 +14,6 @@ abstract final class Routes {
   /// Tab 1: Điều khiển (remote của thiết bị, 2026-11-26.5).
   static const control = '/control';
 
-  /// Số liệu: màn phụ đẩy từ Điều khiển, ngoài khung tab; `?tab=<skill>` = tab mở đầu (tab của kênh đang hiện).
-  static const detailsName = 'details';
-  static const dashboard = '$control/$detailsName';
-
-  /// Số liệu mở ở tab [skill] (null = tab đầu).
-  static String detailsAt(String? skill) => skill == null ? dashboard : '$dashboard?tab=$skill';
-  static const skills = '/skills';
   static const settings = '/settings';
   static const device = '/device';
 
@@ -33,18 +26,18 @@ abstract final class Routes {
   /// mã đọc được, '' = "Nhập tay", null = ×. Cài Wi-Fi nhận mã qua `extra`.
   static const scan = '/scan';
 
-  /// Cắt ảnh: push từ tab Ảnh của Số liệu, ngoài khung tab; `extra` = [PhotoCropArgs].
-  static const photoCropName = 'photo';
-  static const photoCrop = '$dashboard/$photoCropName';
+  /// Cắt ảnh: push từ tab Ảnh (màn Số liệu bỏ 2026-11-29; tab Kho chờ thiết kế), ngoài khung tab; `extra` =
+  /// [PhotoCropArgs].
+  static const photoCrop = '/photo';
 
-  /// Vị trí thời tiết (2026-11-26.9): đẩy từ Cài đặt › THỜI TIẾT và từ tab Thời tiết của Số liệu, ngoài khung tab.
+  /// Vị trí thời tiết (2026-11-26.9): đẩy từ Cài đặt › THỜI TIẾT, ngoài khung tab.
   static const weatherLocationName = 'weather';
   static const weatherLocation = '$settings/$weatherLocationName';
 
-  /// Tab 2–4, dùng chung mọi skill.
-  static const sharedTabs = [skills, settings, device];
+  /// Tab 2–3 (tab Skill bỏ 2026-11-29).
+  static const sharedTabs = [settings, device];
 
-  /// Tab đang chọn theo đường dẫn: 0 = Điều khiển, 1 Skill, 2 Cài đặt, 3 Thiết bị.
+  /// Tab đang chọn theo đường dẫn: 0 = Điều khiển, 1 Cài đặt, 2 Thiết bị.
   static int tabOf(String location) {
     final i = sharedTabs.indexWhere(location.startsWith);
     return i < 0 ? 0 : i + 1;

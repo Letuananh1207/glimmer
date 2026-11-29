@@ -20,25 +20,20 @@ import 'typing_strip.dart';
 /// Điều khiển (tab 1, screen_specs §8, design 2026-11-27.10): the app is the computer's mouse, keyboard and power
 /// button, the device its screen (R-DK-17…22). Đầu màn + `PowerButton`; thanh báo (firmware chưa có chuột /
 /// glimmer-setup / mất kết nối); `HoldCardPanel` khi thẻ agent giữ màn; `Trackpad` + `MouseButtons`; `KeyPad`; hàng
-/// cuối độ sáng + chế độ đêm + Số liệu; `CommandSnackbar` khi lệnh không được nhận. No picture of the screen.
+/// cuối độ sáng + chế độ đêm (nút Số liệu bỏ 2026-11-29); `CommandSnackbar` khi lệnh không được nhận. No picture of the screen.
 class ControlScreen extends StatelessWidget {
   const ControlScreen({
     super.key,
     required this.viewModel,
-    required this.onOpenDetails,
     required this.onUpdateFirmware,
     required this.onSetupWifi,
     required this.onOpenSettings,
-    required this.onOpenSkills,
   });
 
   final ControlViewModel viewModel;
 
-  /// Số liệu (push), at the tab of skill (null = first); completes when it closes.
-  final Future<void> Function(String? skill) onOpenDetails;
-
   /// [onUpdateFirmware] = tab Thiết bị (also Start → Thiết bị on the device, R-DK-22).
-  final VoidCallback onUpdateFirmware, onSetupWifi, onOpenSettings, onOpenSkills;
+  final VoidCallback onUpdateFirmware, onSetupWifi, onOpenSettings;
 
   static const _snackSide = 12.0;
   static const _bottomPad = 16.0;
@@ -140,13 +135,7 @@ class ControlScreen extends StatelessWidget {
   /// R-DK-30: a left click — the device works out what it does (Start, Tắt máy tính included).
   Future<void> _click(BuildContext context, ControlViewModel vm) => vm.clickLeft();
 
-  /// R-DK-6: back from Số liệu → read the device again.
-  Future<void> _details(ControlViewModel vm) async {
-    await onOpenDetails(vm.channelSkill);
-    await vm.reload();
-  }
-
-  /// Hàng cuối (lề 12 16 0, cách 8): thẻ độ sáng co giãn + chế độ đêm + Số liệu, vuông 52 bo 14 viền `line`.
+  /// Hàng cuối (lề 12 16 0, cách 8): thẻ độ sáng co giãn + chế độ đêm, vuông 52 bo 14 viền `line`.
   Widget _bottomRow(BuildContext context, AppLocalizations l, ControlViewModel vm, {required bool enabled}) => Padding(
     padding: const EdgeInsets.fromLTRB(AppSpace.l, AppSpace.m, AppSpace.l, 0),
     child: Opacity(
@@ -169,12 +158,6 @@ class ControlScreen extends StatelessWidget {
             label: l.controlNightA11y,
             lit: vm.nightOn ? AppColors.lilac : null,
             onTap: enabled ? vm.toggleNight : null,
-          ),
-          const SizedBox(width: AppSpace.s),
-          _SquareButton(
-            icon: Icons.bar_chart,
-            label: l.controlDetailsA11y,
-            onTap: vm.mode == ControlMode.setup ? null : () => unawaited(_details(vm)),
           ),
         ],
       ),

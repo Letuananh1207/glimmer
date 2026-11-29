@@ -832,12 +832,10 @@ void Display::loadingDots(int x, int y, int litIndex, uint16_t accent, int count
 uint16_t Theme::channelColor(const char* name) {
     if (!name) return MUTED;
     if (!strcmp(name, "Claude"))  return CORAL;
-    if (!strcmp(name, "Codex"))   return LILAC;
     if (!strcmp(name, "Weather")) return SKY;
     if (!strcmp(name, "Forecast"))return SKY;
     if (!strcmp(name, "Clock"))   return AMBER;
     if (!strcmp(name, "Home"))    return AMBER;
-    if (!strcmp(name, "AI"))      return INK_DIM;
     if (!strcmp(name, "Trend"))   return MINT;
     if (!strcmp(name, "Info"))    return MINT;
     if (!strcmp(name, "Photo"))   return MINT;

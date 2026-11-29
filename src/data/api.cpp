@@ -29,50 +29,6 @@ void Api::staleText(time_t lastOk, const Settings& s, char* buf, size_t n) {
 
 
 
-static const char* provName(bool claude, bool token) {
-    return claude ? (token ? "KHÓA CLAUDE" : "CLAUDE") : (token ? "TOKEN CODEX" : "CODEX");
-}
-
-void Api::adviceText(const ClaudeData& cl, const CodexData& cx, char* buf, size_t n) {
-    if (n) buf[0] = '\0';
-    // 1. A credential problem outranks any advice: the numbers aren't live.
-    if (CredState::bad(cl.cred) || CredState::bad(cx.cred)) {
-        bool claude = CredState::bad(cl.cred);
-        Cred c = claude ? cl.cred : cx.cred;
-        if (c == Cred::BLOCKED) snprintf_P(buf, n, PSTR("%s BỊ CHẶN \xC2\xB7 THỬ LẠI"), provName(claude, false));
-        else snprintf_P(buf, n, PSTR("%s %s"), provName(claude, true), c == Cred::EXPIRED ? "HẾT HẠN" : "BỊ TỪ CHỐI");
-        return;
-    }
-    if (!cl.valid || !cx.valid || cl.weeklyPct < 0 || cx.primaryPct < 0) return;
-    time_t now = time(nullptr);
-    if (now < 1000000000L) return;
-    struct Cand { const char* name; float pct; time_t reset; const ResetGrant* g; } c[2] = {
-        {"CLAUDE", cl.weeklyPct, cl.weeklyReset, &cl.resets},
-        {"CODEX",  cx.primaryPct, cx.primaryReset, &cx.resets},
-    };
-    // 2. Nearly out, but a limit-reset credit can be spent right now.
-    for (auto& k : c) {
-        if (k.pct < 15.0f && k.g->left && k.g->usable) {
-            snprintf_P(buf, n, PSTR("%s: CÓ %u LƯỢT ĐẶT LẠI"), k.name, k.g->left);
-            return;
-        }
-    }
-    // 3. Use-it-or-lose-it: an allowance that resets soon with plenty unused.
-    int pick = -1;
-    for (int i = 0; i < 2; i++) {
-        long left = (long)(c[i].reset - now);
-        if (c[i].reset <= now || left > 48L * 3600L || c[i].pct < 25.0f) continue;
-        if (pick < 0 || c[i].reset < c[pick].reset) pick = i;
-    }
-    if (pick >= 0) {
-        char d[8]; TimeUtil::shortDuration((long)(c[pick].reset - now), d, sizeof(d));
-        snprintf_P(buf, n, PSTR("DÙNG %s \xC2\xB7 ĐẶT LẠI %s"), c[pick].name, d);
-        return;
-    }
-    int most = c[0].pct >= c[1].pct ? 0 : 1;
-    if (c[most].pct < 15.0f) { snprintf_P(buf, n, PSTR("CẢ HAI SẮP HẾT")); return; }
-    snprintf_P(buf, n, PSTR("%s CÒN %.0f%%"), c[most].name, c[most].pct);
-}
 
 // ── shared TLS GET ───────────────────────────────────────────────────────────
 //
@@ -146,13 +102,11 @@ Api::TlsResult Api::tlsGetStream(const char* url,
 // ── Per-source policy + telemetry ────────────────────────────────────────────
 
 static FetchPolicy::State s_claudePol;
-static FetchPolicy::State s_codexPol;
 static int  s_dbgClaudeHttp = 0;
 static char s_dbgClaudeParse[24] = "";
 
 namespace Api {
     const FetchPolicy::State& claudePolicy() { return s_claudePol; }
-    const FetchPolicy::State& codexPolicy()  { return s_codexPol; }
     int  lastClaudeHttp()         { return s_dbgClaudeHttp; }
     const char* lastClaudeParse() { return s_dbgClaudeParse; }
 }
@@ -164,28 +118,20 @@ static uint32_t hashStr(const String& s) {
     return h;
 }
 
-bool Api::refreshCred(const Settings& s, ClaudeData& cl, CodexData& cx) {
+bool Api::refreshCred(const Settings& s, ClaudeData& cl) {
     // A newly pasted credential starts with a clean slate: no latched verdict
     // from the old one.
     static bool     s_seeded = false;
-    static uint32_t s_clHash = 0, s_cxHash = 0;
+    static uint32_t s_clHash = 0;
     bool changed = false;
     uint32_t h = hashStr(s.claudeKey);
     if (!s_seeded || h != s_clHash) {
         changed |= s_seeded;
         s_clHash = h; s_claudePol = FetchPolicy::State(); cl.err[0] = '\0';
     }
-    h = hashStr(s.codexToken);
-    if (!s_seeded || h != s_cxHash) {
-        changed |= s_seeded;
-        s_cxHash = h; s_codexPol = FetchPolicy::State(); cx.err[0] = '\0';
-        cx.jwtExp = CredState::jwtExp(s.codexToken.c_str());
-        cx.resets = ResetGrant{};
-    }
     s_seeded = true;
     time_t now = time(nullptr);
     cl.cred = CredState::derive(!s.claudeKey.isEmpty(),  s_claudePol, 0,         now, cl.valid);
-    cx.cred = CredState::derive(!s.codexToken.isEmpty(), s_codexPol,  cx.jwtExp, now, cx.valid);
     return changed;
 }
 
@@ -333,74 +279,5 @@ bool Api::fetchClaude(const Settings& s, ClaudeData& out) {
     }
     out = next;
     okSource(s_claudePol, out);
-    return true;
-}
-
-// ── Codex ────────────────────────────────────────────────────────────────────
-
-static void codexHeaders(HTTPClient& h, const Settings& s, const String& authVal) {
-    h.addHeader("Authorization", authVal);
-    h.addHeader(F("Accept"),        F("application/json"));
-    h.addHeader(F("User-Agent"),    F("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"));
-    h.addHeader(F("Origin"),        F("https://chatgpt.com"));
-    h.addHeader(F("Referer"),       F("https://chatgpt.com/"));
-    if (!s.codexDeviceId.isEmpty()) h.addHeader("oai-device-id", s.codexDeviceId);
-}
-
-// A token our own clock says is past its JWT exp is not worth a TLS handshake.
-static bool codexJwtExpired(const CodexData& d) {
-    time_t now = time(nullptr);
-    return d.jwtExp && now > 1000000000L && now >= d.jwtExp;
-}
-
-bool Api::fetchCodex(const Settings& s, CodexData& out) {
-    if (s.codexToken.isEmpty() || codexJwtExpired(out)) return false;
-
-    String authVal = "Bearer " + s.codexToken;
-    CodexData next = out;
-    TlsResult r = tlsGetStream(String(F("https://chatgpt.com/backend-api/wham/usage")).c_str(),
-        [&](HTTPClient& h){ codexHeaders(h, s, authVal); },
-        [&](Stream& body) {
-            JsonDocument filter;
-            UsageParse::codexFilter(filter);
-            JsonDocument doc;
-            DeserializationError e = deserializeJson(doc, body, DeserializationOption::Filter(filter));
-            if (e) { Serial.printf_P(PSTR("[codex] parse: %s\n"), e.c_str()); return false; }
-            return UsageParse::codex(doc.as<JsonVariantConst>(), next);
-        });
-    if (r.code != 200) {
-        char e[24]; transportErr(r.code, e, sizeof(e));
-        return failSource(s_codexPol, out, r, e, "codex");
-    }
-    if (!r.parsed) {
-        TlsResult p; p.code = 0;
-        return failSource(s_codexPol, out, p, "No data", "codex");
-    }
-    next.resets = out.resets;                // owned by fetchCodexResets
-    out = next;
-    okSource(s_codexPol, out);
-    return true;
-}
-
-// Separate, hourly, and best-effort: a failure here never touches the usage
-// source's backoff or credential verdict.
-bool Api::fetchCodexResets(const Settings& s, CodexData& out) {
-    if (s.codexToken.isEmpty() || codexJwtExpired(out)) return false;
-    String authVal = "Bearer " + s.codexToken;
-    ResetGrant g;
-    TlsResult r = tlsGetStream(String(F("https://chatgpt.com/backend-api/wham/rate-limit-reset-credits")).c_str(),
-        [&](HTTPClient& h){ codexHeaders(h, s, authVal); },
-        [&](Stream& body) {
-            JsonDocument filter;
-            UsageParse::codexResetsFilter(filter);
-            JsonDocument doc;
-            if (deserializeJson(doc, body, DeserializationOption::Filter(filter))) return false;
-            return UsageParse::codexResets(doc.as<JsonVariantConst>(), g);
-        });
-    if (r.code != 200 || !r.parsed) {
-        Serial.printf_P(PSTR("[codex] resets fetch → %d\n"), r.code);
-        return false;
-    }
-    out.resets = g;
     return true;
 }

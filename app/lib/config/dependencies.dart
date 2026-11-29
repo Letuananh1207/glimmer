@@ -13,8 +13,6 @@ import '../data/repositories/photo/photo_repository.dart';
 import '../data/repositories/photo/photo_repository_local.dart';
 import '../data/repositories/release/release_repository.dart';
 import '../data/repositories/release/release_repository_local.dart';
-import '../data/repositories/skill/skill_repository.dart';
-import '../data/repositories/skill/skill_repository_local.dart';
 import '../data/repositories/wifi/wifi_password_repository.dart';
 import '../data/repositories/wifi/wifi_password_repository_local.dart';
 import '../data/services/camera_permission_service.dart';
@@ -33,7 +31,6 @@ import '../domain/use_cases/control_device_use_case.dart';
 import '../domain/use_cases/delete_photo_use_case.dart';
 import '../domain/use_cases/load_photos_use_case.dart';
 import '../domain/use_cases/send_photo_use_case.dart';
-import '../domain/use_cases/toggle_skill_use_case.dart';
 import '../data/repositories/photo/photo_library_repository.dart';
 import '../data/repositories/photo/photo_library_repository_local.dart';
 import '../data/repositories/photo/photo_server_repository_local.dart';
@@ -57,7 +54,6 @@ class Dependencies {
     required this.device,
     required this.releases,
     required this.backups,
-    required this.skills,
     required this.photos,
     required this.library,
     required this.photoSource,
@@ -69,7 +65,6 @@ class Dependencies {
   final DeviceRepository device;
   final ReleaseRepository releases;
   final BackupRepository backups;
-  final SkillRepository skills;
   final PhotoRepository photos;
   final WifiPasswordRepository wifiPasswords;
 
@@ -121,7 +116,6 @@ class Dependencies {
 
       releases: ReleaseRepositoryLocal(releases: ReleasesService(), store: store),
       backups: BackupRepositoryLocal(files: FileService()),
-      skills: SkillRepositoryLocal(store: store),
       photos: PhotoRepositoryLocal(store: PhotoStoreService(), picker: PhotoPickerService()),
       wifiPasswords: await WifiPasswordRepositoryLocal.load(WifiSecretsService()),
     );
@@ -131,10 +125,6 @@ class Dependencies {
     ChangeNotifierProvider<DeviceRepository>.value(value: device),
     Provider<ReleaseRepository>.value(value: releases),
     Provider<BackupRepository>.value(value: backups),
-    ChangeNotifierProvider<SkillRepository>.value(value: skills),
-    Provider<ToggleSkillUseCase>(
-      create: (_) => ToggleSkillUseCase(skills: skills, device: device),
-    ),
     Provider<PhotoRepository>.value(value: photos),
     Provider<CameraRepository>(create: (_) => CameraRepositoryLocal(CameraPermissionService())),
     ChangeNotifierProvider<WifiPasswordRepository>.value(value: wifiPasswords),

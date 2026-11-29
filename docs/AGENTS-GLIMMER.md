@@ -53,7 +53,7 @@ screen, lines that don't fit end in `...`. The panel renders ASCII,
 | `body` | string ≤ 63 B | optional detail line |
 | `kind` | `approval` · `error` · `input` · `progress` · `warning` · `success` · `info` | colour and priority, highest first. Default `info` |
 | `id` | string ≤ 23 | stable id; re-sending it **updates the card in place** (no new interruption unless the kind gets more urgent). Default: a new `push:<n>` card each time |
-| `agent` | `claude` · `codex` · `other` | coloured square + name on the card. Default `other` |
+| `agent` | `claude` · `other` | coloured square + name on the card. Default `other` (2026-11-29: no Codex — `codex` is `other`) |
 | `project` | string ≤ 23 B | e.g. the repo name |
 | `progress` | 0–100 | progress bar; also the value (`64%`) when no `value` |
 | `ttl_s` | seconds | lifetime; `0` = until cleared; max 86400. Default by kind: approval/input = the user's "Give up after" (30 min by default), error 300, warning 60, progress 3600, success/info 30 |
@@ -141,12 +141,11 @@ curl -X POST http://glimmer.local/push/clear -H 'Content-Type: application/json'
 [`tools/agents/glimmer-hook.mjs`](../tools/agents/glimmer-hook.mjs) (Node,
 installed per machine by `node tools/agents/install.mjs`) or the older
 [`tools/agents/glimmer-hook.sh`](../tools/agents/glimmer-hook.sh) (sh + curl +
-jq) runs as a Claude Code / Codex hook (configs:
-[`claude-settings.json`](../tools/agents/claude-settings.json),
-[`codex-hooks.json`](../tools/agents/codex-hooks.json)). It reads the event
+jq) runs as a Claude Code hook (config:
+[`claude-settings.json`](../tools/agents/claude-settings.json)). It reads the event
 on stdin and sends a small summary — event, notification type, session, cwd,
 tool, a 60-char command/path, an 80-char message — to
-`POST /hook?agent=claude|codex`. **Never post the raw event**: a PostToolUse
+`POST /hook?agent=claude`. **Never post the raw event**: a PostToolUse
 carries the whole tool output, far beyond the device's RAM (bodies > 2 KB are
 ignored). The script needs `curl` + `jq`, reads `GLIMMER_URL` /
 `GLIMMER_TOKEN` (the .mjs also `~/.glimmer/config.json`, written by `install.mjs`:
@@ -170,9 +169,8 @@ anything credential-shaped before sending: `key=…`, `token: …`,
 
 | event | card |
 |---|---|
-| Claude `Notification` `permission_prompt` / Codex `PermissionRequest` | **approval** — tool as the big word, command below, `NEEDS YOU · 2M` |
+| Claude `Notification` `permission_prompt` / `PermissionRequest` | **approval** — tool as the big word, command below, `NEEDS YOU · 2M` |
 | Claude `Notification` `idle_prompt` / `agent_needs_input` / `elicitation_dialog` | **input** — `Your turn`, `WAITING · 2M` |
-| Codex `Stop` (turn finished, Codex waits for you) | **input** — `Your turn` with the start of Codex's last message, shown only if you haven't replied within 60 s (Codex has no idle event, so this mirrors Claude's `idle_prompt`) |
 | `PostToolUse`, `PostToolUseFailure`, `UserPromptSubmit`, `SessionEnd` | clears that session's card |
 | Claude `Stop` (or `Notification` `agent_completed`) | clears it — or, with the "DONE card" setting on, a 20 s **DONE** card |
 

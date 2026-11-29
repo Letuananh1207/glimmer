@@ -22,7 +22,6 @@
 #include "utf8.h"
 #include "xp.h"
 #include "xp_core.h"
-#include "skill_core.h"
 #include "display_core.h"
 #include "wallpaper.h"
 #include "storage.h"
@@ -79,12 +78,11 @@ static void desktopThumb(int sx, int sy) {
     Wallpaper::thumb(s_shown.wall, sx, sy, 60, 48);
     // The desktop icons as dots (design: 4×3 in their colour, 8 apart) — not the trash.
     XPCore::DeskIcon ic[XPCore::kDeskMax];
-    const int n = XPCore::deskIcons(s_set ? s_set->skillsOn.c_str() : "agent", ic);
+    const int n = XPCore::deskIcons(ic);
     for (int i = 0; i < n; i++) {   // P-2026-11-29.44: the system icons + the shortcuts, at their grid cell
         uint16_t c;
         switch (ic[i].prog) {
             case XPCore::PROG_CLAUDE:     c = 0xD3AA; break;   // #D97757
-            case XPCore::PROG_CODEX:      c = kBlack; break;
             case XPCore::kDeskDocs:       c = 0xFEAD; break;   // #F8D56A
             case XPCore::kDeskComputer:   c = 0xC618; break;   // #C0C0C0
             case XPCore::kDeskNet:        c = 0x5C7D; break;   // #5A8EE8

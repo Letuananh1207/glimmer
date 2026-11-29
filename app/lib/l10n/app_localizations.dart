@@ -1078,12 +1078,6 @@ abstract class AppLocalizations {
   /// **'Tệp không hợp lệ: không phải tệp cấu hình glimmer'**
   String get devErrInvalidBackup;
 
-  /// Tổng quan: thẻ cần token
-  ///
-  /// In vi, this message translates to:
-  /// **'Thiết bị có API token — nhập token trong Cài đặt để xem thẻ.'**
-  String get devCardsNeedToken;
-
   /// Đếm ngược đã tới (R-DUNG-3)
   ///
   /// In vi, this message translates to:
@@ -1179,12 +1173,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Cập nhật lỗi: {error}'**
   String devUpdateFailed(String error);
-
-  /// Lỗi: firmware cũ không đổi được skill (R-SK-4)
-  ///
-  /// In vi, this message translates to:
-  /// **'Thiết bị chưa hỗ trợ skill này — cập nhật firmware.'**
-  String get devErrSkillUnsupported;
 
   /// Tab 2 của thanh dưới
   ///
@@ -1563,60 +1551,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'{start} – {end} · {mode}'**
   String clockNightValue(String start, String end, String mode);
-
-  /// Màn hình · dòng dự báo: thứ (day = DateTime.weekday, 1 = thứ Hai)
-  ///
-  /// In vi, this message translates to:
-  /// **'{day, select, 1{T2} 2{T3} 3{T4} 4{T5} 5{T6} 6{T7} other{CN}}'**
-  String devWeekdayShort(String day);
-
-  /// Màn hình · tab Đồng hồ: thứ trong clockDate (day = DateTime.weekday)
-  ///
-  /// In vi, this message translates to:
-  /// **'{day, select, 1{THỨ HAI} 2{THỨ BA} 3{THỨ TƯ} 4{THỨ NĂM} 5{THỨ SÁU} 6{THỨ BẢY} other{CHỦ NHẬT}}'**
-  String devWeekdayLong(String day);
-
-  /// clockNightValue mode: nightMode 1
-  ///
-  /// In vi, this message translates to:
-  /// **'làm tối'**
-  String get devClockNightDim;
-
-  /// clockNightValue mode: nightMode 2
-  ///
-  /// In vi, this message translates to:
-  /// **'chỉ đồng hồ'**
-  String get devClockNightClock;
-
-  /// clockNightValue mode: nightMode 3
-  ///
-  /// In vi, this message translates to:
-  /// **'tắt màn'**
-  String get devClockNightOff;
-
-  /// Tab Đồng hồ, kiểu 12 giờ: sáng (như ClockFmt firmware)
-  ///
-  /// In vi, this message translates to:
-  /// **'SA'**
-  String get devClockAm;
-
-  /// Tab Đồng hồ, kiểu 12 giờ: chiều
-  ///
-  /// In vi, this message translates to:
-  /// **'CH'**
-  String get devClockPm;
-
-  /// Meta thẻ thời tiết khi thiết bị có vị trí nhưng chưa tải được lần nào
-  ///
-  /// In vi, this message translates to:
-  /// **'chưa có số liệu'**
-  String get devWeatherNoData;
-
-  /// Snackbar sau ShowOnDeviceButton
-  ///
-  /// In vi, this message translates to:
-  /// **'Đã chuyển sang màn {skill}'**
-  String devShowOnDeviceDone(String skill);
 
   /// Tên skill / tab dock Ảnh
   ///

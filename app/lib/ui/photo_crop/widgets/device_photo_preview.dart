@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
-import '../../core/skill_style.dart';
+import '../../core/widgets/pixel_icon.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_text.dart';
 
@@ -94,7 +94,8 @@ class _Dock extends StatelessWidget {
   static const _scale = 0.75;
   static const _barW = 2.0, _barH = 12.0, _barTop = 6.0;
 
-  static const _tabs = ['agent', 'photo', 'weather', 'clock'];
+  /// The device dock's tabs, as `assets/icons/dock-<name>.svg`.
+  static const _tabs = ['clawd', 'photo', 'weather', 'clock'];
 
   @override
   Widget build(BuildContext context) => Container(
@@ -115,9 +116,9 @@ class _Dock extends StatelessWidget {
                   color: _tabs[i] == 'photo' ? AppColors.panel2 : null,
                   borderRadius: BorderRadius.circular(_radius),
                 ),
-                child: SkillStyle.dockIcon(_tabs[i],
+                child: PixelIcon('assets/icons/dock-${_tabs[i]}.svg',
                     color: switch (_tabs[i]) {
-                      'agent' => AppColors.clawd,
+                      'clawd' => AppColors.clawd,
                       'photo' => AppColors.ink,
                       _ => AppColors.inkDim,
                     },

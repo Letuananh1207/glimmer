@@ -1,8 +1,8 @@
 #!/bin/sh
-# glimmer-hook.sh <claude|codex>
+# glimmer-hook.sh [claude]
 #
 # Forward an agent hook event (JSON on stdin) to a glimmer desk display, so it
-# can show "APPROVAL NEEDED" while Claude Code / Codex waits on you and clear
+# can show "APPROVAL NEEDED" while Claude Code waits on you and clear
 # it once you've answered.
 #
 # Sends only a few small fields — never the raw event: a PostToolUse event

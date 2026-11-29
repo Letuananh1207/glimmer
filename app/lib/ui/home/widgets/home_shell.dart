@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../core/widgets/count_badge.dart';
 
-/// Khung 4 tab (components.md "Thanh điều hướng dưới", 2026-11-26.5): Điều khiển (huy hiệu agent chờ) · Skill ·
-/// Cài đặt · Thiết bị.
+/// Khung tab (components.md "Thanh điều hướng dưới", 2026-11-26.5): Điều khiển (huy hiệu agent chờ) · Cài đặt · Thiết bị
+/// (tab Skill bỏ 2026-11-29 — mọi chức năng luôn có; tab Kho chờ thiết kế).
 class HomeShell extends StatelessWidget {
   const HomeShell({
     super.key,
@@ -13,6 +13,7 @@ class HomeShell extends StatelessWidget {
     required this.index,
     required this.onSelect,
     required this.child,
+    this.player,
   });
 
   /// Agents waiting (approval + input), for the screen reader.
@@ -24,13 +25,19 @@ class HomeShell extends StatelessWidget {
   final ValueChanged<int> onSelect;
   final Widget child;
 
+  /// Kho video's `NowPlayingBar` (design 2026-11-29.17): right above the bottom bar on the main tabs while the device
+  /// plays (it draws nothing otherwise). Handed in by the router: this feature does not import another's widgets.
+  final Widget? player;
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final home = _HomeIcon(badge: badge);
     return Scaffold(
       body: SafeArea(child: child),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
+        ?player,
+        NavigationBar(
         selectedIndex: index,
         onDestinationSelected: onSelect,
         destinations: [
@@ -40,11 +47,11 @@ class HomeShell extends StatelessWidget {
                 : Semantics(label: l.navHomeBadgeA11y('$waiting'), child: home),
             label: l.navControl,
           ),
-          NavigationDestination(icon: const Icon(Icons.apps), label: l.navSkills),
           NavigationDestination(icon: const Icon(Icons.tune), label: l.navSettings),
           NavigationDestination(icon: const Icon(Icons.memory), label: l.navDevice),
         ],
       ),
+      ]),
     );
   }
 }

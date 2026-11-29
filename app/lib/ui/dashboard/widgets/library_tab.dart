@@ -8,7 +8,7 @@ import '../../../domain/models/library_photo.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../utils/result.dart';
 import '../../core/labels.dart';
-import '../../core/skill_style.dart';
+import '../../core/widgets/pixel_icon.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_text.dart';
 import '../../core/widgets/status_banner.dart';
@@ -182,7 +182,7 @@ class _Empty extends StatelessWidget {
     return Padding(
       padding: _pad,
       child: Column(children: [
-        SkillStyle.dockIcon('photo', color: AppColors.muted, scale: _iconScale),
+        PixelIcon('assets/icons/dock-photo.svg', color: AppColors.muted, scale: _iconScale),
         const SizedBox(height: _gap),
         Text(l.photoLibraryEmptyTitle,
             textAlign: TextAlign.center,

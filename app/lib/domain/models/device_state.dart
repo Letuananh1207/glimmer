@@ -33,9 +33,6 @@ class DeviceState {
     required this.claudeErr,
     required this.usage,
     required this.projects,
-    this.skill = '',
-    this.skills = const [],
-    this.skillsOn = const [],
     this.weatherConfigured = false,
     this.weather,
     this.photos,
@@ -48,7 +45,6 @@ class DeviceState {
     this.slideMs = 0,
     this.slideLeftMs,
     this.wallpaper,
-    this.codexConfigured = false,
     this.sources = const DeviceSources(),
     this.windowsApi = false,
     this.clockApi = false,
@@ -87,9 +83,6 @@ class DeviceState {
     projects: List.unmodifiable(
       (j['projects'] as List? ?? const []).whereType<Map<String, dynamic>>().map(Project.fromJson),
     ),
-    skill: jsonStr(j['skill']),
-    skills: List.unmodifiable((j['skills'] as List? ?? const []).whereType<String>()),
-    skillsOn: List.unmodifiable((j['skills_on'] as List? ?? const []).whereType<String>()),
     weatherConfigured: jsonBool(j['weather_configured']) || j['weather'] is Map,
     weather: j['weather'] is Map<String, dynamic> ? DeviceWeather.fromJson(j['weather'] as Map<String, dynamic>) : null,
     photos: j['photos'] is num ? (j['photos'] as num).toInt() : null,
@@ -104,7 +97,6 @@ class DeviceState {
     slideMs: jsonInt(j['slide_ms']),
     slideLeftMs: j['slide_left_ms'] is num ? (j['slide_left_ms'] as num).toInt() : null,
     wallpaper: j['wallpaper'] is bool ? j['wallpaper'] as bool : null,
-    codexConfigured: jsonBool(j['codex_configured']),
     sources: DeviceSources.fromJson(j),
     windowsApi: j['windows'] is Map,
     clockApi: j['clock'] is Map,
@@ -148,9 +140,6 @@ class DeviceState {
         claudeErr: claudeErr,
         usage: usage,
         projects: projects,
-        skill: skill,
-        skills: skills,
-        skillsOn: skillsOn,
         weatherConfigured: weatherConfigured,
         weather: weather,
         photos: photos,
@@ -163,7 +152,6 @@ class DeviceState {
         slideMs: slideMs,
         slideLeftMs: slideLeftMs ?? this.slideLeftMs,
         wallpaper: wallpaper,
-        codexConfigured: codexConfigured,
         sources: sources,
         windowsApi: windowsApi,
         clockApi: clockApi,
@@ -185,22 +173,13 @@ class DeviceState {
   final Usage usage;
   final List<Project> projects;
 
-  /// Legacy: first enabled skill; '' on firmware without skills.
-  final String skill;
-
-  /// Every skill the firmware has channels for, in dock order; empty on firmware without skills.
-  final List<String> skills;
-
-  /// Skills enabled on the device (one dock tab each), in dock order; empty on firmware before the dock (R-SK-4).
-  final List<String> skillsOn;
-
   /// The device has a weather location set.
   final bool weatherConfigured;
 
   /// Weather now + today and 3 days; null when the device has no location or the firmware has none.
   final DeviceWeather? weather;
 
-  /// Photos stored on the device (skill `photo`); null = firmware without photos (no `photos` in /api/state).
+  /// Photos stored on the device; null = firmware without photos (no `photos` in /api/state).
   final int? photos;
 
   /// R-AK-5: the firmware points at the app's photo library (`photo_source` in /api/state, POST /api/photos/source).
@@ -265,9 +244,6 @@ class DeviceState {
 
   /// A desktop wallpaper JPEG is stored on the device; null = firmware without it.
   final bool? wallpaper;
-
-  /// A Codex token is set (`codex_configured`).
-  final bool codexConfigured;
 
   /// Per-source fetch health + vendor status (`sources`, `vendor_status`).
   final DeviceSources sources;

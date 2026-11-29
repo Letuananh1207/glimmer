@@ -7,7 +7,6 @@
 #include "start_icons.h"
 #include "desk_icons.h"
 #include "mines_icons.h"
-#include "skill_core.h"
 #include "pointer_core.h"
 #include "xp_icons.h"
 
@@ -33,16 +32,13 @@ constexpr uint16_t kBottom[5]  = {0x443E, 0x2B9D, 0x1B3B, 0x12DA, 0x1278};   // 
 // Labels in flash, copied to the stack to draw.
 const char kClawd[] PROGMEM = "Clawd";
 const char kClaude[] PROGMEM = "Claude";
-const char kCodex[] PROGMEM = "Codex";
 const char kAnthropic[] PROGMEM = "Anthropic";   // P-2026-11-29.36: the maker, as XP's pinned rows
-const char kOpenAI[] PROGMEM = "OpenAI";
 const char kPictures[] PROGMEM = "Ảnh";
 const char kComputer[] PROGMEM = "Máy tính";
 const char kLogOff[] PROGMEM = "Đăng xuất";
 const char kPhoto[] PROGMEM = "Ảnh";
 const char kWeather[] PROGMEM = "Thời tiết";
 const char kClock[] PROGMEM = "Đồng hồ";
-const char kAi[] PROGMEM = "AI hôm nay";      // P-2026-11-27.25
 const char kTrend[] PROGMEM = "Xu hướng";
 const char kAgents[] PROGMEM = "Agents";
 const char kMines[] PROGMEM = "Dò mìn";
@@ -104,7 +100,7 @@ using PointerCore::StartLayout;
 using namespace PointerCore;
 
 // P-2026-11-27.25: installed programs + the 3 opened last ([on] kept for the callers' signature).
-void layoutOf(const char*, StartLayout& L) { startLayout(mainStartInputs(), L); }
+void layoutOf(StartLayout& L) { startLayout(mainStartInputs(), L); }
 
 // A colour icon with its top highlight row white (a lit bottom-band button, as XP): runs of palette
 // entry 1 on the icon's first row of that colour.
@@ -144,12 +140,10 @@ void paintItem(const StartLayout& L, int i, bool lit) {
     const uint16_t fg = lit ? WHITE : BLACK;
     switch (L.item[i]) {
         case S_CLAUDE:
-        case S_CODEX:
         case S_PHOTO:
         case S_WEATHER:
         case S_CLOCK:
         case S_MINES:
-        case S_AI:
         case S_TREND:
         case S_AGENTS:
         case S_CALC:
@@ -165,17 +159,11 @@ void paintItem(const StartLayout& L, int i, bool lit) {
                     text(kClaude, "JBMono-12B", 42, 37, fg, bg);
                     text(kAnthropic, "JBMono-11", 42, 51, lit ? WHITE : MUTED, bg);
                     break;
-                case S_CODEX:
-                    ICON(DeskIcons, Codex, 5, 65);
-                    text(kCodex, "JBMono-12B", 42, 66, fg, bg);
-                    text(kOpenAI, "JBMono-11", 42, 80, lit ? WHITE : MUTED, bg);
-                    break;
                 // P-2026-11-29.36: the 2 opened last with 32-px icons (XP's default), label (42, row + 8).
                 case S_PHOTO:   ICON(DeskIcons, Photo, 4, y + 2);          text(kPhoto, "JBMono-11", 42, y + 8, fg, bg);   break;
                 case S_WEATHER: XP::weatherIcon(0, 4, y - 1, true);        text(kWeather, "JBMono-11", 42, y + 8, fg, bg); break;
                 case S_CLOCK:   ICON2(StartIcons, Clock, 4, y - 1);        text(kClock, "JBMono-11", 42, y + 8, fg, bg);   break;
                 case S_MINES:   ICON2(MinesIcons, StartMines, 4, y - 1);   text(kMines, "JBMono-11", 42, y + 8, fg, bg);   break;
-                case S_AI:      ICON2(MinesIcons, StartAi, 4, y - 1);      text(kAi, "JBMono-11", 42, y + 8, fg, bg);      break;
                 case S_TREND:   ICON2(MinesIcons, StartTrend, 4, y - 1);   text(kTrend, "JBMono-11", 42, y + 8, fg, bg);   break;
                 case S_AGENTS:  ICON2(MinesIcons, StartAgents, 4, y - 1);  text(kAgents, "JBMono-11", 42, y + 8, fg, bg);  break;
                 case S_CALC:    XP::drawColorIcon(XPCore::ICON_CALC, 4, y - 1, 2); text(kCalc, "JBMono-11", 42, y + 8, fg, bg); break;
@@ -229,8 +217,6 @@ void paintSub(const StartLayout& L, int i, bool lit) {
             for (int c = 0; c < 4; c++) tft.drawFastVLine(230 + c, y + 6 + c, 7 - 2 * c, fg);
             break;
         case SUB_CLAUDE:  ICON(StartIcons, SmallClawd, 147, y + 5);  text(kClaude, "JBMono-11", 166, y + 4, fg, bg);  break;
-        case SUB_CODEX:   ICON(StartIcons, SmallCodex, 147, y + 4);  text(kCodex, "JBMono-11", 166, y + 4, fg, bg);   break;
-        case SUB_AI:      ICON(MinesIcons, StartAi, 147, y + 2);     text(kAi, "JBMono-11", 166, y + 4, fg, bg);      break;
         case SUB_TREND:   ICON(MinesIcons, StartTrend, 147, y + 2);  text(kTrend, "JBMono-11", 166, y + 4, fg, bg);   break;
         case SUB_AGENTS:  ICON(MinesIcons, StartAgents, 147, y + 2); text(kAgents, "JBMono-11", 166, y + 4, fg, bg);  break;
         case SUB_PHOTO:   ICON(StartIcons, Photo, 147, y + 3);       text(kPhoto, "JBMono-11", 166, y + 4, fg, bg);   break;
@@ -274,7 +260,7 @@ bool litItem(const StartLayout& L, const Control::Menu& m, int i) {
 }
 
 void columns(const StartLayout& L, const Control::Menu& m) {
-    if (L.n && L.item[0] == S_CLAUDE) tft.drawFastHLine(6, 95, 140, ROW_LINE);
+    if (L.n && L.item[0] == S_CLAUDE) tft.drawFastHLine(6, 67, 140, ROW_LINE);
     tft.drawFastHLine(6, 163, 140, ROW_LINE);
     tft.drawFastHLine(157, 83, 78, DIVIDER);
     tft.drawFastHLine(157, 112, 78, DIVIDER);   // P-2026-11-29.42: above Trợ giúp
@@ -309,9 +295,9 @@ void allPrograms(const StartLayout& L, const Control::Menu& m) {
 
 namespace XPStart {
 
-void draw(const Control::Menu& m, const char* skillsOn) {
+void draw(const Control::Menu& m) {
     StartLayout L;
-    layoutOf(skillsOn, L);
+    layoutOf(L);
     userBand();
     tft.fillRect(0, 34, 240, 156, BTN_EDGE);            // body: blue edges x 0 / 239
     tft.fillRect(1, 34, 151, 156, WHITE);
@@ -323,9 +309,9 @@ void draw(const Control::Menu& m, const char* skillsOn) {
 }
 
 // P-2026-11-27.24: another row lit — only the two rows repaint (the one that was lit, the new one).
-void relight(const Control::Menu& was, const Control::Menu& now, const char* skillsOn) {
+void relight(const Control::Menu& was, const Control::Menu& now) {
     StartLayout L;
-    layoutOf(skillsOn, L);
+    layoutOf(L);
     // Under the open sub-menu the right column is hidden: leave it.
     auto hidden = [&](int i) {
         return now.all && i >= 0 && i < L.n && L.item[i] >= S_PICTURES && L.item[i] <= S_RUN;
@@ -361,9 +347,9 @@ void relight(const Control::Menu& was, const Control::Menu& now, const char* ski
 }
 
 // The open folder's menu box (empty = none): main.cpp repaints under it when it closes.
-void folderRect(const Control::Menu& m, const char* skillsOn, int& x, int& y, int& w, int& h) {
+void folderRect(const Control::Menu& m, int& x, int& y, int& w, int& h) {
     StartLayout L;
-    layoutOf(skillsOn, L);
+    layoutOf(L);
     const Rect r = m.all ? folderBox(L, m.folder) : Rect();
     x = r.x; y = r.y; w = r.w; h = r.h;
 }

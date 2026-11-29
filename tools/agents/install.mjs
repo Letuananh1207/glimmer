@@ -13,12 +13,13 @@
 //      finds the display on this network (discover.mjs); with several, it lists
 //      them and asks for --url. An IP given is turned into the display's name,
 //      which stays the same when DHCP or the Wi-Fi changes.
-//   3. merges glimmer's hooks into ~/.claude/settings.json (Claude Code) and,
-//      if ~/.codex exists, ~/.codex/hooks.json (Codex). Other settings and
-//      other hooks are left alone; a .bak copy is kept the first time.
+//   3. merges glimmer's hooks into ~/.claude/settings.json (Claude Code). Other
+//      settings and other hooks are left alone; a .bak copy is kept the first
+//      time. glimmer has no Codex any more (2026-11-29): hooks an older install
+//      left in ~/.codex/hooks.json are taken out.
 //   4. sends a test ping and says whether the display answered
 //
-// Hook templates: claude-settings.json / codex-hooks.json next to this file.
+// Hook template: claude-settings.json next to this file.
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
@@ -57,7 +58,7 @@ function merge(settingsPath, templatePath, agent) {
     s.hooks[ev] = (s.hooks[ev] || []).filter((g) => !isOurs(g));
     if (!s.hooks[ev].length) delete s.hooks[ev];
   }
-  if (!uninstall) {
+  if (!uninstall && templatePath) {   // no template: only take ours out
     const tpl = readJson(templatePath, {}).hooks || {};
     for (const [ev, groups] of Object.entries(tpl)) {
       const mine = groups.map((g) => ({ ...g, hooks: g.hooks.map((h) => ({ ...h, command: command(agent) })) }));
@@ -111,8 +112,7 @@ async function main() {
   const done = [];
   if (uninstall) {
     done.push(merge(join(home, ".claude", "settings.json"), join(here, "claude-settings.json"), "claude"));
-    if (existsSync(join(home, ".codex", "hooks.json")))
-      done.push(merge(join(home, ".codex", "hooks.json"), join(here, "codex-hooks.json"), "codex"));
+    if (existsSync(join(home, ".codex", "hooks.json"))) done.push(merge(join(home, ".codex", "hooks.json"), null, "codex"));
     rmSync(glimmerDir, { recursive: true, force: true });
     console.log("glimmer hooks removed from:\n  " + done.join("\n  ") + `\nand ${glimmerDir} deleted.`);
     return;
@@ -129,8 +129,8 @@ async function main() {
   writeJson(cfgPath, cfg);
 
   done.push(merge(join(home, ".claude", "settings.json"), join(here, "claude-settings.json"), "claude"));
-  if (existsSync(join(home, ".codex")))
-    done.push(merge(join(home, ".codex", "hooks.json"), join(here, "codex-hooks.json"), "codex"));
+  if (existsSync(join(home, ".codex", "hooks.json")))    // an older install's Codex hooks
+    done.push(merge(join(home, ".codex", "hooks.json"), null, "codex") + " (glimmer hooks removed)");
 
   const status = await ping(cfg.url, cfg.token);
   console.log(`hook:    ${hookDst}\nconfig:  ${cfgPath}  (url ${cfg.url}${cfg.token ? ", token set" : ""})`);
@@ -138,7 +138,6 @@ async function main() {
   if (status === 200) console.log(`display: OK — ${cfg.url} answered. Start a new agent session to see it.`);
   else if (status === 401) console.log(`display: reachable but wants a token — rerun with --token <api token>`);
   else console.log(`display: no answer from ${cfg.url} (${status}). Same Wi-Fi? Else rerun with --url http://<device-ip>`);
-  if (existsSync(join(home, ".codex"))) console.log("Codex asks you to trust new hooks once.");
 }
 
 main().catch((e) => { console.error("install failed:", e.message); process.exit(1); });

@@ -10,7 +10,6 @@
 #include "attention_core.h"
 #include "attention_json.h"
 #include "utf8.h"
-#include "skill_core.h"
 #include "projects_core.h"
 #include "xp_core.h"
 #include "photos_core.h"
@@ -118,34 +117,6 @@ void test_claude_unrecognised_shape_is_rejected() {
                                     UsageParse::claudeFilter, UsageParse::claude));
 }
 
-// ── Codex ───────────────────────────────────────────────────────────────────
-
-void test_codex_primary_plus_additional_limit_tag() {
-    const char* json = R"({
-      "plan_type": "pro",
-      "rate_limit": {
-        "primary_window": {"used_percent": 35, "reset_at": 1790500000, "limit_window_seconds": 604800},
-        "secondary_window": null
-      },
-      "additional_rate_limits": [
-        {"limit_name": "codex-spark", "rate_limit": {"primary_window": {"used_percent": 10, "reset_at": 1790100000, "limit_window_seconds": 18000}}}
-      ],
-      "credits": {"has_credits": true, "balance": "12.50"}
-    })";
-    CodexData d;
-    TEST_ASSERT_TRUE(parseFiltered(json, d, UsageParse::codexFilter, UsageParse::codex));
-    TEST_ASSERT_EQUAL_FLOAT(65.0f, d.primaryPct);
-    TEST_ASSERT_EQUAL(604800, d.primaryWinSec);
-    TEST_ASSERT_EQUAL_FLOAT(90.0f, d.secondaryPct);
-    TEST_ASSERT_EQUAL_STRING("SPARK", d.secondaryTag);
-    TEST_ASSERT_EQUAL_FLOAT(12.5f, d.creditsRemain);
-}
-
-void test_codex_missing_primary_is_rejected() {
-    CodexData d;
-    TEST_ASSERT_FALSE(parseFiltered(R"({"rate_limit":{}})", d, UsageParse::codexFilter, UsageParse::codex));
-}
-
 // ── Time ────────────────────────────────────────────────────────────────────
 
 void test_iso8601_variants() {
@@ -212,20 +183,18 @@ static History::Ring ring;
 
 void test_history_slot_tag_rejects_previous_lap() {
     History::clear(ring);
-    History::record(ring, T0, History::CODEX_WEEK, 80);
+    History::record(ring, T0, History::CLAUDE_WEEK, 80);
     uint32_t h = (uint32_t)(T0 / 3600);
-    TEST_ASSERT_EQUAL_INT8(80, History::at(ring, h, History::CODEX_WEEK));
-    TEST_ASSERT_EQUAL_INT8(-1, History::at(ring, h + History::kSlots, History::CODEX_WEEK));
-    TEST_ASSERT_EQUAL_INT8(-1, History::at(ring, h, History::CLAUDE_WEEK));
+    TEST_ASSERT_EQUAL_INT8(80, History::at(ring, h, History::CLAUDE_WEEK));
+    TEST_ASSERT_EQUAL_INT8(-1, History::at(ring, h + History::kSlots, History::CLAUDE_WEEK));
 }
 
 void test_history_last_reading() {
     History::clear(ring);
-    TEST_ASSERT_EQUAL(0, History::lastReading(ring, History::CODEX_WEEK, T0));
-    History::record(ring, T0 - 30 * 3600, History::CODEX_WEEK, 40);
-    History::record(ring, T0 - 5 * 3600,  History::CODEX_WEEK, 30);
-    TEST_ASSERT_EQUAL((T0 / 3600 - 5) * 3600, History::lastReading(ring, History::CODEX_WEEK, T0));
     TEST_ASSERT_EQUAL(0, History::lastReading(ring, History::CLAUDE_WEEK, T0));
+    History::record(ring, T0 - 30 * 3600, History::CLAUDE_WEEK, 40);
+    History::record(ring, T0 - 5 * 3600,  History::CLAUDE_WEEK, 30);
+    TEST_ASSERT_EQUAL((T0 / 3600 - 5) * 3600, History::lastReading(ring, History::CLAUDE_WEEK, T0));
 }
 
 void test_pace_empty_before_reset() {
@@ -251,9 +220,9 @@ void test_pace_lasts_until_reset() {
 
 void test_pace_stops_at_window_reset_and_needs_span() {
     History::clear(ring);
-    History::record(ring, T0 - 5 * 3600, History::CODEX_WEEK, 5);    // previous window
-    History::record(ring, T0 - 1 * 3600, History::CODEX_WEEK, 100);  // after the reset
-    History::Pace p = History::pace(ring, History::CODEX_WEEK, 98, T0, T0 + 3 * 86400);
+    History::record(ring, T0 - 5 * 3600, History::CLAUDE_WEEK, 5);    // previous window
+    History::record(ring, T0 - 1 * 3600, History::CLAUDE_WEEK, 100);  // after the reset
+    History::Pace p = History::pace(ring, History::CLAUDE_WEEK, 98, T0, T0 + 3 * 86400);
     TEST_ASSERT_EQUAL(History::Pace::NONE, p.kind);  // only 1 h in this window
 }
 
@@ -390,23 +359,6 @@ void test_claude_without_grants_has_no_resets() {
     TEST_ASSERT_EQUAL_UINT8(0, d.resets.left);
 }
 
-void test_codex_reset_credits() {
-    const char* json = R"({"available_count": 2, "credits": [
-        {"status": "used",      "expires_at": "2026-10-09T00:00:00Z", "title": "old"},
-        {"status": "available", "expires_at": "2026-10-30T00:00:00Z", "title": "later"},
-        {"status": "available", "expires_at": "2026-10-12T00:00:00Z", "title": "Weekly reset"}
-    ]})";
-    ResetGrant g;
-    TEST_ASSERT_TRUE(parseFiltered(json, g, UsageParse::codexResetsFilter, UsageParse::codexResets));
-    TEST_ASSERT_EQUAL_UINT8(2, g.left);
-    TEST_ASSERT_EQUAL(TimeUtil::epochUtc(2026, 10, 12, 0, 0, 0), g.endsAt);
-    TEST_ASSERT_EQUAL_STRING("Weekly reset", g.title);
-
-    TEST_ASSERT_TRUE(parseFiltered(R"({"available_count": 0, "credits": []})", g,
-                                   UsageParse::codexResetsFilter, UsageParse::codexResets));
-    TEST_ASSERT_EQUAL_UINT8(0, g.left);
-}
-
 // ── Attention queue ─────────────────────────────────────────────────────────
 
 static Attention::Item mk(const char* id, Attention::Kind k, uint32_t expires = 0) {
@@ -501,12 +453,12 @@ void test_attention_hook_mapping() {
     TEST_ASSERT_EQUAL_STRING("wants to use Bash", it.body);
     TEST_ASSERT_EQUAL_UINT32(2800, it.expires);
 
-    // Codex PermissionRequest with the command as detail.
+    // PermissionRequest with the command as detail.
     Attention::HookEvent c;
     c.event = "PermissionRequest"; c.session = "s1"; c.tool = "Bash"; c.detail = "pio run";
-    Attention::fromHook(Attention::AGENT_CODEX, c, false, 1800, 1000, it);
+    Attention::fromHook(Attention::AGENT_CLAUDE, c, false, 1800, 1000, it);
     TEST_ASSERT_EQUAL(Attention::K_APPROVAL, it.kind);
-    TEST_ASSERT_EQUAL_STRING("codex:s1", it.id);
+    TEST_ASSERT_EQUAL_STRING("claude:s1", it.id);
     TEST_ASSERT_EQUAL_STRING("Bash: pio run", it.body);
 
     Attention::HookEvent idle; idle.event = "Notification"; idle.type = "idle_prompt"; idle.session = "s1";
@@ -532,19 +484,10 @@ void test_attention_hook_mapping() {
         Attention::fromHook(Attention::AGENT_CLAUDE, pre, true, 1800, 1000, it));
 }
 
-void test_codex_stop_is_a_delayed_your_turn() {
-    Attention::Item it, extra;
-    Attention::HookEvent stop;
-    stop.event = "Stop"; stop.session = "abcd1234-x"; stop.cwd = "/w/api";
-    stop.message = "Which database should the migration target?";
-    TEST_ASSERT_EQUAL(Attention::HOOK_UPSERT,
-        Attention::fromHook(Attention::AGENT_CODEX, stop, false, 1800, 1000, it, &extra));
-    TEST_ASSERT_EQUAL(Attention::K_INPUT, it.kind);
-    TEST_ASSERT_EQUAL_STRING("codex:abcd1234", it.id);
-    TEST_ASSERT_EQUAL_UINT32(1000 + Attention::kCodexIdleS, it.showAfter);
-    TEST_ASSERT_FALSE(extra.used);                            // done cards off
-
-    // Hidden for the first minute: not listed, not holding, not counted.
+// An item hidden until showAfter: not listed, not holding, not counted until then.
+void test_attention_hidden_until_show_after() {
+    Attention::Item it = mk("later", Attention::K_INPUT);
+    it.used = true; it.showAfter = 1060; it.display = Attention::SHOW_INTERRUPT; it.interruptUntil = 1090;
     Attention::Queue q;
     Attention::upsert(q, it, 1000);
     int ord[Attention::kMax];
@@ -555,21 +498,6 @@ void test_codex_stop_is_a_delayed_your_turn() {
     TEST_ASSERT_EQUAL(1, Attention::countWaiting(q, 1060));
     TEST_ASSERT_TRUE(Attention::holdsScreen(q.items[0], 1060, true));
     TEST_ASSERT_EQUAL(1, Attention::ordered(q, ord));       // unfiltered list still has it
-
-    // A reply before then clears it — nothing ever shows.
-    Attention::HookEvent reply; reply.event = "UserPromptSubmit"; reply.session = "abcd1234-x";
-    Attention::Item c;
-    TEST_ASSERT_EQUAL(Attention::HOOK_CLEAR,
-        Attention::fromHook(Attention::AGENT_CODEX, reply, false, 1800, 1010, c));
-    TEST_ASSERT_TRUE(Attention::clear(q, c.id));
-
-    // Done cards on: a DONE card now, next to the delayed your-turn card.
-    Attention::fromHook(Attention::AGENT_CODEX, stop, true, 1800, 1000, it, &extra);
-    TEST_ASSERT_TRUE(extra.used);
-    TEST_ASSERT_EQUAL(Attention::K_SUCCESS, extra.kind);
-    TEST_ASSERT_EQUAL_STRING("codex:abcd1234:done", extra.id);
-    TEST_ASSERT_EQUAL_UINT32(0, extra.showAfter);
-    TEST_ASSERT_EQUAL(Attention::K_INPUT, it.kind);
 }
 
 void test_attention_json_legacy_and_new() {
@@ -590,7 +518,7 @@ void test_attention_json_legacy_and_new() {
     TEST_ASSERT_EQUAL_STRING("tests", it.id);
     TEST_ASSERT_EQUAL(Attention::SHOW_QUEUE, it.display);     // progress defaults to queue
     TEST_ASSERT_EQUAL_STRING("64%", it.value);
-    TEST_ASSERT_EQUAL(Attention::AGENT_CODEX, it.agent);
+    TEST_ASSERT_EQUAL(Attention::AGENT_OTHER, it.agent);       // 2026-11-29: "codex" is just another agent
     TEST_ASSERT_EQUAL_UINT32(1000 + 3600, it.expires);
 
     deserializeJson(d, R"({"title":"BLOCKED","kind":"approval","ttl_s":0})");
@@ -673,7 +601,7 @@ void test_taskbar_buttons_and_badge() {
     TEST_ASSERT_EQUAL(BTN_WEATHER, buttonFor("Weather"));
     TEST_ASSERT_EQUAL(BTN_WEATHER, buttonFor("Forecast"));
     TEST_ASSERT_EQUAL(BTN_CLOCK, buttonFor("Clock"));
-    const char* agent[] = {"Agents", "Claude", "Codex", "AI", "Trend", "Setup"};
+    const char* agent[] = {"Agents", "Claude", "Trend"};
     for (const char* n : agent) {
         TEST_ASSERT_EQUAL(BTN_CLAUDE, buttonFor(n));
         TEST_ASSERT_EQUAL(ICON_CLAWD, iconFor(n));
@@ -722,17 +650,17 @@ void test_taskbar_state_looks() {
     TEST_ASSERT_TRUE(slotChanged(0, s, f));
     TEST_ASSERT_FALSE(slotChanged(1, s, f));
     // More than 4 open: the last 4 in opening order.
-    const int8_t many[] = {PROG_CLAUDE, PROG_CODEX, PROG_WEATHER, PROG_CLOCK, PROG_INFO};
+    const int8_t many[] = {PROG_CLAUDE, PROG_TREND, PROG_WEATHER, PROG_CLOCK, PROG_INFO};
     BarState m;
     fillBar(m, many, 5, PROG_INFO, PROG_INFO);
-    TEST_ASSERT_EQUAL(PROG_CODEX, m.prog[0]);
+    TEST_ASSERT_EQUAL(PROG_TREND, m.prog[0]);
     TEST_ASSERT_EQUAL(PROG_INFO, m.prog[3]);
     TEST_ASSERT_EQUAL(3, m.pressed);
     // Nothing open: only start + tray.
     BarState e;
     fillBar(e, many, 0, PROG_NONE, PROG_NONE);
     for (int i = 0; i < kSlots; i++) TEST_ASSERT_EQUAL(PROG_NONE, e.prog[i]);
-    TEST_ASSERT_EQUAL(ICON_CLAWD, progIcon(PROG_CODEX));
+    TEST_ASSERT_EQUAL(ICON_CLAWD, progIcon(PROG_TREND));
     TEST_ASSERT_EQUAL(ICON_WEATHER, progIcon(PROG_FORECAST));
     TEST_ASSERT_EQUAL(ICON_INFO, progIcon(PROG_INFO));
     TEST_ASSERT_EQUAL(PROG_CLAUDE, progOf("claude"));             // case-insensitive like /api/channel
@@ -756,10 +684,10 @@ void test_tray_weather_and_balloon() {
     TEST_ASSERT_EQUAL(4, slotsFor(false));
     TEST_ASSERT_EQUAL(3, slotsFor(true));
     // 4 open with the weather tray: the last 3, slot 3 empty (it would overlap the tray).
-    const int8_t four[] = {PROG_CLAUDE, PROG_CODEX, PROG_WEATHER, PROG_CLOCK};
+    const int8_t four[] = {PROG_CLAUDE, PROG_TREND, PROG_WEATHER, PROG_CLOCK};
     BarState s;
     fillBar(s, four, 4, PROG_CLOCK, PROG_CLOCK, slotsFor(true));
-    TEST_ASSERT_EQUAL(PROG_CODEX, s.prog[0]);
+    TEST_ASSERT_EQUAL(PROG_TREND, s.prog[0]);
     TEST_ASSERT_EQUAL(PROG_CLOCK, s.prog[2]);
     TEST_ASSERT_EQUAL(PROG_NONE, s.prog[3]);
     TEST_ASSERT_EQUAL(2, s.pressed);
@@ -792,12 +720,12 @@ void test_window_open_zoom_and_frame() {
     TEST_ASSERT_EQUAL(ICON_WEATHER, f.icon);
     TEST_ASSERT_FALSE(f.status);      // P-2026-11-26.17: the property sheet has no status bar
     TEST_ASSERT_FALSE(frameOf("Claude").status);
-    TEST_ASSERT_EQUAL_STRING("AI hôm nay", frameOf("AI").title);
+    TEST_ASSERT_EQUAL_STRING("Xu hướng", frameOf("Trend").title);
     // Slot of a program among the last [slots] open windows.
-    const int8_t open[] = {PROG_CLAUDE, PROG_CODEX, PROG_WEATHER, PROG_CLOCK};
+    const int8_t open[] = {PROG_CLAUDE, PROG_TREND, PROG_WEATHER, PROG_CLOCK};
     TEST_ASSERT_EQUAL(3, slotOf(open, 4, PROG_CLOCK, 4));
     TEST_ASSERT_EQUAL(-1, slotOf(open, 4, PROG_CLAUDE, 3));    // scrolled off with the weather tray
-    TEST_ASSERT_EQUAL(0, slotOf(open, 4, PROG_CODEX, 3));
+    TEST_ASSERT_EQUAL(0, slotOf(open, 4, PROG_TREND, 3));
     // File Download paper and the hourglass: one step per 200 ms.
     TEST_ASSERT_EQUAL(60, paperX(0));
     TEST_ASSERT_EQUAL(160, paperX(5));
@@ -946,7 +874,7 @@ void test_projects_order_idle_and_eviction() {
     Projects::Board b; Projects::clearAll(b);
     const uint32_t t = 2000000;
     Projects::noteHook(b, Attention::AGENT_CLAUDE, hev("Stop", "/a/done"), t);
-    Projects::noteHook(b, Attention::AGENT_CODEX,  hev("PostToolUse", "/a/busy"), t + 1);
+    Projects::noteHook(b, Attention::AGENT_OTHER,  hev("PostToolUse", "/a/busy"), t + 1);
     Projects::noteHook(b, Attention::AGENT_CLAUDE, hev("Notification", "/a/ask", "idle_prompt"), t + 2);
     int ord[Projects::kMax];
     TEST_ASSERT_EQUAL(3, Projects::ordered(b, ord, t + 3));
@@ -1022,9 +950,9 @@ void test_projects_stale_wait_released() {
     // Another agent in the same repo doesn't release Claude's wait.
     Projects::Board c; Projects::clearAll(c);
     Projects::noteHook(c, Attention::AGENT_CLAUDE, oldPc, t);
-    Attention::HookEvent codex = hev("PostToolUse", "D:/work/glimmer", "", "Bash");
-    codex.session = "codex-1";
-    Projects::noteHook(c, Attention::AGENT_CODEX, codex, t + Projects::kSupersedeS + 5);
+    Attention::HookEvent other = hev("PostToolUse", "D:/work/glimmer", "", "Bash");
+    other.session = "other-1";
+    Projects::noteHook(c, Attention::AGENT_OTHER, other, t + Projects::kSupersedeS + 5);
     Projects::ordered(c, ord, t + Projects::kSupersedeS + 6);
     TEST_ASSERT_EQUAL(Projects::P_APPROVAL, c.e[ord[0]].state);
     // Alone, a wait with no event for kWaitS is dropped (survives a reboot otherwise).
@@ -1048,40 +976,11 @@ void test_projects_from_pushed_cards() {
     TEST_ASSERT_FALSE(Projects::noteItem(b, sys, 3000002));     // device notices stay off the board
 }
 
-// R-SK-1 / R-SK-2 (design 2026-11-25.3): several skills on, at least one; channels of enabled
-// skills + system channels rotate; the dock shows one tab per enabled skill.
-void test_skill_filter_and_default() {
-    TEST_ASSERT_TRUE(Skill::known("agent"));
-    TEST_ASSERT_TRUE(Skill::known("weather"));
-    TEST_ASSERT_TRUE(Skill::known("clock"));
-    TEST_ASSERT_FALSE(Skill::known("music"));
-    TEST_ASSERT_FALSE(Skill::known(nullptr));
-    char on[48];
-    Skill::normalise("clock,music,agent,clock", on, sizeof(on), true);
-    TEST_ASSERT_EQUAL_STRING("agent,clock", on);                 // kAll order, unknown + dupes dropped
-    Skill::normalise("", on, sizeof(on), true);
-    TEST_ASSERT_EQUAL_STRING(Skill::kDefaultOn, on);             // old config → everything on
-    Skill::normalise("music", on, sizeof(on), false);
-    TEST_ASSERT_EQUAL_STRING("", on);                            // caller rejects: at least one
-    TEST_ASSERT_TRUE(Skill::inList("agent,weather", "weather"));
-    TEST_ASSERT_FALSE(Skill::inList("agent,weather", "weath"));
-    TEST_ASSERT_EQUAL_STRING("weather", Skill::first("weather,clock"));
-    TEST_ASSERT_TRUE(Skill::shows(nullptr, "clock"));            // system channel (Info, Attention…)
-    TEST_ASSERT_TRUE(Skill::shows("agent", "agent,clock"));
-    TEST_ASSERT_FALSE(Skill::shows("weather", "agent,clock"));   // Weather/Forecast off
-}
-
 void test_taskbar_buttons_follow_enabled_skills() {
     using namespace XPCore;
     TEST_ASSERT_EQUAL(101, buttonX(1));   // x 71 + 30k
-    // Ảnh (P-2026-11-25.7): tab 2, off by default.
-    TEST_ASSERT_TRUE(Skill::known("photo"));
-    TEST_ASSERT_FALSE(Skill::inList(Skill::kDefaultOn, "photo"));
     TEST_ASSERT_EQUAL(BTN_PHOTO, buttonFor("Photo"));
     TEST_ASSERT_EQUAL(161, buttonX(3));   // the 4th window at x 161
-    char on[48];
-    Skill::normalise("clock,photo,agent", on, sizeof(on), true);
-    TEST_ASSERT_EQUAL_STRING("agent,photo,clock", on);
 }
 
 
@@ -1109,29 +1008,30 @@ void test_windows_adopt_and_prune() {
     TEST_ASSERT_EQUAL(1, w.n);
 }
 
-// P-2026-11-29.44 XP-DeskXP: the system icons (Tài liệu của tôi · Máy tính · Nơi mạng), then the shortcuts Claude /
-// Codex (agent pack); grid x 40 / 112, rows y 4 / 64 / 116 / 166; the trash in its corner; no icon per pack.
+// P-2026-11-29.44 XP-DeskXP: the system icons (Tài liệu của tôi · Máy tính · Nơi mạng), then the Claude shortcut
+// (2026-11-29: only with a Claude key, no Codex); grid x 40 / 112, rows y 4 / 64 / 116 / 166; the trash in its corner.
 void test_desk_icons_follow_skills() {
     using namespace XPCore;
     DeskIcon ic[kDeskMax];
-    int n = deskIcons("agent,photo,weather,clock,fun", ic);
-    TEST_ASSERT_EQUAL(6, n);
+    claudeOn() = true;
+    int n = deskIcons(ic);
+    TEST_ASSERT_EQUAL(5, n);
     TEST_ASSERT_EQUAL(kDeskDocs, ic[0].prog);     TEST_ASSERT_EQUAL(40, ic[0].cx); TEST_ASSERT_EQUAL(4, ic[0].y);
     TEST_ASSERT_EQUAL(kDeskComputer, ic[1].prog); TEST_ASSERT_EQUAL(64, ic[1].y);
     TEST_ASSERT_EQUAL(kDeskNet, ic[2].prog);      TEST_ASSERT_EQUAL(116, ic[2].y);
     TEST_ASSERT_EQUAL(PROG_CLAUDE, ic[3].prog);   TEST_ASSERT_EQUAL(40, ic[3].cx); TEST_ASSERT_EQUAL(166, ic[3].y);
-    TEST_ASSERT_EQUAL(PROG_CODEX, ic[4].prog);    TEST_ASSERT_EQUAL(112, ic[4].cx); TEST_ASSERT_EQUAL(4, ic[4].y);
     // P-2026-11-29.36 XP-Desk-BinCorner: the trash in the bottom-right corner, icon (190, 158).
-    TEST_ASSERT_EQUAL(kDeskTrash, ic[5].prog);  TEST_ASSERT_EQUAL(158, ic[5].y);  TEST_ASSERT_EQUAL(206, ic[5].cx);
+    TEST_ASSERT_EQUAL(kDeskTrash, ic[4].prog);  TEST_ASSERT_EQUAL(158, ic[4].y);  TEST_ASSERT_EQUAL(206, ic[4].cx);
     TEST_ASSERT_TRUE(deskSystem(kDeskNet));
     TEST_ASSERT_FALSE(deskSystem(kDeskTrash));
     TEST_ASSERT_EQUAL(31, deskLabelDy(kDeskDocs));
     TEST_ASSERT_EQUAL(2, deskLabelLines(kDeskDocs));
-    TEST_ASSERT_EQUAL(24, deskLabelDy(PROG_CODEX));
+    TEST_ASSERT_EQUAL(24, deskLabelDy(PROG_CLAUDE));
     // Forecast is the Weather window's tab: one program.
     TEST_ASSERT_EQUAL(PROG_WEATHER, progOf("Forecast"));
     TEST_ASSERT_EQUAL_STRING("Thời tiết", frameOf("Forecast").title);
-    n = deskIcons("weather", ic);                    // no agent pack: no shortcuts, the system icons stay
+    claudeOn() = false;
+    n = deskIcons(ic);                               // no Claude key: no shortcut, the system icons stay
     TEST_ASSERT_EQUAL(4, n);
     TEST_ASSERT_EQUAL(kDeskNet, ic[2].prog);
     TEST_ASSERT_EQUAL(kDeskTrash, ic[3].prog);
@@ -1582,10 +1482,11 @@ void test_power_restart() {
 }
 
 // P-2026-11-27.24 XP-Pointer: Start menu rows / sub-menu / Tắt máy tính / hot buttons under the cursor.
-static PointerCore::StartInputs startIn(const char* skills, bool showAgents = false,
+// 2026-11-29: no packs — [claude] = a Claude key (Claude pinned, Xu hướng, Tác tử), everything else always there.
+static PointerCore::StartInputs startIn(bool claude, bool showAgents = false,
                                        std::initializer_list<int> recent = {}) {
     PointerCore::StartInputs si;
-    si.in = XPCore::installedOf(skills, showAgents);
+    si.in = XPCore::installedOf(claude, showAgents);
     int k = 0;
     for (int p : recent) si.recent[k++] = (int8_t)p;
     return si;
@@ -1594,46 +1495,48 @@ static PointerCore::StartInputs startIn(const char* skills, bool showAgents = fa
 void test_pointer_start_menu() {
     using namespace PointerCore;
     StartLayout L;
-    startLayout(startIn("agent,weather,clock"), L);
-    // P-2026-11-29.36: Claude, Codex, 2 most used (Thời tiết, Đồng hồ — filled) 30 tall, All, Ảnh · Máy tính ·
-    // Cài đặt · Trợ giúp (P-2026-11-29.42) · Tìm kiếm · Chạy... (P-2026-11-29.45), Đăng xuất · Tắt máy.
+    startLayout(startIn(true), L);
+    // Claude pinned (36, 28 tall), a rule at y 67, the 3 most used (Ảnh, Thời tiết, Đồng hồ — filled) 30 tall from
+    // y 71, All, Ảnh · Máy tính · Cài đặt · Trợ giúp · Tìm kiếm · Chạy..., Đăng xuất · Tắt máy.
     TEST_ASSERT_EQUAL(13, L.n);
     TEST_ASSERT_EQUAL(S_HELP, L.item[8]);
     TEST_ASSERT_EQUAL(119, L.row[8].y);
     TEST_ASSERT_EQUAL(S_SEARCH, L.item[9]);
     TEST_ASSERT_EQUAL(140, L.row[9].y);
     TEST_ASSERT_EQUAL(startIndexOf(L, S_RUN), startHit(L, false, 190, 170));
+    TEST_ASSERT_EQUAL(S_PHOTO, L.item[1]);
     TEST_ASSERT_EQUAL(S_WEATHER, L.item[2]);
     TEST_ASSERT_EQUAL(S_CLOCK, L.item[3]);
-    TEST_ASSERT_EQUAL(99, L.row[2].y);                           // first row under the pinned two
-    TEST_ASSERT_EQUAL(129, L.row[3].y);
-    TEST_ASSERT_EQUAL(30, L.row[2].h);
+    TEST_ASSERT_EQUAL(71, L.row[1].y);                           // first row under the pin
+    TEST_ASSERT_EQUAL(131, L.row[3].y);
+    TEST_ASSERT_EQUAL(161, L.row[3].y + L.row[3].h);             // above All Programs' rule (y 163)
     TEST_ASSERT_EQUAL(2, startHit(L, false, 28, 105));           // "Thời tiết"
     TEST_ASSERT_EQUAL(0, startHit(L, false, 60, 40));            // pinned Claude
-    TEST_ASSERT_EQUAL(-1, startHit(L, false, 60, 96));           // the separator under the pins
+    TEST_ASSERT_EQUAL(-1, startHit(L, false, 60, 67));           // the rule under the pin
     TEST_ASSERT_EQUAL(startIndexOf(L, S_SETTINGS), startHit(L, false, 180, 95));
     TEST_ASSERT_EQUAL(-1, startHit(L, false, 180, 82));          // right-column separator
     TEST_ASSERT_EQUAL(startIndexOf(L, S_TURNOFF), startHit(L, false, 190, 200));
     TEST_ASSERT_EQUAL(startIndexOf(L, S_LOGOFF), startHit(L, false, 30, 200));
-    // All Programs (P-2026-11-29.33): Claude, Codex, AI, Xu hướng, Thời tiết, Đồng hồ — no Thêm / gỡ, no folders
-    // (Giải trí off); (144, 2, 96 × 4 + 20n).
-    TEST_ASSERT_EQUAL(6, L.subN);
-    TEST_ASSERT_EQUAL(4 + 20 * 6, L.subBox.h);
+    // All Programs: Phụ kiện ▸, Trò chơi ▸, Claude, Xu hướng, Ảnh, Thời tiết, Đồng hồ; (144, 2, 96 × 4 + 20n).
+    TEST_ASSERT_EQUAL(7, L.subN);
+    TEST_ASSERT_EQUAL(4 + 20 * 7, L.subBox.h);
     TEST_ASSERT_EQUAL(2, L.subBox.y);
     TEST_ASSERT_EQUAL(144, L.subBox.x);
     TEST_ASSERT_EQUAL(96, L.subBox.w);
     TEST_ASSERT_EQUAL(-1, startHit(L, true, 180, 95));
-    TEST_ASSERT_EQUAL(SUB_AI, L.sub[subHit(L, true, 180, 4 + 40 + 5)]);
-    TEST_ASSERT_EQUAL(SUB_CLOCK, L.sub[subHit(L, true, 180, 4 + 100 + 5)]);
-    TEST_ASSERT_EQUAL(-1, folderRowOf(L, F_GAMES));
+    TEST_ASSERT_EQUAL(SUB_CLAUDE, L.sub[subHit(L, true, 180, 4 + 40 + 5)]);
+    TEST_ASSERT_EQUAL(SUB_TREND, L.sub[subHit(L, true, 180, 4 + 60 + 5)]);
+    TEST_ASSERT_EQUAL(SUB_CLOCK, L.sub[subHit(L, true, 180, 4 + 120 + 5)]);
+    TEST_ASSERT_EQUAL(1, folderRowOf(L, F_GAMES));
     TEST_ASSERT_EQUAL(-1, subHit(L, false, 180, 105));
-    // Agent off: programs from y 38.
-    startLayout(startIn("photo"), L);
+    // No Claude key: no pin, programs from y 38; All Programs without Claude / Xu hướng.
+    startLayout(startIn(false), L);
     TEST_ASSERT_EQUAL(S_PHOTO, L.item[0]);
     TEST_ASSERT_EQUAL(38, L.row[0].y);
+    TEST_ASSERT_EQUAL(5, L.subN);
 }
 
-// P-2026-11-27.25: the 3 programs opened last; every program in All Programs, moved up when tall.
+// P-2026-11-27.25: the programs opened last; every program in All Programs.
 void test_start_recent_and_full_sub_menu() {
     using namespace XPCore;
     using namespace PointerCore;
@@ -1650,36 +1553,36 @@ void test_start_recent_and_full_sub_menu() {
     TEST_ASSERT_EQUAL(PROG_CLOCK, r[0]);
     TEST_ASSERT_EQUAL(PROG_MINES, r[1]);
     TEST_ASSERT_EQUAL(PROG_TREND, r[2]);
-    // Shown: installed only (fun off → no Dò mìn), filled in order Ảnh, Thời tiết, …
+    // Shown: installed only (no Claude key → no Xu hướng), filled in order Ảnh, Thời tiết, …
     int8_t rows[kRecentN];
-    TEST_ASSERT_EQUAL(3, recentRows(r, installedOf("agent,photo,clock", false), rows));
+    TEST_ASSERT_EQUAL(3, recentRows(r, installedOf(true, false), rows));
     TEST_ASSERT_EQUAL(PROG_CLOCK, rows[0]);
-    TEST_ASSERT_EQUAL(PROG_TREND, rows[1]);
+    TEST_ASSERT_EQUAL(PROG_MINES, rows[1]);
+    TEST_ASSERT_EQUAL(PROG_TREND, rows[2]);
+    TEST_ASSERT_EQUAL(3, recentRows(r, installedOf(false, false), rows));
     TEST_ASSERT_EQUAL(PROG_PHOTO, rows[2]);
-    TEST_ASSERT_EQUAL(1, recentRows(r, installedOf("clock", false), rows));
-    // Everything on (P-2026-11-29.33 XP-Start-Folders): Phụ kiện ▸, Trò chơi ▸, then 8 programs → (144, 2, 96 × 204).
+    // Everything (P-2026-11-29.33 XP-Start-Folders): Phụ kiện ▸, Trò chơi ▸, then 6 programs → (144, 2, 96 × 164).
     StartLayout L;
-    startLayout(startIn("agent,photo,weather,clock,fun", true), L);
-    TEST_ASSERT_EQUAL(10, L.subN);
+    startLayout(startIn(true, true), L);
+    TEST_ASSERT_EQUAL(8, L.subN);
     TEST_ASSERT_EQUAL(2, L.subBox.y);
-    TEST_ASSERT_EQUAL(204, L.subBox.h);
-    TEST_ASSERT_EQUAL(205, L.subBox.y + L.subBox.h - 1);          // bottom edge
+    TEST_ASSERT_EQUAL(164, L.subBox.h);
     TEST_ASSERT_EQUAL(SUB_ACCESSORIES, L.sub[0]);
     TEST_ASSERT_EQUAL(SUB_GAMES, L.sub[1]);
     TEST_ASSERT_EQUAL(SUB_CLAUDE, L.sub[2]);
-    TEST_ASSERT_EQUAL(SUB_CLOCK, L.sub[9]);
-    TEST_ASSERT_EQUAL(4 + 20 * 9, L.subRow[9].y);
-    TEST_ASSERT_EQUAL(PROG_AGENTS, progOfSub(L.sub[6]));
+    TEST_ASSERT_EQUAL(SUB_CLOCK, L.sub[7]);
+    TEST_ASSERT_EQUAL(4 + 20 * 7, L.subRow[7].y);
+    TEST_ASSERT_EQUAL(PROG_AGENTS, progOfSub(L.sub[4]));
     TEST_ASSERT_EQUAL(PROG_NONE, progOfSub(L.sub[1]));            // a folder opens nothing by itself
     TEST_ASSERT_EQUAL(F_GAMES, folderOfSub(L.sub[1]));
-    // P-2026-11-29.35: 2 programs each, A–Z — Trò chơi = Dò mìn, Xếp bài; Phụ kiện = Ghi chú, Máy tính bỏ túi.
+    // P-2026-11-29.41: Trò chơi = Dò mìn · FreeCell · Xếp bài; Phụ kiện = Ghi chú, Máy tính bỏ túi, Media Player.
     TEST_ASSERT_EQUAL(PROG_MINES, folderProg(F_GAMES, 0));
-    TEST_ASSERT_EQUAL(PROG_FREECELL, folderProg(F_GAMES, 1));    // P-2026-11-29.41: Dò mìn · FreeCell · Xếp bài
+    TEST_ASSERT_EQUAL(PROG_FREECELL, folderProg(F_GAMES, 1));
     TEST_ASSERT_EQUAL(PROG_SOL, folderProg(F_GAMES, 2));
     TEST_ASSERT_EQUAL(3, folderItems(F_GAMES));
     TEST_ASSERT_EQUAL(PROG_NOTE, folderProg(F_ACCESSORIES, 0));
     TEST_ASSERT_EQUAL(PROG_CALC, folderProg(F_ACCESSORIES, 1));
-    // Its menu opens to the left, level with the folder: (5, 22, 140 × 44), rows (6, 24 / 44, 138 × 20).
+    // Its menu opens to the left, level with the folder: (5, 22, 140 × 64), rows (6, 24 / 44 / 64, 138 × 20).
     const PointerCore::Rect b = folderBox(L, F_GAMES);
     TEST_ASSERT_EQUAL(5, b.x);
     TEST_ASSERT_EQUAL(22, b.y);
@@ -1691,14 +1594,8 @@ void test_start_recent_and_full_sub_menu() {
     TEST_ASSERT_EQUAL(-1, folderHit(L, true, F_GAMES, 20, 85));    // its bottom border
     TEST_ASSERT_EQUAL(-1, folderHit(L, true, F_NONE, 20, 30));
     TEST_ASSERT_EQUAL(-1, startHit(L, true, 60, 40, F_GAMES));     // Claude's row under the folder menu
-    TEST_ASSERT_EQUAL(1, startHit(L, true, 60, 88, F_GAMES));      // below it (3 games, to y 86): Codex
+    TEST_ASSERT_EQUAL(1, startHit(L, true, 60, 88, F_GAMES));      // below it (to y 86): the first recent row
     TEST_ASSERT_EQUAL(0, startHit(L, true, 60, 40));
-    // Giải trí off: no folders.
-    startLayout(startIn("agent,photo,weather,clock", true), L);
-    TEST_ASSERT_EQUAL(8, L.subN);
-    TEST_ASSERT_EQUAL(164, L.subBox.h);
-    TEST_ASSERT_EQUAL(-1, folderRowOf(L, F_ACCESSORIES));
-    TEST_ASSERT_EQUAL(0, folderBox(L, F_ACCESSORIES).w);
 }
 
 // P-2026-11-29.36 XP's menu bar (shared) and Xếp bài › Trò chơi.
@@ -1727,7 +1624,7 @@ void test_menu_bar() {
     TEST_ASSERT_EQUAL(Drop::L_EXIT, a.arg);
 }
 
-static InputCore::Scene deskScene(const char* skills);
+static InputCore::Scene deskScene(bool claude = true);
 
 // P-2026-11-29.41 XP-FreeCell: Microsoft's deals, the moves, the cards going up, win / no move, Hoàn tác.
 void test_freecell() {
@@ -1873,13 +1770,13 @@ void test_props() {
     deletedLong(1, 4, 5, 9 * 60 + 5, 28, 11, b, sizeof(b));    TEST_ASSERT_EQUAL_STRING("28/11, 09:05", b);
     deletedLong(0, 0, 0, 0, 1, 1, b, sizeof(b));                TEST_ASSERT_EQUAL_STRING("--", b);
     binText(2, 61 * 1024, b, sizeof(b));                        TEST_ASSERT_EQUAL_STRING("2 mục · 61 KB", b);
-    // Buttons: OK / Hủy always, Áp dụng only with a change; Thêm / gỡ... on a program; ☐ Hiện đồng hồ on the taskbar.
+    // Buttons: OK / Hủy always, Áp dụng only with a change; ☐ Hiện đồng hồ on the taskbar (no Thêm / gỡ... any more).
     View p = photo(2);
     TEST_ASSERT_EQUAL(HIT_OK, hitAt(p, true, 60, 195));
     TEST_ASSERT_EQUAL(HIT_CANCEL, hitAt(p, true, 120, 195));
     TEST_ASSERT_EQUAL(HIT_NONE, hitAt(p, true, 180, 195));           // Áp dụng: nothing changed
     TEST_ASSERT_EQUAL(HIT_NONE, hitAt(p, true, 150, 160));
-    TEST_ASSERT_EQUAL(HIT_ADDREMOVE, hitAt(program(XPCore::PROG_CLAUDE), true, 150, 160));
+    TEST_ASSERT_EQUAL(HIT_NONE, hitAt(program(XPCore::PROG_CLAUDE), true, 150, 160));
     View t = taskbar(true);
     TEST_ASSERT_FALSE(dirty(t, true));
     TEST_ASSERT_EQUAL(HIT_CLOCK, hitAt(t, true, 60, 165));          // the box or its label
@@ -1903,12 +1800,12 @@ void test_props() {
     TEST_ASSERT_EQUAL(XPCore::PROG_CLOCK, InputCore::leftClick(s, 220, 225, false).prog);
     // Menus: Thuộc tính of an icon / Thùng rác / the taskbar → the window with that object.
     s.menu = XPCore::MENU_ICON_PROG;
-    s.menuProg = XPCore::PROG_CODEX;
+    s.menuProg = XPCore::PROG_CLAUDE;
     s.menuX = 40; s.menuY = 40;
     InputCore::Action a = InputCore::leftClick(s, 60, 40 + 2 + 4 * 17 + 2 * 7 + 8, false);
     TEST_ASSERT_EQUAL(InputCore::ACT_PROPS, a.kind);
     TEST_ASSERT_EQUAL(K_PROGRAM, a.arg);
-    TEST_ASSERT_EQUAL(XPCore::PROG_CODEX, a.prog);
+    TEST_ASSERT_EQUAL(XPCore::PROG_CLAUDE, a.prog);
     s.menu = XPCore::MENU_TASKBAR;
     s.menuX = 70; s.menuY = 40;
     a = InputCore::leftClick(s, 100, 40 + 2 + 7 * 17 + 3 * 7 + 8, false);
@@ -1940,7 +1837,7 @@ void test_props() {
     TEST_ASSERT_TRUE(arLow.y + arLow.h <= 214);
     const Drop::Built par2 = Drop::ctxParent(62, 35, 177);
     TEST_ASSERT_EQUAL(2, Drop::build(Drop::M_BAR_TOOLBARS, c, &par2).x);
-    Scene d = deskScene("agent,weather,clock");
+    Scene d = deskScene();
     d.menu = XPCore::MENU_DESKTOP;
     d.menuX = 4; d.menuY = 30;
     d.dropSub = Drop::M_DESK_ARRANGE;
@@ -1954,20 +1851,20 @@ void test_props() {
     TEST_ASSERT_EQUAL(Drop::M_NONE, keyAction(d, KEY_LEFT, 0, false).x);
     XPCore::DeskIcon ic[XPCore::kDeskMax];
     XPCore::deskByName() = true;   // P-2026-11-29.44: Tên sorts only the shortcuts — the system icons stay first (XP)
-    TEST_ASSERT_EQUAL(6, XPCore::deskIcons("agent,photo,fun", ic));
+    XPCore::claudeOn() = true;
+    TEST_ASSERT_EQUAL(5, XPCore::deskIcons(ic));
     TEST_ASSERT_EQUAL(XPCore::kDeskDocs, ic[0].prog);
-    TEST_ASSERT_EQUAL(XPCore::PROG_CLAUDE, ic[3].prog);                  // Claude · Codex
-    TEST_ASSERT_EQUAL(XPCore::PROG_CODEX, ic[4].prog);
+    TEST_ASSERT_EQUAL(XPCore::PROG_CLAUDE, ic[3].prog);
     XPCore::deskByName() = false;
-    TEST_ASSERT_EQUAL(XPCore::kDeskDocs, (XPCore::deskIcons("agent,photo,fun", ic), ic[0].prog));
+    TEST_ASSERT_EQUAL(XPCore::kDeskDocs, (XPCore::deskIcons(ic), ic[0].prog));
     XPCore::deskShow() = false;
-    TEST_ASSERT_EQUAL(0, XPCore::deskIcons("agent,photo,fun", ic));      // the trash too (XP)
+    TEST_ASSERT_EQUAL(0, XPCore::deskIcons(ic));                         // the trash too (XP)
     XPCore::deskShow() = true;
     XPCore::quickLaunch() = true;
     TEST_ASSERT_EQUAL(99, XPCore::buttonX(0));
     TEST_ASSERT_EQUAL(2, XPCore::slotsFor(true));
     TEST_ASSERT_EQUAL(3, XPCore::slotsFor(false));
-    Scene q = deskScene("agent,weather,clock");
+    Scene q = deskScene();
     TEST_ASSERT_EQUAL(ACT_SHOW_DESKTOP, leftClick(q, 80, 225, false).kind);
     TEST_ASSERT_EQUAL(PointerCore::kHotQuick, PointerCore::hotAt(q.bar, false, 80, 225));
     XPCore::quickLaunch() = false;
@@ -2357,55 +2254,21 @@ void test_note_wrap_scroll() {
     TEST_ASSERT_EQUAL(XPCore::PROG_NOTE, ex.prog);
 }
 
-// P-2026-11-29.34: Thêm / gỡ chương trình — rows, the opened row, its button, R-SK-1, the pack toggled.
-void test_cpl_addremove() {
-    using namespace Cpl;
-    const char* on = "agent,photo,weather,clock";
-    AddRemove v;
-    int8_t r[Skill::kCount];
-    TEST_ASSERT_EQUAL(4, rows(on, TAB_INSTALLED, r));
-    TEST_ASSERT_EQUAL(1, rows(on, TAB_ADD, r));
-    TEST_ASSERT_EQUAL(4, r[0]);                                   // Giải trí not installed
-    TEST_ASSERT_EQUAL(44, rowY(on, v, 0));
-    TEST_ASSERT_EQUAL(64, rowY(on, v, 1));
-    v.sel = 2;                                                    // Thời tiết opened: 20 + 13 + 28 = 61
-    TEST_ASSERT_EQUAL(61, rowH(on, v, 2, 2));
-    TEST_ASSERT_EQUAL(147, rowY(on, v, 3));                       // the next row 2 below
-    const Rect b = rowButton(on, v);
-    TEST_ASSERT_EQUAL(178, b.x);
-    TEST_ASSERT_EQUAL(120, b.y);
-    TEST_ASSERT_EQUAL(HIT_BUTTON, hitAddRemove(on, v, 200, 125).kind);
-    TEST_ASSERT_EQUAL(HIT_ROW, hitAddRemove(on, v, 100, 150).kind);
-    TEST_ASSERT_EQUAL(3, hitAddRemove(on, v, 100, 150).value);
-    TEST_ASSERT_EQUAL(-1, hitAddRemove(on, v, 100, 200).value);   // blank: drop the selection
-    TEST_ASSERT_EQUAL(1, hitAddRemove(on, v, 20, 100).value);     // Thêm
-    v.confirm = true;
-    TEST_ASSERT_EQUAL(HIT_YES, hitAddRemove(on, v, 70, 150).kind);
-    TEST_ASSERT_EQUAL(HIT_NO, hitAddRemove(on, v, 150, 150).kind);
-    // R-SK-1: the last pack — Gỡ dim, the 2-line note: 20 + 13·4 + 28 = 100.
-    AddRemove last;
-    last.sel = 0;
-    TEST_ASSERT_TRUE(lastOne("agent", TAB_INSTALLED));
-    TEST_ASSERT_EQUAL(100, rowH("agent", last, 0, 0));
-    TEST_ASSERT_EQUAL(HIT_NONE, hitAddRemove("agent", last, 200, 44 + 100 - 20).kind);
-    char out[48];
-    toggled(on, 2, false, out, sizeof(out));
-    TEST_ASSERT_EQUAL_STRING("agent,photo,clock", out);
-    toggled(out, 4, true, out, sizeof(out));
-    TEST_ASSERT_EQUAL_STRING("agent,photo,clock,fun", out);
-    toggled("agent", 0, false, out, sizeof(out));
-    TEST_ASSERT_EQUAL_STRING("", out);                            // the caller refuses it
-}
-
 // P-2026-11-29.34: Cài đặt's grid, Vùng's choice, Thẻ agent's boxes, OK / Hủy / Áp dụng.
 void test_cpl_dialogs() {
     using namespace Cpl;
+    // 2026-11-29: Hiển thị · Ngày và giờ · Vùng, then Thẻ agent (a Claude key only); no Thêm / gỡ.
+    XPCore::claudeOn() = true;
     TEST_ASSERT_EQUAL(IT_DISPLAY, hitControl(40, 50).value);
-    TEST_ASSERT_EQUAL(IT_ADDREMOVE, hitControl(200, 60).value);
-    TEST_ASSERT_EQUAL(IT_CARDS, hitControl(120, 130).value);
-    TEST_ASSERT_EQUAL(-1, hitControl(200, 140).value);            // the empty 6th cell
-    TEST_ASSERT_EQUAL(IT_CARDS, moveControl(IT_ADDREMOVE, 0, 1)); // ↓ from Thêm / gỡ: no cell → the last one
+    TEST_ASSERT_EQUAL(IT_REGION, hitControl(200, 60).value);
+    TEST_ASSERT_EQUAL(IT_CARDS, hitControl(40, 130).value);
+    TEST_ASSERT_EQUAL(-1, hitControl(120, 130).value);            // an empty cell
+    TEST_ASSERT_EQUAL(IT_CARDS, moveControl(IT_REGION, 0, 1));    // ↓ from Vùng: no cell → the last one
     TEST_ASSERT_EQUAL(IT_CLOCK, moveControl(IT_DISPLAY, 1, 0));
+    XPCore::claudeOn() = false;
+    TEST_ASSERT_EQUAL(-1, hitControl(40, 130).value);             // no Thẻ agent without Claude
+    TEST_ASSERT_EQUAL(IT_REGION, moveControl(IT_REGION, 0, 1));
+    XPCore::claudeOn() = true;
     Saved s{true, true, true, false};
     Region rg;
     TEST_ASSERT_FALSE(dirtyRegion(rg, s));
@@ -2468,7 +2331,7 @@ void test_start_keys() {
     using namespace PointerCore;
     Scene s;
     s.menu = XPCore::MENU_START;
-    startLayout(startIn("agent,fun"), s.start);
+    startLayout(startIn(true), s.start);
     const int allRow = startIndexOf(s.start, S_ALL);
     s.hover = allRow;
     Action a = keyAction(s, KEY_RIGHT, 0, false);                 // → on Tất cả chương trình
@@ -2526,7 +2389,7 @@ void test_shift_tab() {
     s.hover = 1;
     TEST_ASSERT_EQUAL(0, keyAction(s, KEY_TAB, MOD_SHIFT, false).arg);      // Tắt → Chờ
     s.menu = XPCore::MENU_START;
-    PointerCore::startLayout(startIn("agent"), s.start);
+    PointerCore::startLayout(startIn(true), s.start);
     s.hover = 2;
     TEST_ASSERT_EQUAL(1, keyAction(s, KEY_TAB, MOD_SHIFT, false).arg);
 }
@@ -2589,7 +2452,7 @@ void test_start_folders_click() {
     Scene s;
     s.menu = XPCore::MENU_START;
     s.all = true;
-    PointerCore::startLayout(startIn("agent,fun"), s.start);
+    PointerCore::startLayout(startIn(true), s.start);
     const PointerCore::Rect games = s.start.subRow[1];
     Action a = leftClick(s, games.x + 20, games.y + 5, false);
     TEST_ASSERT_EQUAL(ACT_FOLDER, a.kind);
@@ -2614,10 +2477,10 @@ void test_start_folders_click() {
     TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
     TEST_ASSERT_EQUAL(XPCore::PROG_CLAUDE, a.prog);
     // Máy tính bỏ túi in the left column's 3 opened last (P-2026-11-29.33).
-    PointerCore::startLayout(startIn("agent,fun", false, {XPCore::PROG_CALC}), s.start);
-    TEST_ASSERT_EQUAL(PointerCore::S_CALC, s.start.item[2]);
+    PointerCore::startLayout(startIn(true, false, {XPCore::PROG_CALC}), s.start);
+    TEST_ASSERT_EQUAL(PointerCore::S_CALC, s.start.item[1]);
     s.all = false;
-    a = leftClick(s, 40, s.start.row[2].y + 5, false);
+    a = leftClick(s, 40, s.start.row[1].y + 5, false);
     TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
     TEST_ASSERT_EQUAL(XPCore::PROG_CALC, a.prog);
 }
@@ -2754,7 +2617,8 @@ void test_desk_icons_fun() {
     using namespace XPCore;
     DeskIcon ic[kDeskMax];
     // P-2026-11-29.44: no icon for Ảnh / Dò mìn any more (XP has none; they open from Start).
-    int n = deskIcons("photo,fun", ic);
+    claudeOn() = false;
+    int n = deskIcons(ic);
     TEST_ASSERT_EQUAL(4, n);
     for (int i = 0; i < n; i++) {
         TEST_ASSERT_NOT_EQUAL(PROG_MINES, ic[i].prog);
@@ -2871,11 +2735,14 @@ void test_new_programs() {
     explorerIcon() = ICON_COMPUTER;
     TEST_ASSERT_EQUAL_STRING("Máy tính", frameOf("Explorer").title);
     TEST_ASSERT_EQUAL(BTN_NONE, buttonFor("TaskMgr"));
-    // Calculator = skill Giải trí; system windows never in Start's "most used".
-    Installed in = installedOf("agent,fun", false);
+    // 2026-11-29: Máy tính bỏ túi always there, the Claude programs with a key; system windows never in Start's list.
+    Installed in = installedOf(false, false);
     TEST_ASSERT_TRUE(installed(in, PROG_CALC));
-    in = installedOf("agent", false);
-    TEST_ASSERT_FALSE(installed(in, PROG_CALC));
+    TEST_ASSERT_FALSE(installed(in, PROG_CLAUDE));
+    TEST_ASSERT_FALSE(installed(in, PROG_TREND));
+    TEST_ASSERT_FALSE(installed(installedOf(true, false), PROG_AGENTS));
+    TEST_ASSERT_TRUE(installed(installedOf(true, true), PROG_AGENTS));
+    TEST_ASSERT_FALSE(installed(in, PROG_TASKMGR));
     int8_t recent[kRecentN] = {PROG_NONE, PROG_NONE, PROG_NONE};
     noteRecent(recent, PROG_TASKMGR);
     noteRecent(recent, PROG_EXPLORER);
@@ -2999,11 +2866,12 @@ void test_input_double_click() {
     TEST_ASSERT_FALSE(doubleClick(t, 2200, 60, 47));           // > 4 px away
 }
 
-static InputCore::Scene deskScene(const char* skills = "agent,weather,clock") {
+static InputCore::Scene deskScene(bool claude) {   // [claude] = a Claude key (its shortcut on the desktop)
     InputCore::Scene s;
     s.desktop = true;
     s.bar.trayWeather = true;
-    s.nIcons = XPCore::deskIcons(skills, s.icons);
+    XPCore::claudeOn() = claude;
+    s.nIcons = XPCore::deskIcons(s.icons);
     return s;
 }
 
@@ -3026,7 +2894,7 @@ void test_input_desktop_and_taskbar() {
     TEST_ASSERT_EQUAL(kPlaceComputer, a.arg);
     a = leftClick(s, 40, 130, true);
     TEST_ASSERT_EQUAL(kPlaceNet, a.arg);
-    TEST_ASSERT_EQUAL(XPCore::PROG_CODEX, leftClick(s, 112, 20, true).prog);   // column 2
+    TEST_ASSERT_EQUAL(ACT_SELECT, leftClick(s, 112, 20, true).kind);   // column 2 is empty (no Codex): drops the selection
     // Right click on a system icon: its menu, Thuộc tính dim (no System Properties here).
     a = rightClick(s, 40, 80, 0);
     TEST_ASSERT_EQUAL(XPCore::MENU_ICON_PROG, a.arg);
@@ -3066,7 +2934,7 @@ void test_input_caption_start_turnoff() {
     // Cai dat (no window drawn yet) -> nothing, the start button -> closes, outside -> closes.
     Scene s = deskScene();
     s.menu = XPCore::MENU_START;
-    PointerCore::startLayout(startIn("agent,weather,clock"), s.start);
+    PointerCore::startLayout(startIn(true), s.start);
     Action a = leftClick(s, 60, 40, false);
     TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
     TEST_ASSERT_EQUAL(XPCore::PROG_CLAUDE, a.prog);
@@ -3090,9 +2958,9 @@ void test_input_caption_start_turnoff() {
     TEST_ASSERT_EQUAL(ACT_START, leftClick(s, 20, 225, false).kind);
     TEST_ASSERT_EQUAL(ACT_START_CLOSE, leftClick(s, 150, 230, false).kind);
     TEST_ASSERT_EQUAL(CursorCore::SHAPE_HAND, shapeAt(s, 60, 40));
-    // All Programs: a sub-menu row opens its program.
+    // All Programs: a sub-menu row opens its program (rows 0 / 1 = the folders Phụ kiện / Trò chơi).
     s.all = true;
-    const PointerCore::Rect r = s.start.subRow[0];
+    const PointerCore::Rect r = s.start.subRow[2];
     a = leftClick(s, r.x + 5, r.y + 5, false);
     TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
     TEST_ASSERT_EQUAL(XPCore::PROG_CLAUDE, a.prog);
@@ -3204,7 +3072,7 @@ void test_input_keys() {
     a = keyAction(s, KEY_ENTER, 0, false);
     TEST_ASSERT_EQUAL(XPCore::PROG_EXPLORER, a.prog);
     TEST_ASSERT_EQUAL(kPlaceComputer, a.arg);
-    s.sel = XPCore::PROG_CODEX;
+    s.sel = XPCore::PROG_CLAUDE;
     TEST_ASSERT_EQUAL(XPCore::kDeskTrash, keyAction(s, KEY_DOWN, 0, false).prog);
     s.sel = XPCore::kDeskTrash;
     a = keyAction(s, KEY_ENTER, 0, false);
@@ -3234,7 +3102,7 @@ void test_input_keys() {
     // Start: arrows walk the rows, Enter = a click on the row.
     Scene st = deskScene();
     st.menu = XPCore::MENU_START;
-    PointerCore::startLayout(startIn("agent,weather,clock"), st.start);
+    PointerCore::startLayout(startIn(true), st.start);
     TEST_ASSERT_EQUAL(0, keyAction(st, KEY_DOWN, 0, false).arg);
     st.hover = 0;
     a = keyAction(st, KEY_ENTER, 0, false);
@@ -3762,8 +3630,8 @@ void test_run_commands() {
     TEST_ASSERT_EQUAL(XPCore::PROG_DISPLAY, t.prog);
     TEST_ASSERT_TRUE(lookup("timedate.cpl", t));
     TEST_ASSERT_EQUAL(XPCore::PROG_CLOCK, t.prog);
-    TEST_ASSERT_TRUE(lookup("appwiz.cpl", t));
-    TEST_ASSERT_EQUAL(XPCore::PROG_ADDREMOVE, t.prog);
+    TEST_ASSERT_FALSE(lookup("appwiz.cpl", t));                         // no Thêm / gỡ (2026-11-29)
+    TEST_ASSERT_FALSE(lookup("codex", t));
     TEST_ASSERT_TRUE(lookup("tro giup", t));
     TEST_ASSERT_EQUAL(XPCore::PROG_HELP, t.prog);
     TEST_ASSERT_FALSE(lookup("winmin", t));
@@ -3832,7 +3700,7 @@ void test_input_run_box() {
     t.desktop = true;
     t.menu = XPCore::MENU_START;
     PointerCore::StartInputs si;
-    si.in = XPCore::installedOf("agent,weather,clock", true);
+    si.in = XPCore::installedOf(true, true);
     PointerCore::startLayout(si, t.start);
     TEST_ASSERT_EQUAL(ACT_RUN_BOX, leftClick(t, 190, 170, false).kind);
     a = leftClick(t, 190, 148, false);
@@ -3945,8 +3813,7 @@ void test_media_wiring() {
     TEST_ASSERT_EQUAL(PROG_MEDIA, progOf("Media"));
     TEST_ASSERT_EQUAL_STRING("Windows Media Player", frameOf("Media").title);
     TEST_ASSERT_EQUAL(BTN_NO_BAR, buttonFor("MediaFull"));
-    TEST_ASSERT_TRUE(installed(installedOf("agent,fun", false), PROG_MEDIA));   // Giải trí (bạn chốt)
-    TEST_ASSERT_FALSE(installed(installedOf("agent", false), PROG_MEDIA));
+    TEST_ASSERT_TRUE(installed(installedOf(false, false), PROG_MEDIA));   // 2026-11-29: always there
     TEST_ASSERT_EQUAL(3, PointerCore::folderItems(PointerCore::F_ACCESSORIES));
     TEST_ASSERT_EQUAL(PROG_MEDIA, PointerCore::folderProg(PointerCore::F_ACCESSORIES, 2));
     RunCore::Target t{-1, -1};
@@ -3979,8 +3846,6 @@ int main(int, char**) {
     RUN_TEST(test_claude_limits_drive_windows_and_ignore_codenames);
     RUN_TEST(test_claude_flat_fallback_uses_allowlist_only);
     RUN_TEST(test_claude_unrecognised_shape_is_rejected);
-    RUN_TEST(test_codex_primary_plus_additional_limit_tag);
-    RUN_TEST(test_codex_missing_primary_is_rejected);
     RUN_TEST(test_iso8601_variants);
     RUN_TEST(test_backoff_steps_and_cap);
     RUN_TEST(test_auth_latch_needs_two_consecutive);
@@ -3999,13 +3864,12 @@ int main(int, char**) {
     RUN_TEST(test_notice_rate_limit);
     RUN_TEST(test_claude_grants_found_under_any_key);
     RUN_TEST(test_claude_without_grants_has_no_resets);
-    RUN_TEST(test_codex_reset_credits);
     RUN_TEST(test_attention_upsert_updates_in_place);
     RUN_TEST(test_attention_order_and_eviction);
     RUN_TEST(test_attention_expire_and_clear);
     RUN_TEST(test_attention_holds_screen);
     RUN_TEST(test_attention_hook_mapping);
-    RUN_TEST(test_codex_stop_is_a_delayed_your_turn);
+    RUN_TEST(test_attention_hidden_until_show_after);
     RUN_TEST(test_attention_json_legacy_and_new);
     RUN_TEST(test_night_window_wraps_and_disables);
     RUN_TEST(test_night_brightness);
@@ -4026,7 +3890,6 @@ int main(int, char**) {
     RUN_TEST(test_projects_sessions_merge_per_project);
     RUN_TEST(test_projects_stale_wait_released);
     RUN_TEST(test_projects_from_pushed_cards);
-    RUN_TEST(test_skill_filter_and_default);
     RUN_TEST(test_taskbar_buttons_follow_enabled_skills);
     RUN_TEST(test_windows_adopt_and_prune);
     RUN_TEST(test_desk_icons_follow_skills);
@@ -4050,7 +3913,6 @@ int main(int, char**) {
     RUN_TEST(test_file_menus);
     RUN_TEST(test_shift_tab);
     RUN_TEST(test_start_keys);
-    RUN_TEST(test_cpl_addremove);
     RUN_TEST(test_cpl_dialogs);
     RUN_TEST(test_icon_menus);
     RUN_TEST(test_logoff_logon);

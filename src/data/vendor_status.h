@@ -6,7 +6,7 @@
 #include "fetch_policy.h"
 
 namespace VendorStatus {
-    enum Vendor : uint8_t { CLAUDE = 0, OPENAI = 1, COUNT = 2 };
+    enum Vendor : uint8_t { CLAUDE = 0, COUNT = 1 };   // 2026-11-29: no OpenAI
     enum Level  : uint8_t { UNKNOWN = 0, OK, MAINTENANCE, MINOR, MAJOR, CRITICAL };
 
     struct Info {

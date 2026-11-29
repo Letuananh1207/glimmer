@@ -389,7 +389,7 @@ inline Action menuAt(XPCore::MenuKind k, int x, int y, int prog = XPCore::PROG_N
 inline bool deviceWindow(int p) {
     return p == XPCore::PROG_MINES || p == XPCore::PROG_CLOCK || p == XPCore::PROG_TASKMGR
         || p == XPCore::PROG_DISPLAY || p == XPCore::PROG_CALC || p == XPCore::PROG_EXPLORER
-        || p == XPCore::PROG_ADDREMOVE || p == XPCore::PROG_CONTROL || p == XPCore::PROG_REGION
+        || p == XPCore::PROG_CONTROL || p == XPCore::PROG_REGION
         || p == XPCore::PROG_AGENTCARDS || p == XPCore::PROG_SOL || p == XPCore::PROG_NOTE
         || p == XPCore::PROG_PHOTO    // P-2026-11-29.36: the Picture Viewer's buttons
         || p == XPCore::PROG_PROPS    // P-2026-11-29.39

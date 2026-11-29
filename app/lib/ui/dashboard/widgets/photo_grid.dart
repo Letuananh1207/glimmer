@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/models/device_photo.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../core/skill_style.dart';
+import '../../core/widgets/pixel_icon.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_text.dart';
 
@@ -125,7 +125,7 @@ class NoPreviewTile extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          SkillStyle.dockIcon('photo', color: AppColors.muted, scale: _iconScale),
+          PixelIcon('assets/icons/dock-photo.svg', color: AppColors.muted, scale: _iconScale),
           const SizedBox(height: _gap),
           Text(name,
               maxLines: 1,

@@ -1119,31 +1119,6 @@ def loading_xp(sc, title, badge=1, step=5, paper=None, glass=0):
 
 
 # ── Codex (ch_codex.cpp) ───────────────────────────────────────────────────
-def codex_xp(sc, *, pct=41, reset="3NG", tag="Spark", sec="2G 14P", resets="còn 2 · 3NG",
-             pace="~70% khi đặt lại", pace_red=False, credits=None, stale=False, meta="", cred=None, badge=1):
-    window(sc, "Codex", "clawd")
-    if meta:
-        title_meta(sc, meta)
-    sc.text("JBMono-11", "Hạn mức tuần", 10, 28, X["LABEL"])
-    hc = X["DIM"] if stale else xp_usage_color(pct, X["LILAC"])
-    hero(sc, pct, X["DIM"] if stale else X["BLACK"], hc, 1, 150)   # digits black (P-2026-11-26.11)
-    if credits:
-        sc.text("JBMono-11", "tín dụng", 229, 28, X["MUTED"], "TR")
-        sc.text("JBMono-12B", credits, 229, 42, X["DIM"] if stale else X["BLACK"], "TR")
-    sc.text("JBMono-11", "đặt lại sau", 229, 68, X["MUTED"], "TR")
-    sc.text("JBMono-12B", reset, 229, 84, X["DIM"] if stale else X["RED"], "TR")
-    group_box(sc, 10, 128, 220, 30, "Phiên 5 giờ")
-    rw = sc.text("JBMono-11", sec, 222, 137, X["DIM"] if stale else X["BLACK"], "TR")
-    sc.text("JBMono-11", fit(sc, "JBMono-11", tag, 222 - rw - 8 - 18), 18, 137, X["BLACK"])   # label: black even stale
-    group_box(sc, 10, 170, 220, 24, "Đặt lại tuần")
-    room = 222 - 18
-    if pace:
-        pw = sc.text("JBMono-11", pace, 222, 177, X["RED"] if pace_red else X["MUTED"], "TR")
-        room = 222 - pw - 8 - 18
-    sc.text("JBMono-11", fit(sc, "JBMono-11", resets, room), 18, 177, X["BLACK"])
-    if cred:
-        cred_banner_xp(sc, 10, 198, 220, False, cred)
-    taskbar(sc, active="claude", badge=badge, accent=slide_accent("Codex"))
 
 
 # ── Group B: Home, AI, Trend, Agents, Attention cards ───────────────────────
@@ -1188,17 +1163,16 @@ DESK_PROMPT = [0x20, 0x10, 0x27]
 DESK_TRASH = [0x07F8, 0x0FFC, 0x1FFE, 0x0AA8, 0x0AA8, 0x0AA8, 0x0AA8, 0x0AA8, 0x0AA8, 0x07FC]
 
 
-# XPCore::deskIcons (P-2026-11-26.14 XP-Desk): column 0 Claude, Codex, Ảnh, trash; column 1 Thời tiết, Đồng hồ.
 DESK = {"by_name": False, "show": True}   # P-2026-11-29.40: Sắp xếp › Tên, ✓ Hiện biểu tượng
 
 
 def desk_icons(skills, one_col=True):
     """XPCore::deskIcons — P-2026-11-29.44 XP-DeskXP: the system icons Tài liệu của tôi · Máy tính · Nơi mạng, then the
-    shortcuts Claude / Codex (agent pack); columns x 40 / 112, rows y 4 / 64 / 116 / 166; the trash in its corner.
-    ([one_col] is kept for the old callers: no icon per pack any more.)"""
+    Claude shortcut ("agent" in [skills] = a Claude key; 2026-11-29: no Codex, no packs); columns x 40 / 112, rows
+    y 4 / 64 / 116 / 166; the trash in its corner. ([one_col] is kept for the old callers.)"""
     if not DESK["show"]:
         return []
-    order = ["Docs", "Computer", "Net"] + (["Claude", "Codex"] if "agent" in skills else [])
+    order = ["Docs", "Computer", "Net"] + (["Claude"] if "agent" in skills else [])
     rows = (4, 64, 116, 166)
     out = [(p, 40 if i < 4 else 112, rows[i % 4]) for i, p in enumerate(order)]
     return out + [(None, 206, 158)]   # P-2026-11-29.36: the trash in the bottom-right corner
@@ -1322,13 +1296,13 @@ def color_icon(sc, icon, x, y, scale=1):
     run_icon(sc, _xp_icon(name) if src == "xp" else _start_icon(name), x, y, scale)
 
 
-START_FILL = ["Photo", "Weather", "Clock", "Mines", "AI", "Trend", "Agents"]   # XPCore::recentRows
+START_FILL = ["Photo", "Weather", "Clock", "Mines", "Trend", "Agents"]   # XPCore::recentRows
 START_ROW = {   # program → (icon source, icon name, label, icon dy) — channels/xp_start.cpp
     "Photo": ("start", "Photo", "Ảnh", 3), "Weather": ("start", "Weather", "Thời tiết", 2),
     "Clock": ("start", "Clock", "Đồng hồ", 2), "Mines": ("mines", "StartMines", "Dò mìn", 2),
-    "AI": ("mines", "StartAi", "AI hôm nay", 2), "Trend": ("mines", "StartTrend", "Xu hướng", 2),
+    "Trend": ("mines", "StartTrend", "Xu hướng", 2),
     "Agents": ("mines", "StartAgents", "Agents", 2),
-    "Claude": ("start", "SmallClawd", "Claude", 5), "Codex": ("start", "SmallCodex", "Codex", 4),
+    "Claude": ("start", "SmallClawd", "Claude", 5),
     "Calc": ("xp", "Calc", "Máy tính bỏ túi", 2),
     "Sol": ("xp", "Sol", "Xếp bài", 2), "Note": ("xp", "Note", "Ghi chú", 2),
 }
@@ -1346,9 +1320,10 @@ def folder16(sc, x0, y0):
 
 
 def _installed(skills, show_agents):
-    on = {"Claude": "agent", "Codex": "agent", "AI": "agent", "Trend": "agent", "Agents": "agent",
-          "Photo": "photo", "Weather": "weather", "Clock": "clock", "Mines": "fun", "Calc": "fun"}
-    return lambda p: on[p] in skills and (p != "Agents" or show_agents)
+    """XPCore::installed (2026-11-29): every program always there; Claude / Xu hướng / Agents only with a Claude key
+    ("agent" in [skills])."""
+    claude = "agent" in skills
+    return lambda p: (claude and (p != "Agents" or show_agents)) if p in ("Claude", "Trend", "Agents") else True
 
 
 def start_menu(sc, skills=("agent", "photo", "weather", "clock"), all_open=False, hover=None, recent=(),
@@ -1377,13 +1352,11 @@ def start_menu(sc, skills=("agent", "photo", "weather", "clock"), all_open=False
     if "agent" in skills:
         run_icon(sc, si("PinClawd"), 3, 39)
         sc.text("JBMono-12B", "Claude", 42, 37, X["BLACK"]); sc.text("JBMono-11", "Anthropic", 42, 51, X["MUTED"])
-        run_icon(sc, DESK_XP["Codex"], 5, 65)
-        sc.text("JBMono-12B", "Codex", 42, 66, X["BLACK"]); sc.text("JBMono-11", "OpenAI", 42, 80, X["MUTED"])
-        sc.hline(6, 95, 140, X["ROW_LINE"])
-        y = 99
+        sc.hline(6, 67, 140, X["ROW_LINE"])
+        y = 71
     rows = []
-    for p in [r for r in recent if r not in ("Claude", "Codex")] + START_FILL:
-        if len(rows) < 2 and inst(p) and p not in rows:   # P-2026-11-29.36: 2 rows, 32-px icons
+    for p in [r for r in recent if r != "Claude"] + START_FILL:
+        if len(rows) < 3 and inst(p) and p not in rows:   # 3 rows, 32-px icons (2 while Codex was pinned too)
             rows.append(p)
     for p in rows:
         src, name, label, dy = START_ROW[p]
@@ -1420,8 +1393,8 @@ def start_menu(sc, skills=("agent", "photo", "weather", "clock"), all_open=False
     run_icon(sc, _xp_icon("LogOff16"), 8, 194); sc.text("JBMono-11", "Đăng xuất", 27, 196, X["WHITE"])
     run_icon(sc, si("Power"), 165, 194); sc.text("JBMono-11", "Tắt máy", 184, 196, X["WHITE"])
     if all_open:   # P-2026-11-29.33: folders first (Giải trí on), every installed program; (144, 2, 96 wide)
-        folders = ["Phụ kiện", "Trò chơi"] if "fun" in skills else []
-        progs = [p for p in ("Claude", "Codex", "AI", "Trend", "Agents", "Photo", "Weather", "Clock") if inst(p)]
+        folders = ["Phụ kiện", "Trò chơi"]
+        progs = [p for p in ("Claude", "Trend", "Agents", "Photo", "Weather", "Clock") if inst(p)]
         h = 4 + 20 * (len(folders) + len(progs))
         sc.rect(144, 2, 96, h, X["MENU_BORDER"]); sc.rect(145, 3, 94, h - 2, X["WHITE"])
         y = 4
@@ -1580,7 +1553,6 @@ def desktop(sc, *, cl="Claude", cx="Codex", line1=f"29° {DOT} Ít mây", line2=
     taskbar(sc, windows=list(windows), top=top, badge=badge, tray_weather=tw)
 
 
-# ── AI hôm nay (ch_aidash.cpp) ──
 def _ai_block(sc, i, mode, used):
     """mode 0 value, 1 loading, 2 bad credential ('Khóa'), 3 stale."""
     bx = (10, 124)[i]
@@ -1596,19 +1568,6 @@ def _ai_block(sc, i, mode, used):
     lit = mode in (0, 3)
     progress(sc, bx + 8, 164, 90, 12, used if lit and used >= 0 else 0,
              X["DIM"] if mode == 3 else xp_usage_color_left(rem, healthy), 1)
-
-
-def aidash(sc, *, modes=(0, 0), used=(38, 71), credits="$4.20", left="Dùng Claude",
-           right="CL 2G 14P · CX 3NG", left_color=None):
-    window(sc, "AI hôm nay", "clawd", True)
-    sc.text("JBMono-11", "Tín dụng Codex còn", 10, 28, X["LABEL"])
-    sc.text("VT323-86", credits or "--", 10, 40, X["BLACK"] if credits else X["DIM"])
-    group_box(sc, 10, 120, 106, 66, "Claude")
-    group_box(sc, 124, 120, 106, 66, "Codex")
-    for i in range(2):
-        _ai_block(sc, i, modes[i], used[i])
-    status_bar(sc, left, right, left_color)
-    taskbar(sc, active="claude", badge=1, accent=CORAL)
 
 
 # ── Xu hướng (ch_trend.cpp) ──
@@ -2740,91 +2699,13 @@ SCREENS_EX = [
      lambda s: desktop(s, one_col=True, trash_full=True), "XPDeskTrashFull"),
 ]
 
-# ── P-2026-11-29.34 (ch_cpl.cpp): Thêm / gỡ chương trình, Cài đặt, Vùng, Thẻ agent ──
-CPL_PACKS = [("Agent", ["Claude, Codex, AI,", "Xu hướng, Agents"]), ("Ảnh", ["Ảnh, hình nền"]),
-             ("Thời tiết", ["Thời tiết, Dự báo"]), ("Đồng hồ", ["Ngày và giờ"]),
-             ("Giải trí", ["Dò mìn,", "Máy tính bỏ túi"])]
-CPL_SKILLS = ["agent", "photo", "weather", "clock", "fun"]
-
-
-def _pack_icon(sc, i, x, y, s=1):
-    if i == 0:
-        draw_icon(sc, "clawd", x - s, y + 3 * s, s, CLAWD_ORANGE)
-    elif i == 1:
-        run_icon(sc, _start_icon("Photo"), x, y + s, s)
-    elif i == 2:
-        run_icon(sc, _start_icon("Weather"), x, y, s)
-    elif i == 3:
-        run_icon(sc, _start_icon("Clock"), x, y, s)
-    else:
-        run_icon(sc, _xp_icon("Calc"), x, y, s)
-
-
-def _scaled_folder(sc, x0, y0, s):
-    for x, y, w, h, c in FOLDER16:
-        sc.rect(x0 + x * s, y0 + y * s, w * s, h * s, hx(c))
-
-
-def add_remove(sc, on=("agent", "photo", "weather", "clock"), tab=0, sel=-1, confirm=False, hot=None):
-    window(sc, "Thêm / gỡ chương trình", "addremove")
-    sc.rect(2, 22, 46, 192, hx("6375D6")); sc.hline(2, 22, 46, hx("8DA0EE"))
-    for t in range(2):
-        y = 26 + 54 * t
-        lit = tab == t
-        if lit:
-            sc.rect(5, y, 40, 48, hx("8DA0EE")); sc.rect(6, y + 1, 38, 46, hx("B9C8F5"))
-        if t == 0:
-            run_icon(sc, _start_icon("AddRemove"), 9, 28, 2)
-        else:
-            _scaled_folder(sc, 9, 82, 2)
-        sc.text("JBMono-11", "Thêm" if t else "Đã cài", 25, 62 + 54 * t, X["BLACK"] if lit else X["WHITE"], "TC")
-    sc.rect(48, 22, 190, 192, X["WHITE"])
-    sc.text("JBMono-11", "Chưa cài (chọn để thêm):" if tab else "Chương trình đang cài:", 54, 27, X["LABEL"])
-    rows = [i for i, k in enumerate(CPL_SKILLS) if (k in on) == (tab == 0)]
-    last = tab == 0 and len(rows) <= 1
-    y = 44
-    for i, pk in enumerate(rows):
-        name, desc = CPL_PACKS[pk]
-        if i != sel:
-            _pack_icon(sc, pk, 54, y + 2)
-            sc.text("JBMono-11", name, 74, y + 4, X["BLACK"])
-            y += 20
-            continue
-        h = 20 + 13 * (len(desc) + (2 if last else 0)) + 28
-        sc.rect(50, y, 186, h, X["SELECT"])
-        _pack_icon(sc, pk, 54, y + 3)
-        sc.text("JBMono-12B", name, 74, y + 3, X["WHITE"])
-        for k, d in enumerate(desc):
-            sc.text("JBMono-11", d, 74, y + 21 + 13 * k, X["WHITE"])
-        if last:
-            sc.text("JBMono-11", "Cần giữ ít nhất", 74, y + 21 + 13 * len(desc), hx("DCE6F8"))
-            sc.text("JBMono-11", "một chương trình.", 74, y + 34 + 13 * len(desc), hx("DCE6F8"))
-        push_button(sc, 178, y + h - 25, 52, 21, "Thêm" if tab else "Gỡ",
-                    "dim" if last else "hot" if hot == 0 else "up")
-        y += h + 2
-    if confirm:
-        pk = rows[sel]
-        sc.rect(18, 60, 204, 110, X["FRAME"])
-        for i, c in enumerate(("3D95FF", "2B80F5", "1C6BE8", "0F5BDC")):
-            sc.rect(18, 60 + 5 * i, 204, 5, hx(c))
-        sc.rect(20, 80, 200, 88, X["BODY"])
-        sc.text("JBMono-12B", "Gỡ chương trình", 24, 63, X["WHITE"])
-        sc.rect(204, 63, 14, 14, X["CLOSE"])
-        for i in range(8):
-            sc.pixel(207 + i, 66 + i, X["WHITE"]); sc.pixel(214 - i, 66 + i, X["WHITE"])
-        _pack_icon(sc, pk, 28, 90, 2)
-        sc.text("JBMono-11", f"Gỡ {CPL_PACKS[pk][0]}?", 68, 89, X["BLACK"])
-        sc.text("JBMono-11", "Cửa sổ và khay của", 68, 103, X["BLACK"])
-        sc.text("JBMono-11", "nó sẽ đóng.", 68, 117, X["BLACK"])
-        push_button(sc, 58, 140, 56, 21, "Có", "hot")
-        push_button(sc, 126, 140, 56, 21, "Không", "up")
-    taskbar(sc, windows=["Claude", "AddRemove"], top=None, tray_weather=True, badge=0)
+# ── P-2026-11-29.34 (ch_cpl.cpp): Cài đặt, Vùng, Thẻ agent ──
 
 
 def control_panel(sc, sel=0):
     window(sc, "Cài đặt", "control")
     sc.rect(2, 22, 236, 174, X["WHITE"])
-    labels = ["Hiển thị", "Ngày và giờ", "Thêm / gỡ", "Vùng", "Thẻ agent"]
+    labels = ["Hiển thị", "Ngày và giờ", "Vùng", "Thẻ agent"]   # 2026-11-29: no Thêm / gỡ
     for i, lab in enumerate(labels):
         x, y = 6 + 76 * (i % 3), 28 + 78 * (i // 3)
         if i == 0:
@@ -2832,8 +2713,6 @@ def control_panel(sc, sel=0):
         elif i == 1:
             run_icon(sc, _start_icon("Clock"), x + 22, y + 4, 2)
         elif i == 2:
-            run_icon(sc, _start_icon("AddRemove"), x + 22, y + 4, 2)
-        elif i == 3:
             run_icon(sc, _xp_icon("Globe"), x + 22, y + 4, 2)
         else:
             draw_icon(sc, "clawd", x + 20, y + 10, 2, CLAWD_ORANGE)
@@ -2842,7 +2721,7 @@ def control_panel(sc, sel=0):
             w = sc.measure("JBMono-11", lab) if hasattr(sc, "measure") else 7 * len(lab)
             sc.rect(x + 38 - w // 2 - 1, y + 42, w + 2, 14, X["SELECT"])
         sc.text("JBMono-11", lab, x + 38, y + 43, X["WHITE"] if lit else X["BLACK"], "TC")
-    _ex_status(sc, "5 đối tượng", "Cài đặt")
+    _ex_status(sc, "4 đối tượng", "Cài đặt")
     taskbar(sc, windows=["Claude", "Control"], top=None, tray_weather=True, badge=0)
 
 
@@ -3180,17 +3059,11 @@ SCREENS_P35 = [
 
 
 SCREENS_P34 = [
-    ("Thêm / gỡ", "XP-AddRemove · Thời tiết chọn, Gỡ hot",
-     lambda s: (add_remove(s, sel=2, hot=0), cursor(s, "arrow", 214, 126)), "XPAddRemove"),
-    ("Thêm / gỡ · hỏi", "XP-AddRemove-Confirm", lambda s: add_remove(s, sel=2, confirm=True), "XPAddRemoveConfirm"),
-    ("Thêm / gỡ · gói cuối", "XP-AddRemove-Last", lambda s: add_remove(s, on=("agent",), sel=0), "XPAddRemoveLast"),
-    ("Thêm / gỡ · Thêm", "XP-AddRemove-Add · Giải trí",
-     lambda s: (add_remove(s, tab=1, sel=0, hot=0), cursor(s, "arrow", 214, 112)), "XPAddRemoveAdd"),
     ("Cài đặt", "XP-Control · Hiển thị chọn", lambda s: control_panel(s), "XPControl"),
     ("Vùng và ngôn ngữ", "XP-Region", lambda s: region(s), "XPRegion"),
     ("Thẻ agent", "XP-AgentCards", lambda s: agent_cards(s), "XPAgentCards"),
     ("Menu biểu tượng", "XP-Menu-IconProg",
-     lambda s: (desktop(s, one_col=True, sel="Codex"), menu(s, "icon_prog", 62, 63, hover=0)), "XPMenuIconProg"),
+     lambda s: (desktop(s, one_col=True, sel="Claude"), menu(s, "icon_prog", 62, 100, hover=0)), "XPMenuIconProg"),
     ("Menu Thùng rác", "XP-Menu-IconTrash",
      lambda s: (desktop(s, one_col=True, trash_full=True), menu(s, "icon_trash", 63, 134, hover=1)),
      "XPMenuIconTrash"),
@@ -3251,14 +3124,6 @@ SCREENS_A = [
      lambda s: claude_xp(s, eyes="sleep",
                          rows=[("glimmer", "done", "", "2P"), ("TieuMac3d", "done", "", "40P"),
                                ("api", "done", "", "1G")]), "XPClaudeDone"),
-    ("Codex", "XP-Codex · bình thường", lambda s: codex_xp(s), "XPCodex"),
-    ("Codex · đang tải", "XP-Codex-Loading", lambda s: loading_xp(s, "Codex"), "XPCodexLoading"),
-    ("Codex · dữ liệu cũ", "XP-Codex-Stale · cũ 18P",
-     lambda s: codex_xp(s, stale=True, meta="cũ 18P"), "XPCodexStale"),
-    ("Codex · token hết hạn", "XP-Codex-Expired · chưa có số",
-     lambda s: cred_card_xp(s, "Codex", "khóa lỗi", "error", "Token hết hạn",
-                            ["Hết hạn ngày 20/11.", "Nhập token mới tại:"], HOST,
-                            "192.168.100.40", accent="Codex"), "XPCodexExpired"),
 ]
 
 SCREENS_B = [
@@ -3300,13 +3165,6 @@ SCREENS_B = [
                 menu(s, "window", 71, 213 - 113)), "XPMenuWindow"),
     ("Desktop · chưa có số / thời tiết", "XP-Desktop · tên trần, bong bóng chưa có thời tiết",
      lambda s: desktop(s, cl="Claude", cx="Codex", line1="chưa có thời tiết", line2=""), None),
-    ("AI hôm nay", "XP-AI", lambda s: aidash(s), "XPAI"),
-    ("AI · đang tải", "XP-AI-Loading",
-     lambda s: aidash(s, modes=(1, 1), used=(-1, -1), credits=None, left="Đang tải...",
-                      right=f"CL -- {DOT} CX --"), "XPAILoading"),
-    ("AI · khóa Claude lỗi", "XP-AI-KeyBad",
-     lambda s: aidash(s, modes=(2, 0), left="Khóa Claude bị từ chối", right="",
-                      left_color=X["BLACK"]), "XPAIKeyBad"),
     ("Xu hướng", "XP-Trend", lambda s: trend(s), "XPTrend"),
     ("Xu hướng · đang thu thập", "XP-Trend-Collecting",
      lambda s: trend(s, burn=((None,) * 5 + (3.92, 6.67), (None,) * 5 + (1.67, 2.94)), have_days=2),

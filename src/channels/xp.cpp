@@ -258,7 +258,6 @@ void drawColorIcon(Icon icon, int x, int y, int scale) {
         case XPCore::ICON_TRASH_FULL: COLOR_ICON(XpIcons, TrashSmallFull); break;
         case XPCore::ICON_DISPLAY:    COLOR_ICON(StartIcons, Desktop); break;
         case XPCore::ICON_PICTURES:   COLOR_ICON(StartIcons, Photo); break;
-        case XPCore::ICON_ADDREMOVE:  COLOR_ICON(StartIcons, AddRemove); break;   // P-2026-11-29.34
         case XPCore::ICON_CONTROL:    COLOR_ICON(StartIcons, Settings); break;
         case XPCore::ICON_GLOBE:      COLOR_ICON(XpIcons, Globe); break;
         case XPCore::ICON_SOL:        COLOR_ICON(XpIcons, Sol); break;     // P-2026-11-29.35

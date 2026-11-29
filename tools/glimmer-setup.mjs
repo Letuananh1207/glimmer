@@ -149,7 +149,7 @@ function describe(s) {
 
 // ── 1. máy mới: cài hook ────────────────────────────────────────────────────
 async function newMachine() {
-  step("Cài hook cho máy này (Claude Code / Codex → thiết bị)");
+  step("Cài hook cho máy này (Claude Code → thiết bị)");
   const major = Number(process.versions.node.split(".")[0]);
   if (major < 18) { bad(`Cần Node ≥ 18 (đang là ${process.versions.node}).`); return; }
 
@@ -371,7 +371,7 @@ async function main() {
   if (!ACTIONS[pick]) {
     console.log(`
   0. Tự động — làm hết mọi thứ cho nơi/máy này (khuyên dùng)
-  1. Máy mới / máy chưa cài: cài hook cho Claude Code / Codex
+  1. Máy mới / máy chưa cài: cài hook cho Claude Code
   2. Đổi mạng Wi-Fi cho thiết bị, tự gõ tên + mật khẩu
   3. Kiểm tra kết nối
   4. Cả 2 rồi 1 (thiết bị ở nơi mới + máy mới)`);

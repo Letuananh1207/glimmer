@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/repositories/device/device_repository.dart';
-import '../domain/models/device_photo.dart';
 import 'routes.dart';
 import 'screens.dart';
 
-/// R-KN-3: not connected → Kết nối; connected → the 4-tab shell, on tab 1 (Điều khiển). Cài Wi-Fi is allowed either way (its
+/// R-KN-3: not connected → Kết nối; connected → the tab shell, on tab 1 (Điều khiển). Cài Wi-Fi is allowed either way (its
 /// flow forgets and finds the device again), above the shell.
 String? redirectFor(bool connected, String location) {
   if (location.endsWith('/${Routes.wifiSetupName}') || location == Routes.scan) return null;
@@ -55,6 +54,18 @@ GoRouter buildRouter(DeviceRepository device) {
           onClose: () => context.pop(),
         ),
       ),
+      // Cắt ảnh: pushed above the tabs by the Ảnh tab (its host, tab Kho, waits for a design — 2026-11-29). Needs the
+      // picked image: opened any other way (restored, deep link) → Điều khiển.
+      GoRoute(
+        path: Routes.photoCrop,
+        parentNavigatorKey: root,
+        redirect: (_, s) => s.extra is PhotoCropArgs ? null : Routes.control,
+        builder: (context, s) => photoCropScreen(
+          s.extra! as PhotoCropArgs,
+          onClose: () => context.pop(),
+          onAdd: (pixels) => context.pop(pixels),
+        ),
+      ),
       ShellRoute(
         builder: (context, s, child) => homeShell(
           index: Routes.tabOf(s.matchedLocation),
@@ -67,51 +78,9 @@ GoRouter buildRouter(DeviceRepository device) {
             pageBuilder: (context, s) => _tab(
               s,
               controlScreen(
-                onOpenDetails: (skill) => context.push(Routes.detailsAt(skill)),
                 onUpdateFirmware: () => context.go(Routes.device),
                 onSetupWifi: () => _scanThenWifi(context, Routes.deviceWifi),
                 onOpenSettings: () => context.go(Routes.settings),
-                onOpenSkills: () => context.go(Routes.skills),
-              ),
-            ),
-            routes: [
-              // Số liệu: pushed above the tabs (no bottom bar), opens at `?tab=`.
-              GoRoute(
-                path: Routes.detailsName,
-                parentNavigatorKey: root,
-                builder: (context, s) => Scaffold(
-                  body: SafeArea(
-                    child: dashboardScreen(
-                      initialTab: s.uri.queryParameters['tab'],
-                      onBack: () => context.pop(),
-                      onOpenSettings: () => context.push(Routes.weatherLocation),
-                      onUpdateFirmware: () => context.go(Routes.device),
-                      onCropPhoto: (args) => context.push<PhotoPixels>(Routes.photoCrop, extra: args),
-                    ),
-                  ),
-                ),
-                routes: [
-                  GoRoute(
-                    path: Routes.photoCropName,
-                    parentNavigatorKey: root,
-                    // Needs the picked image: opened any other way (restored, deep link) → back to Số liệu.
-                    redirect: (_, s) => s.extra is PhotoCropArgs ? null : Routes.dashboard,
-                    builder: (context, s) => photoCropScreen(
-                      s.extra! as PhotoCropArgs,
-                      onClose: () => context.pop(),
-                      onAdd: (pixels) => context.pop(pixels),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          GoRoute(
-            path: Routes.skills,
-            pageBuilder: (context, s) => _tab(
-              s,
-              skillsScreen(
-                onOpenDevice: () => context.go(Routes.device),
               ),
             ),
           ),

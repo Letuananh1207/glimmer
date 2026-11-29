@@ -26,9 +26,8 @@ void runs(const Run* r, int n, const uint16_t* pal, int x0, int y0, int scale) {
 // The 32-px icon of program [p], centred in the 40×36 cell at (x, y).
 void icon(int p, int x, int y) {
     switch (p) {
-        case XPCore::PROG_CLAUDE: case XPCore::PROG_AI: case XPCore::PROG_TREND: case XPCore::PROG_AGENTS:
+        case XPCore::PROG_CLAUDE: case XPCore::PROG_TREND: case XPCore::PROG_AGENTS:
             ICON(StartIcons, PinClawd, x + 2, y + 8, 1); break;
-        case XPCore::PROG_CODEX: ICON(DeskIcons, Codex, x + 4, y + 6, 1); break;
         case XPCore::PROG_PHOTO: ICON(DeskIcons, Photo, x + 4, y + 6, 1); break;
         case XPCore::PROG_MINES: ICON(MinesIcons, DeskMines, x + 4, y + 6, 1); break;
         case XPCore::PROG_WEATHER: case XPCore::PROG_FORECAST:

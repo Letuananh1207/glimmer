@@ -148,7 +148,7 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
 
 ## Channels & PARTIAL REDRAW DISCIPLINE
 
-- `channel.h`: `Channel { name, enabled, draw, tick, skill }`; `kChannels[]` in
+- `channel.h`: `Channel { name, enabled, draw, tick }`; `kChannels[]` in
   `main.cpp` registers them. **No rotation** (P-2026-11-26.14): the screen
   shows what the app opened until it opens something else; agent cards still
   interrupt, then the top window (else the desktop) comes back
@@ -175,20 +175,18 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   icon menus, the taskbar menu; read-only except the taskbar's Hiện đồng hồ (OK / Áp dụng save `trayClock`); its
   taskbar previews are the real taskbar drawn through `Display::beginOffset`); Start › Đăng xuất → `MENU_LOGOFF` box → logged off = the `LogOn` channel (XP's
   welcome, `Display::drawLogOn`; its user tile → the desktop, Tắt máy tính → the turn-off box).
-- **Skills** (`src/data/skill_core.h`; R-SK-1/2, design 2026-11-25.3): several
-  on at once, at least one — `Settings::skillsOn` CSV in `Skill::kAll` order
-  (`agent`, `photo`, `weather`, `clock`); `skills_on` in config.json (missing →
-  agent,weather,clock — `photo` starts off),
-  `skillsOn` array in `/api/settings`, `skills_on` + `skills` (+ legacy
-  `skill` = first on) in `/api/state`. Channels of enabled skills can show, plus
-  `skill = nullptr` system channels (Attention, Night, Info). Weather +
-  Forecast = `weather`, Clock = `clock`, Photo = `photo`, Mines + Calc = `fun` (Giải trí, default off). New pack = id in
-  `Skill::kAll` + program(s) in `XPCore::Prog` + desktop icon (`XPCore::deskIcons`) + Start rows
-  (`PointerCore::startLayout`, `XPCore::installed`) + tag its channels. App rules `R-SK-*`.
-- **Start lists** (P-2026-11-27.25, P-2026-11-29.33, P-2026-11-29.36): left column = pinned Claude / Codex (makers
-  Anthropic / OpenAI under them) + the **2 programs opened last** (32-px icons, rows 30 tall; RAM keeps 3); right column
+- **No packs, no Codex** (2026-11-29, bạn chốt): every XP program is always there (no `skills_on`, no Thêm / gỡ
+  chương trình); a channel shows when its `enabled()` says so. **Claude is only on a display with a Claude key**
+  (`XPCore::claudeOn()` = `claudeKey` set, kept by `main.cpp`): the desktop shortcut, Start's pin, Claude / Xu hướng /
+  Tác tử and Cài đặt › Thẻ agent come and go with it — one firmware for every display, the others never show Claude.
+  No Codex / AI hôm nay / Setup channel, no `codex*` settings, no OpenAI status. `/api/state` still reports `skills` /
+  `skills_on` (all; `agent` only with the key) for apps before that. New program = `XPCore::Prog` + Start rows
+  (`PointerCore::startLayout`, `XPCore::installed`) + its channel.
+- **Start lists** (P-2026-11-27.25, P-2026-11-29.33, P-2026-11-29.36): left column = pinned Claude (maker Anthropic
+  under it; with a Claude key; a rule at y 67) + the **3 programs opened last** (32-px icons, rows 30 tall from y 71, 38
+  without the pin); right column
   Ảnh · Máy tính · — · Cài đặt; bottom Đăng xuất · Tắt máy (`XPCore::noteRecent` in `mainShowChannel`, RAM; Máy tính bỏ túi counts too; filled Ảnh, Thời tiết, Đồng hồ,
-  Dò mìn, AI, Xu hướng, Agents); All Programs (144, 2, 96 wide) = as XP, folders first when `fun` is on —
+  Dò mìn, Xu hướng, Agents); All Programs (144, 2, 96 wide) = as XP, folders first —
   **Phụ kiện ▸** (Ghi chú, Máy tính bỏ túi) and **Trò chơi ▸** (Dò mìn, Xếp bài; P-2026-11-29.35: 2 items, menu 44 tall) — then every installed program; **no Thêm / gỡ** there
   (it opens from Cài đặt). A folder's menu opens to the **left** (5, 2 + 20k, 140×24) after the pointer rests
   400 ms on its row (XP's MenuShowDelay) or at once on a click; `Control::Menu.folder` / `fitem`; closing it
@@ -221,10 +219,8 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   `deviceHost()`), Đóng; **Sửa chữa** = the watchdog's in-place reconnect (`prepareSta` + `WiFi.begin`, never
   `ESP.restart()`). **Alt+Tab** = menu kind `alttab` + `sel` (`xp_alttab.cpp`; order = top window, then newest opened;
   `/api/state` `alttab`). **P-2026-11-29.34** (`ch_cpl.cpp`, pure `cpl_core.h`, state `g_cpl` in RAM, reset when a
-  window opens): **Thêm / gỡ chương trình** (Start › Thêm / gỡ; packs = skills, Gỡ → "Gỡ chương trình" box → the skill
-  leaves `skills_on` (saved) and its windows close (`Control::prune`); Thêm → on; the last pack cannot go, R-SK-1 —
-  the app follows `skills_on`, R-SK-5), **Cài đặt** = Control Panel (Start › Cài đặt; double click: Hiển thị → Display,
-  Ngày và giờ → Clock, Thêm / gỡ, Vùng, Thẻ agent), **Vùng và ngôn ngữ** (`clock24h`) and **Thẻ agent**
+  window opens): **Cài đặt** = Control Panel (Start › Cài đặt; double click: Hiển thị → Display, Ngày và giờ → Clock,
+  Vùng, Thẻ agent (with a Claude key; `Cpl::itemCount()`); no Thêm / gỡ since 2026-11-29), **Vùng và ngôn ngữ** (`clock24h`) and **Thẻ agent**
   (`pinApprovals`, `showAgents`, `agentNightShow`) with OK / Hủy / Áp dụng as Display. Right click on a desktop icon
   selects it + `MENU_ICON_PROG` (112: **Mở** · Tạo lối tắt / Xoá / Đổi tên / Thuộc tính dim) / `MENU_ICON_TRASH` (152:
   **Mở** · Dọn sạch Thùng rác → Explorer › Thùng rác with its confirm, dim when empty = `Menu.minimized`); `/api/state`
@@ -292,8 +288,7 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   (`drawDueContent`; no `tick()` meanwhile). Its taskbar button presses first:
   with the taskbar on screen `drawActive()` only `Taskbar::update`s changed
   buttons (full draw after Night / a system screen,
-  `Display::systemScreenShown()`). Loading screens (Claude, Codex, Weather,
-  AI) = XP File Download: `XP::loading(label, source)` globe → flying paper →
+  `Display::systemScreenShown()`). Loading screens (Claude, Weather) = XP File Download: `XP::loading(label, source)` globe → flying paper →
   folder + "từ claude.ai" …, `loadingStep` moves paper / marquee / hourglass.
 - **XP look** (P-2026-11-26.8/.9, `screen_specs.md` §17): every channel but
   Night is an XP window — `XP::window(title, icon, status)` (`xp.{h,cpp}`):
@@ -313,13 +308,13 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   wallpaper y 0–213 (`/wallpaper.jpg`, else the fallback pixel wallpaper,
   `src/ui/desk_wallpaper.h` generated by `tools/deskwall.py`). **As XP (P-2026-11-29.44 XP-DeskXP, replaces the
   per-pack icons of P-.17 / .36 / .40)**: the system icons Tài liệu của tôi · Máy tính · Nơi mạng (`XPCore::kDeskDocs`
-  / `kDeskComputer` / `kDeskNet`, 32×28 in `xp_icons.h`), then the **shortcuts** Claude / Codex (agent pack) with XP's
+  / `kDeskComputer` / `kDeskNet`, 32×28 in `xp_icons.h`), then the **shortcut** Claude (a Claude key) with XP's
   9×9 shortcut arrow; grid x 40 / 112, rows y 4 / 64 / 116 / 166; Thùng rác in the corner; no Ảnh / Dò mìn icon
   (Start opens them); Sắp xếp › Tên sorts only the shortcuts. Double click: Tài liệu của tôi / Máy tính / Nơi mạng
   (→ Kết nối mạng) / Thùng rác = Explorer there (`InputCore::openIcon`); a system icon's menu has Thuộc tính dim.
   Labels **just the name** (P-2026-11-26.18), + 31 under a system icon, > 10 letters → 2 lines; selected = xpSelect
   behind the label (widest line + 4), no shadow. Label bands are kept in heap only over a JPEG wallpaper.
-  Codex / Thùng rác are XP colour bitmaps 32×23 at real pixels
+  Thùng rác is an XP colour bitmap 32×23 at real pixels
   (P-2026-11-26.19, `src/ui/desk_icons.h` generated by `tools/deskicons.py`
   from the source SVGs; transparent cells keep the wallpaper); the app's
   selected icon (`windows.sel`): Clawd xpSelectClawd, bitmaps dithered
@@ -400,8 +395,8 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
 
 ## Fetch scheduler & heap gate
 
-- No blocking "refresh all". `main.cpp` job table: claude, codex,
-  codex-resets (hourly), weather, status-claude, status-openai. At most one
+- No blocking "refresh all". `main.cpp` job table: claude, weather, status-claude (no Codex since 2026-11-29). At
+  most one
   job per loop pass, starts ≥ 3 s apart.
 - A TLS job starts only when `FetchPolicy::tlsHeapOk(freeHeap, maxBlock)`:
   largest block ≥ 12 000 **and** free heap ≥ 20 000 (L-4, 2026-11-26 — the
@@ -420,8 +415,7 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
 - Claude per-model windows come from `limits[]` (`weekly_scoped`) or a fixed
   allowlist (`seven_day_opus`/`seven_day_sonnet`/`extra_usage`) — never a sweep
   of top-level keys (rotating internal codenames). Reset credits: `grants[]`
-  under any top-level key (filter wildcard `"*"`); Codex
-  `wham/rate-limit-reset-credits`.
+  under any top-level key (filter wildcard `"*"`).
 
 ## Credential states (`src/data/cred_state.h`)
 
@@ -431,8 +425,7 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
 - **HTML 401/403 = an edge (Cloudflare) challenging the device, not a dead
   key** → `BLOCKED` after two in a row, never fed to the auth latch, retried
   every 15 min. Only JSON 401/403 ×2 → `REJECTED`.
-- Codex `exp` from its JWT: `EXPIRING` < 72 h; `EXPIRED` skips the fetch.
-  Claude's sessionKey has no expiry — it only fails.
+- Claude's sessionKey has no expiry — it only fails (`EXPIRING` / `EXPIRED` stay for a credential with a JWT).
 - Surfaces, all in `src/channels/chrome.{h,cpp}`: `credCard` (no data),
   dimmed values + `credBanner` (data), `credLine` (Home/AI rows), `usageMeta`
   (status-bar meta).
@@ -547,9 +540,7 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
 - `/hook` takes the **trimmed** event from `tools/agents/glimmer-hook.sh`,
   never raw hook JSON (PostToolUse carries whole tool output; bodies > 2 KB
   are ignored). It always answers 200 so a hook can't block an agent.
-- Items can be **hidden until `showAfter`**: Codex has no idle event, so its
-  `Stop` queues a "your turn" card visible only after 60 s (`kCodexIdleS`);
-  `UserPromptSubmit` clears it first if the user replies. Use
+- Items can be **hidden until `showAfter`** (a pushed card may say so). Use
   `ordered(q, ord, now)` / `countWaiting(q, now)` for anything on screen.
 - `Attention` channel = the full-screen card (holds ≤ 30 s, or until answered
   for approvals/inputs when `pinApprovals`; several holders cycle every 6 s).
@@ -604,6 +595,11 @@ when `pct > i * 11.11`, so anything ≥ 89% is full.
   saved network every 180 s.
 - **`Auth -1` / `Auth -2`** from a fetch = BearSSL handshake failed under heap
   pressure, not a bad key. Check `/api/state` `maxblk` / `heap_refusals`.
+- **4 KB loop stack**: no big local buffers in a draw path, above all in TJpgDec output callbacks — a click
+  (`inputTick`'s `Scene`) → `drawActive` → the desktop → `jd_decomp` → `jdOut` is ~3.5 KB deep. A 968 B stretch
+  block there (P-.43) overflowed it: selecting a desktop icon over a stretched wallpaper rebooted (Software /
+  Hardware Watchdog, a hang in the next `malloc`). Put such buffers in the decoder's heap block (`wallpaper.cpp`,
+  `jpeg_thumb.cpp`). To find a hang without serial: breadcrumbs in `ESP.rtcUserMemoryWrite` (survive the reset).
 - **No sleep loops** in build/flash scripts; for "wait for the device" a short
   poll with `curl --max-time` is fine.
 

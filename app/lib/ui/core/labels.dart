@@ -50,8 +50,6 @@ extension Labels on AppLocalizations {
         AppErrorKind.noAnswerAfterFlash => devErrNoAnswerAfterFlash,
         AppErrorKind.configUnreadable => devErrConfigUnreadable,
         AppErrorKind.invalidBackup => devErrInvalidBackup,
-        AppErrorKind.skillUnsupported => devErrSkillUnsupported,
-        AppErrorKind.skillLastOne => skillsLastOne,
         AppErrorKind.photoFull => photoCropErrorFullTitle(PhotoInfo.defaultMaxCount),
         AppErrorKind.photoTooBig => photoCropErrorTooBigTitle,
         AppErrorKind.photoNoSpace => photoCropErrorNoSpaceTitle,

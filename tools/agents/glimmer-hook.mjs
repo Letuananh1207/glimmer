@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// glimmer-hook.mjs <claude|codex>
+// glimmer-hook.mjs [claude]
 //
 // Forward an agent hook event (JSON on stdin) to a glimmer desk display: the
 // approval/question card, and the Claude screen's project board ("glimmer
@@ -22,7 +22,7 @@ import { lookup } from "node:dns/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
-const agent = process.argv[2] === "codex" ? "codex" : "claude";
+const agent = "claude";   // 2026-11-29: Claude Code only
 const dryRun = process.argv.includes("--dry-run");
 const done = () => process.exit(0);
 // Hard stop. The hook runs async (Claude Code doesn't wait for it) with a 5 s

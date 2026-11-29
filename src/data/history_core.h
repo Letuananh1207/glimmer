@@ -20,7 +20,7 @@ constexpr int      kSlots   = 168;
 constexpr uint32_t kMagic   = 0x474C4831;   // "GLH1"
 constexpr uint16_t kVersion = 1;
 
-enum Metric : uint8_t { CLAUDE_WEEK = 0, CODEX_WEEK = 1, METRIC_COUNT = 2 };
+enum Metric : uint8_t { CLAUDE_WEEK = 0, METRIC_COUNT = 1 };   // 2026-11-29: no Codex (the slot is still 4 B)
 
 struct Slot {
     uint16_t hour;                  // low 16 bits of epoch / 3600

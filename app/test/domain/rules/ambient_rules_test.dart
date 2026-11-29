@@ -120,13 +120,12 @@ void main() {
       'heap': 22464,
       'maxblk': 21088,
       'next_fetch_s': 154,
-      'skills_on': ['agent', 'weather', 'clock'],
       'claude_usage': {'last_ok': _now - 138},
       'weather': {'valid': true, 'last_ok': _now - 445},
     });
     final i = infoOf(s, const {'showClaude': true, 'showInfo': true}, _now);
     expect((i.upMin, i.heapK, i.blockK, i.nextMin, i.updatedMin), (27, 21, 20, 2, 2));
-    expect((i.channelsOn, i.channelsTotal), (5, 15)); // + Mines (P-2026-11-27.25)
+    expect((i.channelsOn, i.channelsTotal), (7, 14)); // every feature on (2026-11-29), no Codex
     expect(infoOf(s, null, 0).updatedMin, isNull);
   });
 

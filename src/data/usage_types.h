@@ -32,29 +32,8 @@ struct ClaudeData {
     char      err[24] = "";            // surfaced non-credential failure
 };
 
-struct CodexData {
-    float  primaryPct     = -1.0f;
-    float  secondaryPct   = -1.0f;
-    time_t primaryReset   = 0;
-    time_t secondaryReset = 0;
-    long   primaryWinSec   = 0;      // primary window length (s) → drives label
-    long   secondaryWinSec = 0;      // secondary window length (s) → drives label
-    char   secondaryTag[16] = "";    // non-empty when the secondary row comes from
-                                     // an additional model limit (e.g. "SPARK")
-    float  creditsRemain  = -1.0f;
-    ResetGrant resets;
-    bool   valid   = false;
-    Cred   cred    = Cred::NOT_SET;
-    time_t jwtExp  = 0;              // token expiry from its JWT, 0 = unknown
-    time_t lastOk  = 0;
-    char   err[24] = "";
-};
-
 // "Loading" = configured, never fetched, and nothing to report yet (neither a
 // credential problem nor a surfaced error).
 inline bool claudeLoading(const ClaudeData& d) {
-    return !d.valid && !d.err[0] && !CredState::bad(d.cred) && d.cred != Cred::NOT_SET;
-}
-inline bool codexLoading(const CodexData& d) {
     return !d.valid && !d.err[0] && !CredState::bad(d.cred) && d.cred != Cred::NOT_SET;
 }

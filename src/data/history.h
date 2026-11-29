@@ -7,6 +7,6 @@ namespace UsageHistory {
     void begin();                                     // load (or reset) the ring
     // Record the latest readings for the current hour; persists when a new
     // hour slot is first written (≤ 24 flash writes/day).
-    void record(const ClaudeData& cl, const CodexData& cx);
+    void record(const ClaudeData& cl);
     const History::Ring& ring();
 }

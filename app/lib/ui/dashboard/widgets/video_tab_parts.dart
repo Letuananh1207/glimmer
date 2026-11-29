@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/models/video_item.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../core/skill_style.dart';
+import '../../core/widgets/pixel_icon.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_text.dart';
 import '../view_models/video_tab_view_model.dart';
@@ -107,7 +107,7 @@ class VideoEmpty extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpace.s, _S.emptyTop, AppSpace.s, AppSpace.s),
       child: Column(children: [
-        SkillStyle.dockIcon('video', color: AppColors.muted, scale: _S.emptyIcon),
+        PixelIcon('assets/icons/dock-video.svg', color: AppColors.muted, scale: _S.emptyIcon),
         const SizedBox(height: _S.emptyGap),
         Text(l.videoEmptyTitle,
             textAlign: TextAlign.center,

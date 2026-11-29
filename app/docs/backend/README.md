@@ -12,7 +12,7 @@ thẳng từ thiết bị qua HTTP (`/api/*`, `/push` — hợp đồng do firmw
 | --- | --- | --- | --- |
 | `device_url` | string | `''` | Địa chỉ thiết bị trả lời lần trước, vd `http://192.168.100.40`. Không lưu AP cài đặt `192.168.4.1` (R-KN-1). |
 | `token` | string | `''` | API token của thiết bị (gửi `Authorization: Bearer …`); rỗng khi thiết bị không đặt token. Bí mật. |
-| `skills_on` | string list | _(không có)_ | Id skill đang bật, theo thứ tự dock (`agent`, `weather`, `clock`, R-SK-1). Thiếu / rỗng / toàn id lạ → `[agent, weather, clock]`. Thiết bị báo danh sách khác (`skills_on` trong `/api/state`) → ghi theo thiết bị (R-SK-5). |
+| ~~`skills_on`~~ | string list | — | **Bỏ 2026-11-29** (không còn bật / tắt skill — mọi chức năng luôn có, `docs/tasks/2026-11-29-bo-codex-bo-skill-kho.md`). App không đọc / ghi nữa; khoá cũ (và `active_skill`) còn trên máy thì bị bỏ qua. |
 | `repo` | string | `Letuananh1207/glimmer` | Repo GitHub có bản phát hành `latest` chứa `firmware.bin` / `littlefs.bin`. |
 
 ## Tệp sao lưu cấu hình
@@ -145,3 +145,9 @@ Lưu trong **kho bảo mật của máy** (`flutter_secure_storage` → Android 
 
 `DeviceRepository.joinSetupAp` nhận thêm `ssid` (tên AP đọc từ mã QR, R-WF-4; mặc định `glimmer-setup`);
 `AppErrorKind.notGlimmerQr` = mã vừa quét không phải mã trên màn cài đặt. Không có dữ liệu cũ — không di trú.
+
+## Bỏ skill, bỏ Codex, bỏ màn Số liệu (2026-11-29)
+
+Khoá `skills_on` (và `active_skill`) không còn dùng — không di trú, giá trị cũ nằm yên, vô hại. Bỏ `SkillRepository`.
+Model đọc từ thiết bị (không lưu) bỏ `DeviceState.skill` / `skills` / `skillsOn` / `codexConfigured` và
+`DeviceSources.codex` / `openaiStatus` (firmware vẫn báo `skills` / `skills_on` cho app cũ; app không dựa vào nữa).

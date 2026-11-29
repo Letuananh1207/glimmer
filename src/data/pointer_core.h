@@ -5,7 +5,7 @@
 // button and caption button is, so it lights the one under the cursor itself (as XP's hot tracking).
 // The app may also pick a row (arrow keys): its hover wins over the cursor's.
 //
-//   Start menu (xp_start.cpp)   hover = left column (pinned Claude / Codex when the agent skill is on,
+//   Start menu (xp_start.cpp)   hover = left column (pinned Claude on a display with a Claude key,
 //                               then the 3 most frequently used (P-.25), Tất cả chương trình), then the
 //                               right column (Ảnh, Máy tính, Cài đặt, Trợ giúp — P-.36 / .42), then the
 //                               bottom band (Đăng xuất, Tắt máy); sub = the All Programs sub-menu
@@ -30,8 +30,8 @@ inline Rect rect(int x, int y, int w, int h) {
 // ── Start menu ──────────────────────────────────────────────────────────────
 
 enum StartItem : uint8_t {
-    S_CLAUDE, S_CODEX,                                                     // left column: pinned
-    S_PHOTO, S_WEATHER, S_CLOCK, S_MINES, S_AI, S_TREND, S_AGENTS, S_CALC, //   most frequently used (3)
+    S_CLAUDE,                                                              // left column: pinned
+    S_PHOTO, S_WEATHER, S_CLOCK, S_MINES, S_TREND, S_AGENTS, S_CALC,       //   most frequently used (3)
     S_SOL, S_NOTE,                                                         //   (P-2026-11-29.35)
     S_FREECELL,                                                            //   (P-2026-11-29.41)
     S_ALL,
@@ -44,7 +44,7 @@ enum StartItem : uint8_t {
 // Sub-menu rows (P-2026-11-29.33, as XP: folders first): Phụ kiện ▸ (Máy tính bỏ túi) and Trò chơi ▸ (Dò mìn)
 // when Giải trí is on, then every installed program in this order. Thêm / gỡ stays in the right column only.
 enum SubItem : uint8_t {
-    SUB_ACCESSORIES, SUB_GAMES, SUB_CLAUDE, SUB_CODEX, SUB_AI, SUB_TREND, SUB_AGENTS, SUB_PHOTO, SUB_WEATHER,
+    SUB_ACCESSORIES, SUB_GAMES, SUB_CLAUDE, SUB_TREND, SUB_AGENTS, SUB_PHOTO, SUB_WEATHER,
     SUB_CLOCK, SUB_COUNT
 };
 enum Folder : int8_t { F_NONE = -1, F_ACCESSORIES = 0, F_GAMES = 1 };
@@ -73,7 +73,6 @@ inline StartItem startItemOf(int prog) {
         case XPCore::PROG_WEATHER: return S_WEATHER;
         case XPCore::PROG_CLOCK:   return S_CLOCK;
         case XPCore::PROG_MINES:   return S_MINES;
-        case XPCore::PROG_AI:      return S_AI;
         case XPCore::PROG_TREND:   return S_TREND;
         case XPCore::PROG_CALC:    return S_CALC;
         case XPCore::PROG_SOL:     return S_SOL;
@@ -86,10 +85,10 @@ inline StartItem startItemOf(int prog) {
 // Program a left-column / sub-menu row opens; PROG_NONE for the others.
 inline int progOfItem(int item) {
     switch (item) {
-        case S_CLAUDE: return XPCore::PROG_CLAUDE;   case S_CODEX: return XPCore::PROG_CODEX;
+        case S_CLAUDE: return XPCore::PROG_CLAUDE;
         case S_PHOTO: return XPCore::PROG_PHOTO;     case S_WEATHER: return XPCore::PROG_WEATHER;
         case S_CLOCK: return XPCore::PROG_CLOCK;     case S_MINES: return XPCore::PROG_MINES;
-        case S_AI: return XPCore::PROG_AI;           case S_TREND: return XPCore::PROG_TREND;
+        case S_TREND: return XPCore::PROG_TREND;
         case S_AGENTS: return XPCore::PROG_AGENTS;   case S_CALC: return XPCore::PROG_CALC;
         case S_SOL: return XPCore::PROG_SOL;         case S_NOTE: return XPCore::PROG_NOTE;
         case S_FREECELL: return XPCore::PROG_FREECELL;
@@ -98,7 +97,7 @@ inline int progOfItem(int item) {
 }
 inline int progOfSub(int sub) {
     static const int8_t kProg[SUB_COUNT] = {
-        XPCore::PROG_NONE, XPCore::PROG_NONE, XPCore::PROG_CLAUDE, XPCore::PROG_CODEX, XPCore::PROG_AI,
+        XPCore::PROG_NONE, XPCore::PROG_NONE, XPCore::PROG_CLAUDE,
         XPCore::PROG_TREND, XPCore::PROG_AGENTS, XPCore::PROG_PHOTO, XPCore::PROG_WEATHER, XPCore::PROG_CLOCK};
     return sub >= 0 && sub < SUB_COUNT ? kProg[sub] : XPCore::PROG_NONE;
 }
@@ -128,14 +127,12 @@ inline void startLayout(const StartInputs& si, StartLayout& L) {
     L = StartLayout();
     const Installed& in = si.in;
     auto add = [&L](StartItem it, Rect r) { L.item[L.n] = it; L.row[L.n] = r; L.n++; };
-    if (in.agent) {
-        add(S_CLAUDE, rect(2, 36, 149, 28));
-        add(S_CODEX, rect(2, 64, 149, 28));
-    }
+    if (in.agent) add(S_CLAUDE, rect(2, 36, 149, 28));   // 2026-11-29: Claude only, on a display with its key
     int8_t rows[kRecentN];
-    // P-2026-11-29.36 (XP-Start-Final): the 2 opened last, 32-px icons, rows 30 tall from y 99 (38 without the pins).
+    // P-2026-11-29.36 (XP-Start-Final): the programs opened last, 32-px icons, rows 30 tall from y 71 under the pin
+    // (a rule at y 67) or 38 without it; 3 rows fit above All Programs' rule (y 163).
     const int nr = recentRows(si.recent, in, rows) < kRecentShown ? recentRows(si.recent, in, rows) : kRecentShown;
-    int y = in.agent ? 99 : 38;
+    int y = in.agent ? 71 : 38;
     for (int i = 0; i < nr; i++, y += 30) add(startItemOf(rows[i]), rect(2, y, 149, 30));
     add(S_ALL, rect(2, 167, 149, 20));
     add(S_PICTURES, rect(154, 38, 84, 21));                // Ảnh → Explorer › Ảnh của tôi

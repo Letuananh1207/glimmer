@@ -10,7 +10,6 @@
 // needs the user).
 #include <string.h>
 #include <stdint.h>
-#include "skill_core.h"
 #include "attention_core.h"
 #ifdef ARDUINO
 #include <pgmspace.h>
@@ -39,8 +38,8 @@ enum Icon : uint8_t { ICON_NONE, ICON_CLAWD, ICON_PHOTO, ICON_WEATHER, ICON_CLOC
                      // XP colour icons 16 px (P-2026-11-28.28–.32, src/ui/xp_icons.h / start_icons.h): drawn at
                      // real pixels in their own colours on the title bar (4, 3) and the taskbar (button + 6, 220).
                      ICON_TASKMGR, ICON_DISPLAY, ICON_CALC, ICON_COMPUTER, ICON_PICTURES, ICON_TRASH, ICON_TRASH_FULL,
-                     // P-2026-11-29.34: Thêm / gỡ (Start's CD box), Cài đặt (Start's Settings), Vùng (globe).
-                     ICON_ADDREMOVE, ICON_CONTROL, ICON_GLOBE,
+                     // P-2026-11-29.34: Cài đặt (Start's Settings), Vùng (globe).
+                     ICON_CONTROL, ICON_GLOBE,
                      ICON_SOL, ICON_NOTE,     // P-2026-11-29.35: Xếp bài (2 cards), Ghi chú (notebook)
                      ICON_FREECELL,           // P-2026-11-29.41: FreeCell (3 cards, the heart red)
                      ICON_HELP,               // P-2026-11-29.42: Trợ giúp và hỗ trợ (the blue ?)
@@ -61,6 +60,9 @@ inline bool& trayClock() { static bool on = true; return on; }
 inline bool& quickLaunch() { static bool on = false; return on; }
 inline bool& deskShow() { static bool on = true; return on; }
 inline bool& deskByName() { static bool on = false; return on; }
+// 2026-11-29 (bạn chốt): no feature packs any more — every XP program is always there; the Claude programs (Claude,
+// Xu hướng, Tác tử, the desktop shortcut, Start's pin) only on a display with a Claude key (main.cpp keeps it).
+inline bool& claudeOn() { static bool on = false; return on; }
 
 // Which button a channel presses (by kChannels[] name). Attention cards are
 // Claude windows (their button lights orange instead when the card needs you).
@@ -75,11 +77,11 @@ inline Btn buttonFor(const char* name) {
     if (!strcmp(name, "Info") || !strcmp(name, "Home")) return BTN_NONE;
     // P-2026-11-28.28–.32: system / Giải trí windows — their own taskbar button (no legacy Btn).
     if (!strcmp(name, "TaskMgr") || !strcmp(name, "Display") || !strcmp(name, "Calc") || !strcmp(name, "Explorer")
-        || !strcmp(name, "AddRemove") || !strcmp(name, "Control") || !strcmp(name, "Region")
+        || !strcmp(name, "Control") || !strcmp(name, "Region")
         || !strcmp(name, "Sol") || !strcmp(name, "Note") || !strcmp(name, "Props") || !strcmp(name, "FreeCell")
         || !strcmp(name, "Help") || !strcmp(name, "NetStatus") || !strcmp(name, "Search") || !strcmp(name, "Media"))
         return BTN_NONE;
-    return BTN_CLAUDE;   // Attention, Agents, Claude, Codex, AI, Trend, Setup
+    return BTN_CLAUDE;   // Attention, Agents, Claude, Trend
 }
 
 // Title-bar icon of a channel's window (sources XP-*.dc.html): Clawd on every
@@ -87,7 +89,6 @@ inline Btn buttonFor(const char* name) {
 inline Icon progIcon(int p);
 inline Icon iconFor(const char* name) {
     if (name && !strcmp(name, "Mines")) return ICON_MINES;   // P-2026-11-27.25
-    if (name && !strcmp(name, "AddRemove")) return ICON_ADDREMOVE;   // P-2026-11-29.34
     if (name && !strcmp(name, "Control")) return ICON_CONTROL;
     if (name && !strcmp(name, "Region")) return ICON_GLOBE;
     if (name && !strcmp(name, "AgentCards")) return ICON_CLAWD;
@@ -131,14 +132,13 @@ inline Icon iconOf(Btn b) {
 // (POST /api/windows); the taskbar shows one button per open window.
 enum Prog : int8_t {
     PROG_NONE = -1,
-    PROG_CLAUDE, PROG_CODEX, PROG_AI, PROG_TREND, PROG_AGENTS,
+    PROG_CLAUDE, PROG_TREND, PROG_AGENTS,
     PROG_PHOTO, PROG_WEATHER, PROG_FORECAST, PROG_CLOCK, PROG_INFO,
     PROG_MINES,                                   // Dò mìn, skill Giải trí `fun` (P-2026-11-27.25)
     PROG_TASKMGR,                                 // Trình quản lý tác vụ, system (P-2026-11-28.28)
     PROG_DISPLAY,                                 // Thuộc tính màn hình, system (P-2026-11-28.30)
     PROG_CALC,                                    // Máy tính bỏ túi, skill Giải trí `fun` (P-2026-11-28.31)
     PROG_EXPLORER,                                // Máy tính / Ảnh của tôi / Thùng rác, system (P-2026-11-28.32)
-    PROG_ADDREMOVE,                               // Thêm / gỡ chương trình, system (P-2026-11-29.34)
     PROG_CONTROL,                                 // Cài đặt = XP Control Panel, system
     PROG_REGION,                                  // Vùng và ngôn ngữ, system
     PROG_AGENTCARDS,                              // Thẻ agent, system
@@ -155,10 +155,10 @@ enum Prog : int8_t {
 static_assert(PROG_COUNT <= 32, "Control::Windows::minMask holds one bit per program");
 inline const char* progName(int p) {
     // In flash: 32-bit pointers, read with aligned loads (RAM 2026-11-29).
-    static const char* const kName[PROG_COUNT] XP_PROGMEM = {"Claude", "Codex", "AI", "Trend", "Agents",
+    static const char* const kName[PROG_COUNT] XP_PROGMEM = {"Claude", "Trend", "Agents",
                                                   "Photo", "Weather", "Forecast", "Clock", "Info", "Mines",
                                                   "TaskMgr", "Display", "Calc", "Explorer",
-                                                  "AddRemove", "Control", "Region", "AgentCards", "Sol", "Note",
+                                                  "Control", "Region", "AgentCards", "Sol", "Note",
                                                   "Props", "FreeCell", "Help", "NetStatus", "Search",
                                                   "Media"};
     return p >= 0 && p < PROG_COUNT ? kName[p] : nullptr;
@@ -187,7 +187,6 @@ inline Icon progIcon(int p) {
         case PROG_DISPLAY:                  return ICON_DISPLAY;
         case PROG_CALC:                     return ICON_CALC;
         case PROG_EXPLORER:                 return explorerIcon();
-        case PROG_ADDREMOVE:                return ICON_ADDREMOVE;
         case PROG_CONTROL:                  return ICON_CONTROL;
         case PROG_REGION:                   return ICON_GLOBE;
         case PROG_SOL:                      return ICON_SOL;
@@ -308,16 +307,14 @@ struct WinFrame { const char* title; Icon icon; bool status; };
 inline WinFrame frameOf(const char* name) {
     struct Row { const char* name; WinFrame f; };
     static const Row kRows[] XP_PROGMEM = {   // flash (RAM 2026-11-29): rows copied out one by one
-        {"Claude", {"Claude", ICON_CLAWD, false}},      {"Codex", {"Codex", ICON_CLAWD, false}},
-        {"AI", {"AI hôm nay", ICON_CLAWD, true}},       {"Trend", {"Xu hướng", ICON_CLAWD, true}},
+        {"Claude", {"Claude", ICON_CLAWD, false}},      {"Trend", {"Xu hướng", ICON_CLAWD, true}},
         {"Agents", {"Tác tử", ICON_CLAWD, true}},       {"Photo", {"Xem ảnh", ICON_PICTURES, false}},
         {"Weather", {"Thời tiết", ICON_WEATHER, false}}, {"Forecast", {"Thời tiết", ICON_WEATHER, false}},
         {"Clock", {"Ngày và Giờ", ICON_CLOCK, false}},       {"Info", {"Thông tin", ICON_INFO, false}},
-        {"Setup", {"Cài đặt", ICON_CLAWD, false}},      {"Mines", {"Dò mìn", ICON_MINES, false}},
+        {"Mines", {"Dò mìn", ICON_MINES, false}},
         {"TaskMgr", {"Trình quản lý tác vụ", ICON_TASKMGR, true}},
         {"Display", {"Thuộc tính màn hình", ICON_DISPLAY, false}},
         {"Calc", {"Máy tính bỏ túi", ICON_CALC, false}},
-        {"AddRemove", {"Thêm / gỡ chương trình", ICON_ADDREMOVE, false}},   // P-2026-11-29.34
         {"Control", {"Cài đặt", ICON_CONTROL, true}},
         {"Region", {"Vùng và ngôn ngữ", ICON_GLOBE, false}},
         {"AgentCards", {"Thẻ agent", ICON_CLAWD, false}},
@@ -396,10 +393,9 @@ inline void saverSpot(int oldX, int oldY, uint32_t r1, uint32_t r2, int& x, int&
 }
 
 // ── Desktop icons (P-2026-11-29.44 XP-DeskXP, as XP) ── the system icons first, in XP's order: Tài liệu của tôi ·
-// Máy tính · Nơi mạng; then the program shortcuts Claude / Codex (agent pack; Sắp xếp › Tên sorts only these — XP
-// keeps the system icons first); Thùng rác in the bottom-right corner (P-2026-11-29.36). Grid: columns centred x 40 /
+// Máy tính · Nơi mạng; then the Claude shortcut (a display with a Claude key, claudeOn(); 2026-11-29: no Codex); Thùng rác in the bottom-right corner (P-2026-11-29.36). Grid: columns centred x 40 /
 // 112, rows (icon top) y 4 / 64 / 116 / 166, column 1 full → column 2. No icon per pack any more (Ảnh, Dò mìn...).
-constexpr int kDeskMax = 6;
+constexpr int kDeskMax = 5;
 constexpr int kDeskTrash = -2;              // DeskIcon::prog of the Recycle Bin
 constexpr int kDeskDocs = -3, kDeskComputer = -4, kDeskNet = -5;   // the system icons
 constexpr int kDeskPerCol = 4;
@@ -409,12 +405,12 @@ inline bool deskSystem(int prog) { return prog <= kDeskDocs && prog >= kDeskNet;
 // (a name > 10 letters breaks in 2: "Tài liệu" / "của tôi", 13 a line).
 inline int deskLabelDy(int prog) { return deskSystem(prog) ? 31 : 24; }
 inline int deskLabelLines(int prog) { return prog == kDeskDocs ? 2 : 1; }
-inline int deskIcons(const char* skillsOn, DeskIcon* out) {
+inline int deskIcons(DeskIcon* out) {
     if (!deskShow()) return 0;                               // P-2026-11-29.40: Hiện biểu tượng off — the trash too (XP)
     static const uint8_t kRowY[kDeskPerCol] = {4, 64, 116, 166};
     int8_t order[kDeskMax]; int n1 = 0;
     order[n1++] = kDeskDocs; order[n1++] = kDeskComputer; order[n1++] = kDeskNet;
-    if (Skill::inList(skillsOn, "agent")) { order[n1++] = PROG_CLAUDE; order[n1++] = PROG_CODEX; }   // by name = the same
+    if (claudeOn()) order[n1++] = PROG_CLAUDE;
     int n = 0;
     for (int i = 0; i < n1; i++)
         out[n++] = {order[i], (int16_t)(i < kDeskPerCol ? 40 : 112), (int16_t)kRowY[i % kDeskPerCol]};
@@ -423,30 +419,20 @@ inline int deskIcons(const char* skillsOn, DeskIcon* out) {
 }
 
 // ── Start's "most frequently used" (P-2026-11-27.25) ── the 3 programs opened
-// last, newest first, not the pinned Claude / Codex (nor Info, not in Start);
+// last, newest first, not the pinned Claude (nor Info, not in Start);
 // RAM only. Shown: those installed, then filled in the order below.
 constexpr int kRecentN = 3;
-constexpr int kRecentShown = 2;   // P-2026-11-29.36: Start shows 2 (32-px icons, as XP)
-struct Installed { bool agent, photo, weather, clock, fun, agents; };
-inline Installed installedOf(const char* skillsOn, bool showAgents) {
-    Installed i;
-    i.agent = Skill::inList(skillsOn, "agent");
-    i.photo = Skill::inList(skillsOn, "photo");
-    i.weather = Skill::inList(skillsOn, "weather");
-    i.clock = Skill::inList(skillsOn, "clock");
-    i.fun = Skill::inList(skillsOn, "fun");
-    i.agents = i.agent && showAgents;
-    return i;
-}
+constexpr int kRecentShown = 3;   // Start shows 3 (32-px icons, as XP; 2 while Codex was pinned too)
+// Start's programs (2026-11-29: every one always there; the Claude ones only with a Claude key).
+struct Installed { bool agent, agents; };
+inline Installed installedOf(bool claude, bool showAgents) { return {claude, claude && showAgents}; }
 inline bool installed(const Installed& i, int p) {
     switch (p) {
-        case PROG_CLAUDE: case PROG_CODEX: case PROG_AI: case PROG_TREND: return i.agent;
+        case PROG_CLAUDE: case PROG_TREND: return i.agent;
         case PROG_AGENTS:  return i.agents;
-        case PROG_PHOTO:   return i.photo;
-        case PROG_WEATHER: case PROG_FORECAST: return i.weather;
-        case PROG_CLOCK:   return i.clock;
+        case PROG_PHOTO: case PROG_WEATHER: case PROG_FORECAST: case PROG_CLOCK:
         case PROG_MINES: case PROG_CALC: case PROG_SOL: case PROG_NOTE: case PROG_FREECELL: case PROG_MEDIA:
-            return i.fun;
+            return true;
         default:           return false;
     }
 }
@@ -454,7 +440,7 @@ inline bool installed(const Installed& i, int p) {
 inline void noteRecent(int8_t recent[kRecentN], int p) {
     if (p == PROG_FORECAST) p = PROG_WEATHER;
     // System windows are not in Start's list; Máy tính bỏ túi is, as every program (P-2026-11-29.33).
-    if (p < 0 || p == PROG_CLAUDE || p == PROG_CODEX || p == PROG_INFO || p == PROG_TASKMGR || p == PROG_DISPLAY
+    if (p < 0 || p == PROG_CLAUDE || p == PROG_INFO || p == PROG_TASKMGR || p == PROG_DISPLAY
         || (p >= PROG_EXPLORER && p <= PROG_AGENTCARDS) || p == PROG_PROPS || p == PROG_HELP
         || p == PROG_NETSTAT || p == PROG_SEARCH) return;
     int k = kRecentN - 1;
@@ -464,7 +450,7 @@ inline void noteRecent(int8_t recent[kRecentN], int p) {
 }
 // The left column's rows: up to 3 programs; returns how many.
 inline int recentRows(const int8_t recent[kRecentN], const Installed& in, int8_t out[kRecentN]) {
-    static const int8_t kFill[] = {PROG_PHOTO, PROG_WEATHER, PROG_CLOCK, PROG_MINES, PROG_AI, PROG_TREND, PROG_AGENTS};
+    static const int8_t kFill[] = {PROG_PHOTO, PROG_WEATHER, PROG_CLOCK, PROG_MINES, PROG_TREND, PROG_AGENTS};
     int n = 0;
     auto add = [&](int p) {
         if (n >= kRecentN || p < 0 || !installed(in, p)) return;

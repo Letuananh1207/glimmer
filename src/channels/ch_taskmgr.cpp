@@ -92,8 +92,6 @@ static void runs(const Run* r, int n, const uint16_t* pal, int x0, int y0) {
 void chTaskMgrRowIcon(int p, int x, int y) {
     switch (p) {
         case XPCore::PROG_CLAUDE:   ICON(StartIcons, SmallClawd, x, y); break;
-        case XPCore::PROG_CODEX:    ICON(StartIcons, SmallCodex, x, y); break;
-        case XPCore::PROG_AI:       ICON(MinesIcons, StartAi, x, y); break;
         case XPCore::PROG_TREND:    ICON(MinesIcons, StartTrend, x, y); break;
         case XPCore::PROG_AGENTS:   ICON(MinesIcons, StartAgents, x, y); break;
         case XPCore::PROG_PHOTO:    ICON(StartIcons, Photo, x, y); break;

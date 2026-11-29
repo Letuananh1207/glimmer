@@ -144,19 +144,12 @@ void programIcon(int p) {
     if (!Display::clipHits(14, 48, 40, 24)) return;
     using namespace DeskIcons;
     if (p == XPCore::PROG_CLAUDE) XP::drawIcon(XPCore::ICON_CLAWD, 14, 50, 2, Display::CLAWD_ORANGE);
-    else if (p == XPCore::PROG_CODEX) ICON(DeskIcons, Codex, 14, 48);
     else if (p == XPCore::PROG_MINES) ICON(MinesIcons, DeskMines, 14, 48);
     else ICON(DeskIcons, Photo, 14, 48);
 }
 PGM_P programLabel(int p) {   // the desktop icon's name
     if (p == XPCore::PROG_CLAUDE) return PSTR("Claude");
-    if (p == XPCore::PROG_CODEX) return PSTR("Codex");
     if (p == XPCore::PROG_MINES) return PSTR("Dò mìn");
-    return PSTR("Ảnh");
-}
-PGM_P packLabel(int p) {   // its pack (skill), as Thêm / gỡ chương trình names it
-    if (p == XPCore::PROG_CLAUDE || p == XPCore::PROG_CODEX) return PSTR("Agent");
-    if (p == XPCore::PROG_MINES) return PSTR("Giải trí");
     return PSTR("Ảnh");
 }
 
@@ -165,15 +158,12 @@ void pageProgram(const View& v) {   // XP-Prop-Program
     nameField(P(programLabel(v.item)).b);
     rule(80);
     row(F_("Loại:"), F_("Chương trình"), 85);
-    row(F_("Gói:"), P(packLabel(v.item)).b, 99);
     rule(115);
     row(F_("Vị trí:"), F_("Màn nền, Start"), 120);
     char ver[16];
     strncpy(ver, FW_VERSION, sizeof(ver)); ver[sizeof(ver) - 1] = 0;
     if (char* d = strchr(ver, '-')) *d = 0;
     row(F_("Phiên bản:"), ver, 134);
-    XP::pushButton(kAddRemove().x, kAddRemove().y, kAddRemove().w, kAddRemove().h, F_("Thêm / gỡ..."),
-                   s_hot == 3 ? XP::BTN_HOT : XP::BTN_UP);
 }
 
 void pageBin() {   // XP-Prop-Bin
@@ -239,7 +229,7 @@ void chPropsDraw(const ChannelCtx&) {
     buttons(v);
 }
 
-// The mouse over OK / Hủy / Áp dụng / Thêm / gỡ...: XP's hot ring (only those repaint).
+// The mouse over OK / Hủy / Áp dụng: XP's hot ring (only those repaint).
 bool chPropsPointer(int x, int y) {
     const View& v = mainProps();
     int8_t hot = -1;
@@ -247,13 +237,9 @@ bool chPropsPointer(int x, int y) {
         if (in(kOk(), x, y)) hot = 0;
         else if (in(kCancel(), x, y)) hot = 1;
         else if (in(kApply(), x, y) && dirty(v, mainTrayClock())) hot = 2;
-        else if (v.kind == K_PROGRAM && in(kAddRemove(), x, y)) hot = 3;
     }
     if (hot == s_hot) return false;
     s_hot = hot;
     buttons(v);
-    if (v.kind == K_PROGRAM)
-        XP::pushButton(kAddRemove().x, kAddRemove().y, kAddRemove().w, kAddRemove().h, F_("Thêm / gỡ..."),
-                       s_hot == 3 ? XP::BTN_HOT : XP::BTN_UP);
     return true;
 }

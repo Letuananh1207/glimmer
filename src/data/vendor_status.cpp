@@ -8,7 +8,7 @@ namespace VendorStatus {
 static Info               s_info[COUNT];
 static FetchPolicy::State s_pol[COUNT];
 
-static const char* kHost[COUNT] = {"https://status.claude.com", "https://status.openai.com"};
+static const char* kHost[COUNT] = {"https://status.claude.com"};
 
 const Info& get(Vendor v) { return s_info[v]; }
 const FetchPolicy::State& policy(Vendor v) { return s_pol[v]; }

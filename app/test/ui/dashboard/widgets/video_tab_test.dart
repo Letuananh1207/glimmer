@@ -9,6 +9,7 @@ import 'package:glimmer_app/ui/core/themes/app_theme.dart';
 import 'package:glimmer_app/ui/dashboard/view_models/video_tab_view_model.dart';
 import 'package:glimmer_app/ui/dashboard/widgets/now_playing_bar.dart';
 import 'package:glimmer_app/ui/dashboard/widgets/video_tab.dart';
+import 'package:glimmer_app/ui/home/widgets/home_shell.dart';
 import 'package:glimmer_app/utils/result.dart';
 
 import '../../../../testing/fakes/fake_repositories.dart';
@@ -113,6 +114,42 @@ void main() {
     await t.pump();
     expect(find.text(_vi.videoAddFormatTitle), findsOneWidget);
     expect(find.text(_vi.videoAddFormatBody('phim')), findsOneWidget);
+    await t.runAsync(vm.stop);
+    await t.pump();
+    expect(find.text(_vi.videoNowPlaying), findsNothing);
+  });
+
+  testWidgets('the main tabs: the bar above the bottom bar while the device plays, nothing once it stops', (t) async {
+    await t.runAsync(() async {
+      await rig.connect(_url, _state());
+      await lib.add(path: '/a', title: 'Mèo con');
+      await vm.load();
+    });
+    await t.pumpWidget(MaterialApp(
+      theme: AppTheme.dark(),
+      locale: const Locale('vi'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      home: HomeShell(
+        waiting: 0,
+        badge: null,
+        index: 0,
+        onSelect: (_) {},
+        player: NowPlayingBar(viewModel: vm),
+        child: const SizedBox(),
+      ),
+    ));
+    expect(find.text(_vi.videoNowPlaying), findsNothing);
+    await t.runAsync(() => vm.playOnDevice(lib.videos.single));
+    await t.pump();
+    expect(find.text(_vi.videoNowPlaying), findsOneWidget);
+    expect(find.text('Mèo con'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
     await t.runAsync(vm.stop);
     await t.pump();
     expect(find.text(_vi.videoNowPlaying), findsNothing);

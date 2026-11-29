@@ -568,10 +568,6 @@ class AppLocalizationsVi extends AppLocalizations {
       'Tệp không hợp lệ: không phải tệp cấu hình glimmer';
 
   @override
-  String get devCardsNeedToken =>
-      'Thiết bị có API token — nhập token trong Cài đặt để xem thẻ.';
-
-  @override
   String get devNow => 'ngay';
 
   @override
@@ -633,10 +629,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String devUpdateFailed(String error) {
     return 'Cập nhật lỗi: $error';
   }
-
-  @override
-  String get devErrSkillUnsupported =>
-      'Thiết bị chưa hỗ trợ skill này — cập nhật firmware.';
 
   @override
   String get navSkills => 'Skill';
@@ -862,57 +854,6 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String clockNightValue(String start, String end, String mode) {
     return '$start – $end · $mode';
-  }
-
-  @override
-  String devWeekdayShort(String day) {
-    String _temp0 = intl.Intl.selectLogic(day, {
-      '1': 'T2',
-      '2': 'T3',
-      '3': 'T4',
-      '4': 'T5',
-      '5': 'T6',
-      '6': 'T7',
-      'other': 'CN',
-    });
-    return '$_temp0';
-  }
-
-  @override
-  String devWeekdayLong(String day) {
-    String _temp0 = intl.Intl.selectLogic(day, {
-      '1': 'THỨ HAI',
-      '2': 'THỨ BA',
-      '3': 'THỨ TƯ',
-      '4': 'THỨ NĂM',
-      '5': 'THỨ SÁU',
-      '6': 'THỨ BẢY',
-      'other': 'CHỦ NHẬT',
-    });
-    return '$_temp0';
-  }
-
-  @override
-  String get devClockNightDim => 'làm tối';
-
-  @override
-  String get devClockNightClock => 'chỉ đồng hồ';
-
-  @override
-  String get devClockNightOff => 'tắt màn';
-
-  @override
-  String get devClockAm => 'SA';
-
-  @override
-  String get devClockPm => 'CH';
-
-  @override
-  String get devWeatherNoData => 'chưa có số liệu';
-
-  @override
-  String devShowOnDeviceDone(String skill) {
-    return 'Đã chuyển sang màn $skill';
   }
 
   @override

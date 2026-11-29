@@ -278,8 +278,8 @@ inline bool lookup(const char* folded, Target& t) {
         {"winmine", PROG_MINES, -1},       {"do min", PROG_MINES, -1},       {"sol", PROG_SOL, -1},
         {"xep bai", PROG_SOL, -1},         {"freecell", PROG_FREECELL, -1},  {"explorer", PROG_EXPLORER, 0},
         {"control", PROG_CONTROL, -1},     {"cai dat", PROG_CONTROL, -1},    {"desk.cpl", PROG_DISPLAY, -1},
-        {"timedate.cpl", PROG_CLOCK, -1},  {"appwiz.cpl", PROG_ADDREMOVE, -1}, {"help", PROG_HELP, -1},
-        {"tro giup", PROG_HELP, -1},       {"claude", PROG_CLAUDE, -1},      {"codex", PROG_CODEX, -1},
+        {"timedate.cpl", PROG_CLOCK, -1},  {"help", PROG_HELP, -1},
+        {"tro giup", PROG_HELP, -1},       {"claude", PROG_CLAUDE, -1},
         {"wmplayer", PROG_MEDIA, -1},      {"media player", PROG_MEDIA, -1},   // P-2026-11-29.46
     };
     for (const Row& r0 : kRows) {

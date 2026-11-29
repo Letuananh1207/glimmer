@@ -778,10 +778,6 @@
   "@devErrInvalidBackup": {
     "description": "Lỗi: tệp khôi phục"
   },
-  "devCardsNeedToken": "Thiết bị có API token — nhập token trong Cài đặt để xem thẻ.",
-  "@devCardsNeedToken": {
-    "description": "Tổng quan: thẻ cần token"
-  },
   "devNow": "ngay",
   "@devNow": {
     "description": "Đếm ngược đã tới (R-DUNG-3)"
@@ -888,10 +884,6 @@
         "type": "String"
       }
     }
-  },
-  "devErrSkillUnsupported": "Thiết bị chưa hỗ trợ skill này — cập nhật firmware.",
-  "@devErrSkillUnsupported": {
-    "description": "Lỗi: firmware cũ không đổi được skill (R-SK-4)"
   },
   "navSkills": "Skill",
   "@navSkills": {
@@ -1239,60 +1231,6 @@
         "type": "String"
       },
       "mode": {
-        "type": "String"
-      }
-    }
-  },
-  "devWeekdayShort": "{day, select, 1{T2} 2{T3} 3{T4} 4{T5} 5{T6} 6{T7} other{CN}}",
-  "@devWeekdayShort": {
-    "description": "Màn hình · dòng dự báo: thứ (day = DateTime.weekday, 1 = thứ Hai)",
-    "x-thiet-ke": "source/Dashboard.dc.html",
-    "placeholders": {
-      "day": {
-        "type": "String"
-      }
-    }
-  },
-  "devWeekdayLong": "{day, select, 1{THỨ HAI} 2{THỨ BA} 3{THỨ TƯ} 4{THỨ NĂM} 5{THỨ SÁU} 6{THỨ BẢY} other{CHỦ NHẬT}}",
-  "@devWeekdayLong": {
-    "description": "Màn hình · tab Đồng hồ: thứ trong clockDate (day = DateTime.weekday)",
-    "x-thiet-ke": "source/Dashboard.dc.html",
-    "placeholders": {
-      "day": {
-        "type": "String"
-      }
-    }
-  },
-  "devClockNightDim": "làm tối",
-  "@devClockNightDim": {
-    "description": "clockNightValue mode: nightMode 1",
-    "x-thiet-ke": "source/Dashboard.dc.html"
-  },
-  "devClockNightClock": "chỉ đồng hồ",
-  "@devClockNightClock": {
-    "description": "clockNightValue mode: nightMode 2"
-  },
-  "devClockNightOff": "tắt màn",
-  "@devClockNightOff": {
-    "description": "clockNightValue mode: nightMode 3"
-  },
-  "devClockAm": "SA",
-  "@devClockAm": {
-    "description": "Tab Đồng hồ, kiểu 12 giờ: sáng (như ClockFmt firmware)"
-  },
-  "devClockPm": "CH",
-  "@devClockPm": {
-    "description": "Tab Đồng hồ, kiểu 12 giờ: chiều"
-  },
-  "devWeatherNoData": "chưa có số liệu",
-  "@devWeatherNoData": {
-    "description": "Meta thẻ thời tiết khi thiết bị có vị trí nhưng chưa tải được lần nào"
-  },
-  "devShowOnDeviceDone": "Đã chuyển sang màn {skill}",
-  "@devShowOnDeviceDone": {
-    "description": "Snackbar sau ShowOnDeviceButton",
-    "placeholders": {
-      "skill": {
         "type": "String"
       }
     }

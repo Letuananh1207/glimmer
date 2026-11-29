@@ -1,8 +1,8 @@
 // Per-source fetch health of GET /api/state (`sources`, `vendor_status`) — firmware src/core/web.cpp
-// `sourceJson` / `credJson`. Read by the DeviceMirror's Codex / AI / Trend painters (design 2026-11-26.5).
+// `sourceJson` / `credJson`. Claude only (Codex left the app 2026-11-29).
 import '../../utils/json.dart';
 
-/// One upstream (`sources.claude` / `sources.codex`).
+/// One upstream (`sources.claude`).
 class SourceHealth {
   const SourceHealth({
     this.valid = false,
@@ -46,7 +46,7 @@ class SourceHealth {
   /// not_set / checking / ok / expiring / expired / rejected / blocked ('' = firmware without it).
   final String cred;
 
-  /// Token expiry from its JWT (Codex), 0 = unknown.
+  /// Token expiry from its JWT, 0 = unknown.
   final int expiresAt;
 
   /// Limit-reset credits on the account (0 = none), spendable now, and when they expire (epoch, 0 = unknown).
@@ -59,11 +59,8 @@ class SourceHealth {
 class DeviceSources {
   const DeviceSources({
     this.claude = const SourceHealth(),
-    this.codex = const SourceHealth(),
     this.claudeStatus = '',
     this.claudeStatusOk = 0,
-    this.openaiStatus = '',
-    this.openaiStatusOk = 0,
   });
 
   factory DeviceSources.fromJson(Map<String, dynamic> j) {
@@ -72,17 +69,14 @@ class DeviceSources {
     final vs = m(j['vendor_status']);
     return DeviceSources(
       claude: SourceHealth.fromJson(m(src['claude'])),
-      codex: SourceHealth.fromJson(m(src['codex'])),
       claudeStatus: jsonStr(m(vs['claude'])['level']),
       claudeStatusOk: jsonInt(m(vs['claude'])['last_ok']),
-      openaiStatus: jsonStr(m(vs['openai'])['level']),
-      openaiStatusOk: jsonInt(m(vs['openai'])['last_ok']),
     );
   }
 
-  final SourceHealth claude, codex;
+  final SourceHealth claude;
 
   /// Vendor status page level (operational / maintenance / minor / major / critical, '' = not read) and when.
-  final String claudeStatus, openaiStatus;
-  final int claudeStatusOk, openaiStatusOk;
+  final String claudeStatus;
+  final int claudeStatusOk;
 }

@@ -2,12 +2,11 @@
 // (P-2026-11-26.8/.9, screen_specs §17 XP-Trend / -Trend-Collecting).
 //
 //   y 28      "7 ngày · % hạn mức tuần"                     JBMono-11 LABEL
-//   y 44      white field (10,44,220,130): legend ■ Claude (12,48)/(24,46),
-//             ■ Codex (84,48)/(96,46) — not while collecting; paired bars 10 px wide, Claude x 18+30i,
-//             Codex x 29+30i, standing on the rule y 164 (x 14..225), up to
-//             102 px tall (y 62); one provider → one centred bar per day
+//   y 44      white field (10,44,220,130): legend ■ Claude (12,48)/(24,46) — not while collecting;
+//             one centred bar per day (2026-11-29: Claude only, no Codex), standing on the rule y 164
+//             (x 14..225), up to 102 px tall (y 62)
 //   y 177     weekday TC (28+30i)                           JBMono-11 MUTED
-//   y 196     status bar: "Hôm nay CL 9 · CX 4" | "Đỉnh T2"; collecting:
+//   y 196     status bar: "Hôm nay CL 9" | "Đỉnh T2"; collecting:
 //             "Có 2 / 7 ngày" + "Đang thu thập..." centred over the empty days
 //
 // A bar = percentage points of that provider's weekly allowance used that day
@@ -36,7 +35,7 @@ static constexpr int kStep = 30, kBarW = 10;
 
 static float    s_today[2] = {-1.f, -1.f};
 static uint32_t s_hour = 0;
-static Cred     s_cred[2] = {Cred::NOT_SET, Cred::NOT_SET};   // claude, codex at last paint
+static Cred     s_cred = Cred::NOT_SET;   // Claude's at last paint (2026-11-29: no Codex)
 
 struct Block { const char* tag; const char* shortTag; uint16_t color; History::Metric metric; Cred cred; bool isClaude; };
 
@@ -44,14 +43,12 @@ static int blocksFor(const ChannelCtx& ctx, Block out[2]) {
     int n = 0;
     if (!ctx.settings->claudeKey.isEmpty())
         out[n++] = {"Claude", "CL", RED,   History::CLAUDE_WEEK, ctx.claude->cred, true};
-    if (!ctx.settings->codexToken.isEmpty())
-        out[n++] = {"Codex",  "CX", LILAC, History::CODEX_WEEK,  ctx.codex->cred,  false};
     return n;
 }
 
 // Worth a slide only if some configured provider either has history to plot
 // or a working credential that will produce some. All keys dead and nothing
-// recorded = an empty chart; the Claude/Codex windows already explain why.
+// recorded = an empty chart; the Claude window already explains why.
 bool chTrendEnabled(const ChannelCtx& ctx) {
     if (!ctx.settings || !ctx.settings->showTrend || time(nullptr) < 1000000000L) return false;
     Block b[2];
@@ -176,7 +173,7 @@ static void paintAll(const ChannelCtx& ctx) {
     paintWeekdays();
     paintStatus(b, n, t, haveDays);
     for (int k = 0; k < n; k++) s_today[k] = t[k].have[6] ? t[k].burn[6] : -1.f;
-    s_cred[0] = ctx.claude->cred; s_cred[1] = ctx.codex->cred;
+    s_cred = ctx.claude->cred;
     s_hour = (uint32_t)(time(nullptr) / 3600);
 }
 
@@ -200,7 +197,7 @@ void chTrendTick(const ChannelCtx& ctx) {
     Block b[2];
     int n = blocksFor(ctx, b);
     bool dirty = (uint32_t)(now / 3600) != s_hour;
-    if (ctx.claude->cred != s_cred[0] || ctx.codex->cred != s_cred[1]) dirty = true;
+    if (ctx.claude->cred != s_cred) dirty = true;
     for (int i = 0; i < n && !dirty; i++) {
         History::Trend t = trendFor(*ctx.settings, b[i].metric);
         float today = t.have[6] ? t.burn[6] : -1.f;

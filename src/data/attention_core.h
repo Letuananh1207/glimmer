@@ -26,7 +26,7 @@ enum Kind : uint8_t {          // declaration order = priority (high → low)
     KIND_COUNT
 };
 
-enum Agent : uint8_t { AGENT_OTHER = 0, AGENT_CLAUDE, AGENT_CODEX };
+enum Agent : uint8_t { AGENT_OTHER = 0, AGENT_CLAUDE };   // 2026-11-29: no Codex ("codex" → other)
 enum Display : uint8_t { SHOW_INTERRUPT = 0, SHOW_QUEUE };
 
 constexpr int kMax = 5;
@@ -79,16 +79,15 @@ inline Kind kindFromColor(const char* c) {
     if (!strcmp(c, "red") || !strcmp(c, "coral") || !strcmp(c, "alert")) return K_ERROR;
     if (!strcmp(c, "amber") || !strcmp(c, "warn"))                        return K_WARNING;
     if (!strcmp(c, "green") || !strcmp(c, "mint") || !strcmp(c, "ok"))    return K_SUCCESS;
-    if (!strcmp(c, "lilac") || !strcmp(c, "codex"))                       return K_PROGRESS;
+    if (!strcmp(c, "lilac"))                                              return K_PROGRESS;
     return K_INFO;   // sky / blue / info / unknown
 }
 inline const char* agentName(Agent a) {
-    return a == AGENT_CLAUDE ? "claude" : a == AGENT_CODEX ? "codex" : "other";
+    return a == AGENT_CLAUDE ? "claude" : "other";
 }
 inline Agent agentFrom(const char* s) {
     if (!s) return AGENT_OTHER;
     if (!strcmp(s, "claude")) return AGENT_CLAUDE;
-    if (!strcmp(s, "codex"))  return AGENT_CODEX;
     return AGENT_OTHER;
 }
 inline bool waitsOnUser(Kind k) { return k == K_APPROVAL || k == K_INPUT; }
@@ -225,8 +224,8 @@ inline bool holdsScreen(const Item& it, uint32_t now, bool pinWaiting) {
 // ── agent hook events ───────────────────────────────────────────────────────
 //
 // The trimmed event an agent hook script sends (tools/agents/glimmer-hook.sh):
-// Claude Code and Codex share event names (Notification, PermissionRequest,
-// PostToolUse, UserPromptSubmit, Stop, SessionEnd, …).
+// Claude Code's event names (Notification, PermissionRequest, PostToolUse,
+// UserPromptSubmit, Stop, SessionEnd, …).
 struct HookEvent {
     const char* event   = "";   // hook_event_name
     const char* type    = "";   // notification_type (Claude Notification)
@@ -238,12 +237,6 @@ struct HookEvent {
 };
 
 enum HookAction : uint8_t { HOOK_NONE, HOOK_UPSERT, HOOK_CLEAR };
-
-// Codex has no "waiting for input" event; its Stop (turn finished, control
-// back to the user) becomes a "your turn" card that stays hidden this long,
-// so a quick reply (UserPromptSubmit clears it) never shows anything —
-// the same grace Claude Code gives its own idle_prompt notification.
-constexpr uint32_t kCodexIdleS = 60;
 
 // One card per agent session: "<agent>:<first 8 of session>".
 inline void sessionId(Agent a, const char* session, char* out, size_t n) {
@@ -265,14 +258,10 @@ inline void basename(const char* path, char* out, size_t n) {
 }
 
 // Map one hook event to an action on the queue. On HOOK_UPSERT `out` is the
-// item; on HOOK_CLEAR `out.id` is the card to clear. `extra`, when non-null
-// and its `used` comes back true, is a second card to upsert (Codex Stop
-// with done cards on: the DONE card next to the delayed "your turn").
+// item; on HOOK_CLEAR `out.id` is the card to clear.
 inline HookAction fromHook(Agent agent, const HookEvent& e, bool doneCards,
-                           uint32_t approvalTtlS, uint32_t now, Item& out,
-                           Item* extra = nullptr) {
+                           uint32_t approvalTtlS, uint32_t now, Item& out) {
     out = Item();
-    if (extra) *extra = Item();
     sessionId(agent, e.session, out.id, sizeof(out.id));
     out.agent = agent;
     basename(e.cwd, out.project, sizeof(out.project));
@@ -306,32 +295,10 @@ inline HookAction fromHook(Agent agent, const HookEvent& e, bool doneCards,
 
     bool finished = !strcmp(ev, "Stop")
                  || (!strcmp(ev, "Notification") && !strcmp(ty, "agent_completed"));
-    if (agent == AGENT_CODEX && !strcmp(ev, "Stop")) {
-        if (doneCards && extra) {
-            Item& d = *extra;
-            d = out;
-            snprintf(d.id, sizeof(d.id), "%.18s:done", out.id);
-            d.kind = K_SUCCESS;
-            copyStr(d.title, sizeof(d.title), "DONE");
-            copyStr(d.body, sizeof(d.body), "Codex finished");
-            d.display = SHOW_INTERRUPT;
-            d.expires = now + 20;
-            d.interruptUntil = now + 20;
-            d.used = true;
-        }
-        out.kind = K_INPUT;
-        copyStr(out.title, sizeof(out.title), "WAITING FOR YOU");
-        copyStr(out.body, sizeof(out.body), e.message);
-        out.display = SHOW_INTERRUPT;
-        out.showAfter = now + kCodexIdleS;
-        out.expires = approvalTtlS ? out.showAfter + approvalTtlS : 0;
-        out.interruptUntil = out.showAfter + kInterruptS;
-        return HOOK_UPSERT;
-    }
     if (finished && doneCards) {
         out.kind = K_SUCCESS;
         copyStr(out.title, sizeof(out.title), "DONE");
-        snprintf(out.body, sizeof(out.body), "%s finished", agent == AGENT_CODEX ? "Codex" : "Claude");
+        copyStr(out.body, sizeof(out.body), agent == AGENT_CLAUDE ? "Claude finished" : "Agent finished");
         out.display = SHOW_INTERRUPT;
         out.expires = now + 20;
         out.interruptUntil = now + 20;

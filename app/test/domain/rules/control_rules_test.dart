@@ -28,22 +28,7 @@ void main() {
     });
   });
 
-  group('channels', () {
-    test('skill of each channel; system channels have none', () {
-      expect(channelSkill('Forecast'), 'weather');
-      expect(channelSkill('Codex'), 'agent');
-      expect(channelSkill('Photo'), 'photo');
-      expect(channelSkill('Info'), isNull);
-      expect(channelSkill('Attention'), isNull);
-    });
-
-    test('jump: agent channels follow show* flags, Claude first when unknown', () {
-      expect(jumpCandidates('agent', null).first, 'Claude');
-      expect(jumpCandidates('agent', {'showClaude': false, 'showCodex': true}).first, 'Codex');
-      expect(jumpCandidates('weather', null), ['Weather', 'Forecast']);
-    });
-
-
+  group('rotation', () {
     test('R-DK-7 rotation must be off', () {
       expect(rotationOn({'autoRotate': true}), isTrue);
       expect(rotationOn({'autoRotate': false}), isFalse);

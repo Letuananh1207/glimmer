@@ -1,5 +1,4 @@
 #include "storage.h"
-#include "skill_core.h"
 #include <LittleFS.h>
 #include <time.h>
 
@@ -20,9 +19,6 @@ Settings Storage::load() {
     s.wifiSSID      = doc[F("wifi_ssid")]      | "";
     s.wifiPass      = doc[F("wifi_pass")]      | "";
     s.claudeKey     = doc[F("claude_key")]     | "";
-    s.codexToken    = doc[F("codex_token")]    | "";
-    s.codexDeviceId    = doc[F("codex_dev")]      | "";
-    s.codexModelLabel  = doc[F("codex_model")]    | "";
     s.refreshMin    = doc[F("refresh_min")]    | 5;
     s.channelSec    = doc[F("channel_sec")]    | 8;
     s.brightness    = doc[F("brightness")]     | 80;
@@ -37,11 +33,9 @@ Settings Storage::load() {
         s.tzMinutes = legacyMin != 0 ? legacyMin : (int16_t)(legacyHr * 60);
     }
     s.showClaude    = doc[F("show_claude")]    | true;
-    s.showCodex     = doc[F("show_codex")]     | true;
     s.showHome      = doc[F("show_home")]      | true;
     s.showClock     = doc[F("show_clock")]     | true;
     s.showForecast  = doc[F("show_forecast")]  | true;
-    s.showAiDash    = doc[F("show_aidash")]    | true;
     s.showInfo      = doc[F("show_info")]      | true;
     s.showTrend     = doc[F("show_trend")]     | true;
     s.showAgents    = doc[F("show_agents")]    | true;
@@ -49,7 +43,6 @@ Settings Storage::load() {
     s.showStatus    = doc[F("show_status")]    | false;
     s.autoRotate    = doc[F("auto_rotate")]    | true;
     s.claudeWeeklyHero = doc[F("claude_weekly_hero")] | false;
-    s.codexWeeklyHero  = doc[F("codex_weekly_hero")]  | false;
     s.clock24h      = doc[F("clock_24h")]      | true;
     s.invertDisplay = doc[F("invert_display")] | true;
     s.wallpaperMode = doc[F("wallpaper_mode")] | 2;
@@ -84,13 +77,6 @@ Settings Storage::load() {
     s.approvalTtlMin = doc[F("approval_ttl_min")] | 30;
     s.agentDoneCards = doc[F("agent_done_cards")] | false;
     s.agentNightShow = doc[F("agent_night_show")] | false;
-    {
-        // Before 2026-11-25.3 one "skill" owned the screen and weather/clock always rotated:
-        // no "skills_on" yet → everything on, so the device shows what it showed before.
-        char on[48];
-        Skill::normalise(doc[F("skills_on")] | Skill::kDefaultOn, on, sizeof(on), true);
-        s.skillsOn = on;
-    }
     return s;
 }
 
@@ -109,19 +95,14 @@ bool Storage::save(const Settings& s) {
     doc[F("wifi_ssid")]    = s.wifiSSID;
     doc[F("wifi_pass")]    = s.wifiPass;
     doc[F("claude_key")]   = s.claudeKey;
-    doc[F("codex_token")]  = s.codexToken;
-    doc[F("codex_dev")]    = s.codexDeviceId;
-    doc[F("codex_model")]  = s.codexModelLabel;
     doc[F("refresh_min")]  = s.refreshMin;
     doc[F("channel_sec")]  = s.channelSec;
     doc[F("brightness")]   = s.brightness;
     doc[F("tz_min")]       = s.tzMinutes;
     doc[F("show_claude")]   = s.showClaude;
-    doc[F("show_codex")]    = s.showCodex;
     doc[F("show_home")]     = s.showHome;
     doc[F("show_clock")]    = s.showClock;
     doc[F("show_forecast")] = s.showForecast;
-    doc[F("show_aidash")]   = s.showAiDash;
     doc[F("show_info")]     = s.showInfo;
     doc[F("show_trend")]    = s.showTrend;
     doc[F("show_agents")]   = s.showAgents;
@@ -129,7 +110,6 @@ bool Storage::save(const Settings& s) {
     doc[F("show_status")]   = s.showStatus;
     doc[F("auto_rotate")]   = s.autoRotate;
     doc[F("claude_weekly_hero")] = s.claudeWeeklyHero;
-    doc[F("codex_weekly_hero")]  = s.codexWeeklyHero;
     doc[F("clock_24h")]     = s.clock24h;
     doc[F("invert_display")]= s.invertDisplay;
     doc[F("wallpaper_mode")]= s.wallpaperMode;
@@ -153,7 +133,6 @@ bool Storage::save(const Settings& s) {
     doc[F("approval_ttl_min")] = s.approvalTtlMin;
     doc[F("agent_done_cards")] = s.agentDoneCards;
     doc[F("agent_night_show")] = s.agentNightShow;
-    doc[F("skills_on")]        = s.skillsOn;
     return writeAtomic([&](File& f) { return serializeJson(doc, f); });
 }
 

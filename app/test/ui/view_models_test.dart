@@ -2,19 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:glimmer_app/data/repositories/device/device_repository.dart';
 import 'package:glimmer_app/data/services/device_api_service.dart';
 import 'package:glimmer_app/domain/models/app_error.dart';
-import 'package:glimmer_app/domain/models/clawd_mood.dart';
 import 'package:glimmer_app/domain/models/config_backup.dart';
-import 'package:glimmer_app/domain/models/usage_meta.dart';
 import 'package:glimmer_app/ui/connect/view_models/connect_view_model.dart';
-import 'package:glimmer_app/ui/dashboard/view_models/dashboard_view_model.dart';
 import 'package:glimmer_app/ui/device/view_models/device_view_model.dart';
 import 'package:glimmer_app/ui/settings/view_models/settings_view_model.dart';
 import 'package:glimmer_app/ui/wifi_setup/view_models/wifi_setup_view_model.dart';
 import 'package:glimmer_app/utils/result.dart';
 
-import 'package:glimmer_app/data/repositories/skill/skill_repository_local.dart';
 import 'package:glimmer_app/data/repositories/wifi/wifi_password_repository_local.dart';
-import 'package:glimmer_app/domain/use_cases/toggle_skill_use_case.dart';
 
 import '../../testing/fakes/fake_repositories.dart';
 import '../../testing/fakes/fake_services.dart';
@@ -45,11 +40,6 @@ Map<String, dynamic> _state({bool stale = false, String wifi = 'connected', Stri
       ],
     };
 
-Future<DashboardViewModel> _dashboard(DeviceRig rig) async => DashboardViewModel(
-      device: rig.repo,
-      toggleSkill: ToggleSkillUseCase(skills: SkillRepositoryLocal(store: await fakeStore()), device: rig.repo),
-    );
-
 WifiPasswordRepositoryLocal _pw([Map<String, String> saved = const {}]) =>
     WifiPasswordRepositoryLocal(FakeWifiSecretsService(saved), saved);
 
@@ -75,39 +65,6 @@ void main() {
       await vm.retry();
       expect(vm.error!.kind, AppErrorKind.notFound);
       expect(vm.searching, isFalse);
-      vm.dispose();
-    });
-  });
-
-  group('Dashboard', () {
-    test('rows, mood and usage rows come from the device state', () async {
-      await rig.connect(_url, _state());
-      final vm = await _dashboard(rig);
-      expect(vm.rows.map((p) => p.project), ['b', 'a']);
-      expect((vm.mood, vm.walking), (ClawdMood.open, true));
-      expect((vm.week.used, vm.week.level, vm.week.resetInS), (66, UsageLevel.low, 3 * 86400));
-      expect(vm.session.resetInS, isNull);
-      expect((vm.meta.kind, vm.meta.ageS), (UsageMetaKind.fresh, 60));
-      vm.dispose();
-    });
-
-    test('R-DUNG-4 stale data dims both rows', () async {
-      await rig.connect(_url, _state(stale: true));
-      final vm = await _dashboard(rig);
-      expect((vm.week.level, vm.session.level), (UsageLevel.unknown, UsageLevel.unknown));
-      expect(vm.meta.kind, UsageMetaKind.stale);
-      vm.dispose();
-    });
-
-    test('actions post to the device and refresh on success', () async {
-      await rig.connect(_url, _state());
-      rig.api.on(_url, 'POST', '/push/clear', <String, dynamic>{});
-      final vm = await _dashboard(rig);
-      final before = rig.api.calls.length;
-      expect(await vm.clearCard('k1'), isA<Ok<void>>());
-      expect(rig.posts('/push/clear').last.body, {'id': 'k1'});
-      expect(rig.api.calls.skip(before).any((c) => c.path == '/api/state'), isTrue);
-      expect(await vm.refreshNow(), isA<Error<void>>(), reason: '/api/refresh does not answer');
       vm.dispose();
     });
   });

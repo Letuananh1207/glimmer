@@ -2,7 +2,7 @@
 //
 // Architecture:
 //   core/    hardware + I/O (display, wifi, time, storage, web, OTA)
-//   data/    external API clients (claude, codex, weather, status) + history
+//   data/    external API clients (claude, weather, status) + history
 //   channels/ self-contained renderers, registered in kChannels[]
 //
 // Adding a channel = drop one .cpp into src/channels/ + add a row to kChannels[].
@@ -31,7 +31,6 @@
 #include "night_core.h"
 #include "chrome.h"
 #include "attention.h"
-#include "skill_core.h"
 #include "xp.h"
 #include "taskbar.h"
 #include "photos.h"
@@ -71,18 +70,15 @@
 
 // ── Channel registry — declared in their own .cpp files ─────────────────────
 extern bool chClaudeEnabled(const ChannelCtx&);  extern void chClaudeDraw(const ChannelCtx&);
-extern bool chCodexEnabled (const ChannelCtx&);  extern void chCodexDraw (const ChannelCtx&);
 extern bool chClockEnabled (const ChannelCtx&);  extern void chClockDraw (const ChannelCtx&);
 extern bool chInfoEnabled  (const ChannelCtx&);  extern void chInfoDraw  (const ChannelCtx&);
 extern bool chWeatherEnabled (const ChannelCtx&); extern void chWeatherDraw (const ChannelCtx&);
 extern bool chAttentionEnabled(const ChannelCtx&); extern void chAttentionDraw(const ChannelCtx&);
 extern bool chAgentsEnabled  (const ChannelCtx&); extern void chAgentsDraw  (const ChannelCtx&);
 extern bool chHomeEnabled    (const ChannelCtx&); extern void chHomeDraw    (const ChannelCtx&);
-extern bool chAiDashEnabled  (const ChannelCtx&); extern void chAiDashDraw  (const ChannelCtx&);
 extern bool chForecastEnabled(const ChannelCtx&); extern void chForecastDraw(const ChannelCtx&);
 extern bool chTrendEnabled   (const ChannelCtx&); extern void chTrendDraw   (const ChannelCtx&);
 extern bool chNightEnabled   (const ChannelCtx&); extern void chNightDraw   (const ChannelCtx&);
-extern bool chSetupEnabled   (const ChannelCtx&); extern void chSetupDraw   (const ChannelCtx&);
 extern bool chPhotoEnabled   (const ChannelCtx&); extern void chPhotoDraw   (const ChannelCtx&);
 extern bool chPhotoEmpty();
 extern void chPhotoStep(int dir);              // the next draw() moves to the photo before (−1) / after (+1)
@@ -102,8 +98,6 @@ extern void chAgentsTick     (const ChannelCtx&);
 extern void chClockTick      (const ChannelCtx&);
 extern void chHomeTick       (const ChannelCtx&);
 extern void chClaudeTick     (const ChannelCtx&);
-extern void chCodexTick      (const ChannelCtx&);
-extern void chAiDashTick     (const ChannelCtx&);
 extern void chWeatherTick    (const ChannelCtx&);
 extern void chForecastTick   (const ChannelCtx&);
 extern void chTrendTick      (const ChannelCtx&);
@@ -158,7 +152,7 @@ extern bool chExplorerSet    (const ExplorerCore::View& v);
 extern bool chExplorerPointer(int x, int y);
 // Thêm / gỡ chương trình, Cài đặt, Vùng và ngôn ngữ, Thẻ agent (P-2026-11-29.34).
 extern bool chCplEnabled     (const ChannelCtx&);
-extern void chAddRemoveDraw  (const ChannelCtx&); extern void chControlDraw (const ChannelCtx&);
+extern void chControlDraw (const ChannelCtx&);
 extern void chRegionDraw     (const ChannelCtx&); extern void chCardsDraw   (const ChannelCtx&);
 extern bool chCplSet         (int p, const Settings* set);
 extern bool chCplPointer     (int p, int x, int y);
@@ -186,41 +180,37 @@ static void chLogOnDraw(const ChannelCtx&) { Display::drawLogOn(); }
 // In flash (RAM 2026-11-29: −640 B): every member is a 32-bit pointer, read with aligned 32-bit loads (flash allows
 // those; a byte / 16-bit member here would crash).
 static const Channel kChannels[] PROGMEM = {
-    //  name        enabled              draw                  tick           skill (nullptr = system)
+    //  name        enabled              draw                  tick (2026-11-29: no skill packs — every one is always there)
     { "Attention",chAttentionEnabled,chAttentionDraw,chAttentionTick},
     { "Night",    chNightEnabled,    chNightDraw,    chNightTick    },
-    { "Setup",    chSetupEnabled,    chSetupDraw,    nullptr,        "agent" },
-    { "Home",     chHomeEnabled,     chHomeDraw,     chHomeTick,     "agent" },
-    { "Agents",   chAgentsEnabled,   chAgentsDraw,   chAgentsTick,   "agent" },
-    { "Claude",   chClaudeEnabled,   chClaudeDraw,   chClaudeTick,   "agent" },
-    { "Codex",    chCodexEnabled,    chCodexDraw,    chCodexTick,    "agent" },
-    { "AI",       chAiDashEnabled,   chAiDashDraw,   chAiDashTick,   "agent" },
-    { "Trend",    chTrendEnabled,    chTrendDraw,    chTrendTick,    "agent" },
-    { "Photo",    chPhotoEnabled,    chPhotoDraw,    chPhotoTick,        "photo" },
-    { "Weather",  chWeatherEnabled,  chWeatherDraw,  chWeatherTick,  "weather" },
-    { "Forecast", chForecastEnabled, chForecastDraw, chForecastTick, "weather" },
-    { "Clock",    chClockEnabled,    chClockDraw,    chClockTick,    "clock" },
-    { "Mines",    chMinesEnabled,    chMinesDraw,    chMinesTick,    "fun" },     // Dò mìn (P-2026-11-27.25)
-    { "Calc",     chCalcEnabled,     chCalcDraw,     nullptr,        "fun" },     // Máy tính bỏ túi (P-2026-11-28.31)
+    { "Home",     chHomeEnabled,     chHomeDraw,     chHomeTick },
+    { "Agents",   chAgentsEnabled,   chAgentsDraw,   chAgentsTick },
+    { "Claude",   chClaudeEnabled,   chClaudeDraw,   chClaudeTick },
+    { "Trend",    chTrendEnabled,    chTrendDraw,    chTrendTick },
+    { "Photo",    chPhotoEnabled,    chPhotoDraw,    chPhotoTick },
+    { "Weather",  chWeatherEnabled,  chWeatherDraw,  chWeatherTick },
+    { "Forecast", chForecastEnabled, chForecastDraw, chForecastTick },
+    { "Clock",    chClockEnabled,    chClockDraw,    chClockTick },
+    { "Mines",    chMinesEnabled,    chMinesDraw,    chMinesTick },     // Dò mìn (P-2026-11-27.25)
+    { "Calc",     chCalcEnabled,     chCalcDraw,     nullptr },     // Máy tính bỏ túi (P-2026-11-28.31)
     { "Info",     chInfoEnabled,     chInfoDraw,     chInfoTick     },
     { "TaskMgr",  chTaskMgrEnabled,  chTaskMgrDraw,  chTaskMgrTick  },     // P-2026-11-28.28 (system)
     { "Display",  chDisplayEnabled,  chDisplayDraw,  nullptr        },     // P-2026-11-28.30 (system)
     { "Explorer", chExplorerEnabled, chExplorerDraw, nullptr        },     // P-2026-11-28.32 (system)
-    { "AddRemove",chCplEnabled,      chAddRemoveDraw,nullptr        },     // P-2026-11-29.34 (system)
     { "Control",  chCplEnabled,      chControlDraw,  nullptr        },
     { "Region",   chCplEnabled,      chRegionDraw,   nullptr        },
     { "AgentCards",chCplEnabled,     chCardsDraw,    nullptr        },
-    { "Sol",      chSolEnabled,      chSolDraw,      chSolTick,      "fun" },     // Xếp bài (P-2026-11-29.35)
-    { "Note",     chNoteEnabled,     chNoteDraw,     nullptr,        "fun" },     // Ghi chú
+    { "Sol",      chSolEnabled,      chSolDraw,      chSolTick },     // Xếp bài (P-2026-11-29.35)
+    { "Note",     chNoteEnabled,     chNoteDraw,     nullptr },     // Ghi chú
     { "Props",    chPropsEnabled,    chPropsDraw,    nullptr        },     // Thuộc tính (P-2026-11-29.39, system)
-    { "FreeCell", chFreeCellEnabled, chFreeCellDraw, nullptr,        "fun" },     // FreeCell (P-2026-11-29.41)
+    { "FreeCell", chFreeCellEnabled, chFreeCellDraw, nullptr },     // FreeCell (P-2026-11-29.41)
     { "Help",     chHelpEnabled,     chHelpDraw,     nullptr        },     // Trợ giúp và hỗ trợ (P-2026-11-29.42)
     { "NetStatus", chNetStatEnabled, chNetStatDraw, chNetStatTick  },     // Trạng thái kết nối (P-2026-11-29.44)
     { "Search",   chSearchEnabled,   chSearchDraw,   nullptr        },     // Kết quả tìm kiếm (P-2026-11-29.45)
-    { "Media",    chMediaEnabled,    chMediaDraw,    nullptr,        "fun" },     // Windows Media Player (P-.46)
-    { "MediaFull",chMediaFullEnabled,chMediaFullDraw,nullptr,        "fun" },     //   its full screen (no taskbar)
+    { "Media",    chMediaEnabled,    chMediaDraw,    nullptr },     // Windows Media Player (P-.46)
+    { "MediaFull",chMediaFullEnabled,chMediaFullDraw,nullptr },     //   its full screen (no taskbar)
     { "LogOn",    chLogOnEnabled,    chLogOnDraw,    nullptr        },     // P-2026-11-29.36 (system)
-    { "Slideshow",chSlideEnabled,    chSlideDraw,    nullptr,        "photo" },   // P-2026-11-29.36
+    { "Slideshow",chSlideEnabled,    chSlideDraw,    nullptr },   // P-2026-11-29.36
 };
 static constexpr int kChannelCount = sizeof(kChannels) / sizeof(kChannels[0]);
 
@@ -229,7 +219,6 @@ static constexpr int kChannelCount = sizeof(kChannels) / sizeof(kChannels[0]);
 static Settings    g_settings;
 static bool        g_apMode      = false;
 static ClaudeData  g_claude;
-static CodexData   g_codex;
 
 static uint8_t     g_activeIdx[kChannelCount];   // indices into kChannels[] that are enabled
 static int         g_activeCount = 0;
@@ -259,7 +248,7 @@ static Perf::View       g_taskMgrView;
 static DisplayCore::View g_displayView;
 static CalcCore::View   g_calcView;
 static ExplorerCore::View g_explorerView; // Explorer as the app touched it (P-2026-11-28.32)       // Máy tính bỏ túi as the app sent it (P-2026-11-28.31)   // Display Properties as the app touched it (P-2026-11-28.30)
-static Cpl::State       g_cpl;            // Thêm / gỡ, Cài đặt, Vùng, Thẻ agent (P-2026-11-29.34)
+static Cpl::State       g_cpl;            // Cài đặt, Vùng, Thẻ agent (P-2026-11-29.34)
 // RAM 2026-11-29 (as XP: closing a game / Máy tính bỏ túi loses it): these programs' state lives on the heap only while
 // their window is open — get() makes it (value-initialised: a fresh game), loop() lets it go once the window is closed.
 template <typename T>
@@ -314,10 +303,8 @@ static bool        g_wantHome    = true;  // boot: the desktop as soon as it can
 
 // ── Fetch scheduler state ────────────────────────────────────────────────────
 
-enum Job : uint8_t { JOB_CLAUDE, JOB_CODEX, JOB_CODEX_RESETS, JOB_WEATHER, JOB_STATUS_CLAUDE,
-                    JOB_STATUS_OPENAI, JOB_COUNT };
-static const char* kJobName[JOB_COUNT] = {"claude", "codex", "codex-resets", "weather",
-                                          "status-claude", "status-openai"};
+enum Job : uint8_t { JOB_CLAUDE, JOB_WEATHER, JOB_STATUS_CLAUDE, JOB_COUNT };   // 2026-11-29: no Codex
+static const char* kJobName[JOB_COUNT] = {"claude", "weather", "status-claude"};
 
 static uint32_t g_jobDue[JOB_COUNT];      // millis when due (0 = now)
 static uint32_t g_lastJobStart = 0;
@@ -338,7 +325,6 @@ const char* mainEnabledChannelName(int idx) {
     return kChannels[g_activeIdx[idx]].name;
 }
 const ClaudeData* mainClaudeData() { return &g_claude; }
-const CodexData*  mainCodexData()  { return &g_codex; }
 bool     mainNightFace()    { return g_nightFace; }
 bool     mainPinApprovals()   { return g_settings.pinApprovals; }
 bool     mainAgentNightShow() { return g_settings.agentNightShow; }
@@ -374,7 +360,7 @@ bool     mainScreenOn()     { return !g_screenOff; }
 // What the Start menu lists (P-2026-11-27.25): installed programs + the 3 opened last.
 PointerCore::StartInputs mainStartInputs() {
     PointerCore::StartInputs si;
-    si.in = XPCore::installedOf(g_settings.skillsOn.c_str(), g_settings.showAgents);
+    si.in = XPCore::installedOf(XPCore::claudeOn(), g_settings.showAgents);
     for (int i = 0; i < XPCore::kRecentN; i++) si.recent[i] = g_recent[i];
     return si;
 }
@@ -387,7 +373,7 @@ uint32_t mainMinMaxBlock()  { return g_minMaxBlk; }
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 static ChannelCtx makeCtx() {
-    return ChannelCtx { &g_settings, &g_claude, &g_codex, millis() };
+    return ChannelCtx { &g_settings, &g_claude, millis() };
 }
 
 static bool timeSynced() { return time(nullptr) > 1000000000L; }
@@ -430,7 +416,6 @@ static void recomputeActive() {
     const char* cur = g_activeCount ? kChannels[g_activeIdx[g_activePtr]].name : nullptr;
     g_nightFace = nightNow() && g_settings.nightMode >= Night::CLOCK;
     ChannelCtx ctx = makeCtx();
-    const char* skillsOn = g_settings.skillsOn.c_str();
     g_activeCount = 0;
     for (int i = 0; i < kChannelCount; i++) {
         // The night face replaces rotation: only it (and an alert card) runs.
@@ -440,8 +425,6 @@ static void recomputeActive() {
         if (g_loggedOff && strcmp(kChannels[i].name, "LogOn") && strcmp(kChannels[i].name, "Attention")) continue;
         // The slide show: only it (and an alert card).
         if (g_slideOn && strcmp(kChannels[i].name, "Slideshow") && strcmp(kChannels[i].name, "Attention")) continue;
-        // Enabled skills' channels + system ones (R-SK-2).
-        if (!Skill::shows(kChannels[i].skill, skillsOn)) continue;
         if (kChannels[i].enabled(ctx)) g_activeIdx[g_activeCount++] = i;
     }
     // Keep the same channel; when it is gone (a card ended, the night is over,
@@ -498,7 +481,7 @@ static XPCore::BarState barState(uint32_t) {
     for (int i = 0; i < g_windows.n; i++)
         if (progInstalled(g_windows.open[i])) open[n++] = g_windows.open[i];
     const char* name = g_activeCount ? kChannels[g_activeIdx[g_activePtr]].name : nullptr;
-    s.trayWeather = Skill::inList(g_settings.skillsOn.c_str(), "weather");
+    s.trayWeather = true;   // 2026-11-29: Thời tiết is always there
     XPCore::fillBar(s, open, n, g_windows.top, XPCore::progOf(name), XPCore::slotsFor(s.trayWeather));
     s.flash = name && !strcmp(name, "Attention") && chAttentionNeedsYou();
     s.startDown = g_menu.kind == XPCore::MENU_START;
@@ -551,7 +534,7 @@ static Control::Menu litMenu() {
 // menu (P-2026-11-26.14).
 static void paintMenu() {
     const Control::Menu m = litMenu();
-    if (m.kind == XPCore::MENU_START) XPStart::draw(m, g_settings.skillsOn.c_str());
+    if (m.kind == XPCore::MENU_START) XPStart::draw(m);
     else if (m.kind == XPCore::MENU_TURNOFF) XPTurnOff::draw(m.hover);
     else if (m.kind == XPCore::MENU_LOGOFF) XPTurnOff::drawLogOff(m.hover);
     else if (m.kind == XPCore::MENU_ALTTAB) XPAltTab::draw(m);
@@ -562,11 +545,11 @@ static void paintMenu() {
 static void relightMenu(const Control::Menu& was) {
     const Control::Menu now = litMenu();
     if (now.kind == XPCore::MENU_START) {
-        XPStart::relight(was, now, g_settings.skillsOn.c_str());
+        XPStart::relight(was, now);
         // A folder's menu closed / moved: only the box it covered repaints (Start under it).
         if (was.folder >= 0 && was.folder != now.folder) {
             int x, y, w, h;
-            XPStart::folderRect(was, g_settings.skillsOn.c_str(), x, y, w, h);
+            XPStart::folderRect(was, x, y, w, h);
             if (w) repaintRect(x, y, w, h);
         }
     } else if (now.kind == XPCore::MENU_TURNOFF) XPTurnOff::relight(was.hover, now.hover);
@@ -830,7 +813,6 @@ bool mainShowChannel(const char* name) {
                 caretReset();
             }
             if (strcasecmp(kChannels[g_activeIdx[g_activePtr]].name, name)) {   // P-2026-11-29.34: fresh, as XP
-                if (!strcasecmp(name, "AddRemove")) g_cpl.ar = Cpl::AddRemove();
                 if (!strcasecmp(name, "Control")) g_cpl.ctl = -1;
                 if (!strcasecmp(name, "Region")) g_cpl.rg = Cpl::Region();
                 if (!strcasecmp(name, "AgentCards")) g_cpl.cd = Cpl::Cards();
@@ -1053,7 +1035,7 @@ static InputCore::Scene inputScene() {
         s.dropSub = g_menu.folder;
     }
     s.bar = Taskbar::state();
-    s.nIcons = s.desktop ? XPCore::deskIcons(g_settings.skillsOn.c_str(), s.icons) : 0;
+    s.nIcons = s.desktop ? XPCore::deskIcons(s.icons) : 0;
     if (s.menu == XPCore::MENU_START) PointerCore::startLayout(mainStartInputs(), s.start);
     if (XPCore::contextMenu(s.menu)) {
         int mx = g_menu.x, my = g_menu.y;
@@ -1115,7 +1097,7 @@ static void displaySave() {
 
 static void closeShown(int p) { InputCore::Action c; c.kind = InputCore::ACT_CLOSE; c.prog = (int8_t)p; applyClick(c); }
 
-// ── P-2026-11-29.34: Thêm / gỡ chương trình, Cài đặt, Vùng, Thẻ agent ──
+// ── P-2026-11-29.34: Cài đặt, Vùng, Thẻ agent ──
 
 // Window [p]'s state changed: on screen only what changed repaints.
 static void cplChanged(int p) {
@@ -1130,21 +1112,6 @@ static Cpl::Saved cplSaved() {
     s.h24 = g_settings.clock24h; s.pin = g_settings.pinApprovals;
     s.list = g_settings.showAgents; s.night = g_settings.agentNightShow;
     return s;
-}
-
-// Thêm / gỡ: pack [skill] on / off on the device (R-SK-1: never the last one) — saved; the windows of the
-// programs it took away close; the desktop icons, Start and the tray follow (the app reads skills_on back).
-static void cplSetPack(int skill, bool on) {
-    char csv[48];
-    Cpl::toggled(g_settings.skillsOn.c_str(), skill, on, csv, sizeof(csv));
-    if (!*csv) return;
-    g_settings.skillsOn = csv;
-    g_cpl.ar.sel = -1;
-    g_cpl.ar.confirm = false;
-    recomputeActive();
-    Control::prune(g_windows, [](int p) { return progInstalled(p); });   // its windows close
-    Storage::save(g_settings);
-    mainSettingsChanged();
 }
 
 // Vùng / Thẻ agent › OK / Áp dụng: the values shown become the device's settings (saved).
@@ -1165,29 +1132,9 @@ static void cplSave(int p) {
 
 static void cplOpenItem(int i) {
     const int p = i == Cpl::IT_DISPLAY ? XPCore::PROG_DISPLAY : i == Cpl::IT_CLOCK ? XPCore::PROG_CLOCK
-                : i == Cpl::IT_ADDREMOVE ? XPCore::PROG_ADDREMOVE : i == Cpl::IT_REGION ? XPCore::PROG_REGION
+                : i == Cpl::IT_REGION ? XPCore::PROG_REGION
                 : i == Cpl::IT_CARDS ? XPCore::PROG_AGENTCARDS : XPCore::PROG_NONE;
     if (p >= 0) mainShowChannel(XPCore::progName(p));
-}
-
-// The row's Gỡ (→ the confirm box) / Thêm (→ on now).
-static void cplRowButton() {
-    int8_t r[Skill::kCount];
-    const int n = Cpl::rows(g_settings.skillsOn.c_str(), g_cpl.ar.tab, r);
-    if (g_cpl.ar.sel < 0 || g_cpl.ar.sel >= n) return;
-    if (g_cpl.ar.tab == Cpl::TAB_ADD) { cplSetPack(r[g_cpl.ar.sel], true); return; }
-    if (Cpl::lastOne(g_settings.skillsOn.c_str(), g_cpl.ar.tab)) return;
-    g_cpl.ar.confirm = true;
-    cplChanged(XPCore::PROG_ADDREMOVE);
-}
-
-static void cplRemoveConfirmed() {
-    int8_t r[Skill::kCount];
-    const int n = Cpl::rows(g_settings.skillsOn.c_str(), Cpl::TAB_INSTALLED, r);
-    const int sel = g_cpl.ar.sel;
-    g_cpl.ar.confirm = false;
-    if (sel >= 0 && sel < n) cplSetPack(r[sel], false);
-    else cplChanged(XPCore::PROG_ADDREMOVE);
 }
 
 // ── P-2026-11-29.35: Xếp bài, Ghi chú ──
@@ -1390,23 +1337,7 @@ static bool solNoteKey(const InputCore::Action& a) {
 
 static bool cplClick(const InputCore::Action& a) {
     using namespace Cpl;
-    const char* on = g_settings.skillsOn.c_str();
     switch (a.prog) {
-        case XPCore::PROG_ADDREMOVE: {
-            const Hit h = hitAddRemove(on, g_cpl.ar, a.x, a.y);
-            switch (h.kind) {
-                case HIT_TAB:
-                    if (g_cpl.ar.tab != h.value) { g_cpl.ar.tab = (uint8_t)h.value; g_cpl.ar.sel = -1; }
-                    break;
-                case HIT_ROW: g_cpl.ar.sel = h.value; break;
-                case HIT_BUTTON: cplRowButton(); return true;
-                case HIT_YES: cplRemoveConfirmed(); return true;
-                case HIT_NO: g_cpl.ar.confirm = false; break;
-                default: return true;
-            }
-            cplChanged(a.prog);
-            return true;
-        }
         case XPCore::PROG_CONTROL: {
             const Hit h = hitControl(a.x, a.y);
             if (h.kind != HIT_ITEM) return true;
@@ -1438,23 +1369,6 @@ static bool cplKey(const InputCore::Action& a) {
     using namespace InputCore;
     const int k = a.arg;
     switch (a.prog) {
-        case XPCore::PROG_ADDREMOVE: {
-            if (g_cpl.ar.confirm) {
-                if (k == KEY_ENTER) cplRemoveConfirmed();
-                else if (k == KEY_ESC) { g_cpl.ar.confirm = false; cplChanged(a.prog); }
-                return true;
-            }
-            int8_t r[Skill::kCount];
-            const int n = Cpl::rows(g_settings.skillsOn.c_str(), g_cpl.ar.tab, r);
-            if ((k == KEY_DOWN || k == KEY_UP) && n > 0) {
-                const int s = g_cpl.ar.sel;
-                g_cpl.ar.sel = (int8_t)(k == KEY_DOWN ? (s < 0 ? 0 : (s + 1 < n ? s + 1 : s)) : (s <= 0 ? 0 : s - 1));
-                cplChanged(a.prog);
-            } else if (k == KEY_ENTER || (k == KEY_DELETE && g_cpl.ar.tab == Cpl::TAB_INSTALLED)) {
-                cplRowButton();
-            }
-            return true;
-        }
         case XPCore::PROG_CONTROL: {
             const int dx = k == KEY_LEFT ? -1 : k == KEY_RIGHT ? 1 : 0, dy = k == KEY_UP ? -1 : k == KEY_DOWN ? 1 : 0;
             if (dx || dy) { g_cpl.ctl = Cpl::moveControl(g_cpl.ctl, dx, dy); cplChanged(a.prog); }
@@ -1517,7 +1431,7 @@ static void propsOpen(const Props::View& v) {
         else { ExplorerCore::Entry e; if (Trash::at(v.item, e)) { strncpy(f, e.name, sizeof(f)); f[sizeof(f) - 1] = 0; } }
         ExplorerCore::shownName(f, name, sizeof(name));
     } else if (v.kind == Props::K_PROGRAM) {
-        strncpy_P(name, v.item == XPCore::PROG_CLAUDE ? PSTR("Claude") : v.item == XPCore::PROG_CODEX ? PSTR("Codex")
+        strncpy_P(name, v.item == XPCore::PROG_CLAUDE ? PSTR("Claude")
                         : v.item == XPCore::PROG_MINES ? PSTR("Dò mìn") : PSTR("Ảnh"), sizeof(name));
         icon = XPCore::progIcon(v.item);
         if (v.item == XPCore::PROG_PHOTO) icon = XPCore::ICON_PICTURES;
@@ -1746,7 +1660,7 @@ static_assert(RunCore::K_TAB == InputCore::KEY_TAB && RunCore::K_BACKSPACE == In
 
 // The programs a search / a Run command finds by their window title (installed ones only).
 static const int8_t kNamedProgs[] PROGMEM = {
-    XPCore::PROG_CLAUDE, XPCore::PROG_CODEX, XPCore::PROG_AI, XPCore::PROG_TREND, XPCore::PROG_AGENTS,
+    XPCore::PROG_CLAUDE, XPCore::PROG_TREND, XPCore::PROG_AGENTS,
     XPCore::PROG_PHOTO, XPCore::PROG_WEATHER, XPCore::PROG_CLOCK, XPCore::PROG_MINES, XPCore::PROG_CALC,
     XPCore::PROG_SOL, XPCore::PROG_NOTE, XPCore::PROG_FREECELL, XPCore::PROG_TASKMGR, XPCore::PROG_CONTROL,
     XPCore::PROG_HELP, XPCore::PROG_MEDIA,
@@ -2265,13 +2179,12 @@ static void insideClick(const InputCore::Action& a) {
             default: return;
         }
     }
-    if (a.prog == XPCore::PROG_PROPS) {   // P-2026-11-29.39: OK / Hủy / Áp dụng / Thêm / gỡ... / ☐ Hiện đồng hồ
+    if (a.prog == XPCore::PROG_PROPS) {   // P-2026-11-29.39: OK / Hủy / Áp dụng / ☐ Hiện đồng hồ
         if (a.arg == 1) return;
         switch (Props::hitAt(g_props, g_settings.trayClock, a.x, a.y)) {
             case Props::HIT_OK: propsApply(); closeShown(XPCore::PROG_PROPS); return;
             case Props::HIT_CANCEL: closeShown(XPCore::PROG_PROPS); return;
             case Props::HIT_APPLY: propsApply(); drawActive(); Cursor::overlay(); return;
-            case Props::HIT_ADDREMOVE: mainShowChannel("AddRemove"); return;
             case Props::HIT_CLOCK: g_props.clock = !g_props.clock; drawActive(); Cursor::overlay(); return;
             default: return;
         }
@@ -2980,7 +2893,7 @@ static void pointerTick() {
         if (!strcmp(name, "Photo") && chPhotoPointer(px, py)) Cursor::overlay();
         if (!strcmp(name, "Slideshow") && chSlidePointer(px, py)) Cursor::overlay();
         const int cp = XPCore::progOf(name);
-        if ((cp == XPCore::PROG_ADDREMOVE || cp == XPCore::PROG_REGION || cp == XPCore::PROG_AGENTCARDS)
+        if ((cp == XPCore::PROG_REGION || cp == XPCore::PROG_AGENTCARDS)
             && chCplPointer(cp, px, py)) Cursor::overlay();
         if (cp == XPCore::PROG_SOL && chSolPointer(px, py)) Cursor::overlay();
         if (cp == XPCore::PROG_FREECELL && chFreeCellPointer(px, py)) Cursor::overlay();   // P-2026-11-29.41
@@ -3099,16 +3012,9 @@ void mainWallpaperChanged() {
 static bool jobEnabled(Job j) {
     switch (j) {
         case JOB_CLAUDE:  return !g_settings.claudeKey.isEmpty();
-        case JOB_CODEX:   return !g_settings.codexToken.isEmpty();
-        // Reset credits only once the token is known to work.
-        case JOB_CODEX_RESETS: return g_codex.cred == Cred::OK || g_codex.cred == Cred::EXPIRING;
-        // Weather feeds the Weather, Forecast and Home channels, and the app's weather tab
-        // (/api/state "weather") whenever the weather skill is on.
-        case JOB_WEATHER: return Weather::configured(g_settings)
-                              && (g_settings.showWeather || g_settings.showHome || g_settings.showForecast
-                                  || Skill::inList(g_settings.skillsOn.c_str(), "weather"));
+        // Weather feeds the Weather window, the tray icon and the app's weather tab (/api/state "weather").
+        case JOB_WEATHER: return Weather::configured(g_settings);
         case JOB_STATUS_CLAUDE: return g_settings.showStatus && !g_settings.claudeKey.isEmpty();
-        case JOB_STATUS_OPENAI: return g_settings.showStatus && !g_settings.codexToken.isEmpty();
         default: return false;
     }
 }
@@ -3116,9 +3022,7 @@ static bool jobEnabled(Job j) {
 static uint32_t jobIntervalMs(Job j) {
     switch (j) {
         case JOB_WEATHER:       return Weather::intervalMin(g_settings) * 60000UL;
-        case JOB_CODEX_RESETS:  return 60UL * 60000UL;
-        case JOB_STATUS_CLAUDE:
-        case JOB_STATUS_OPENAI: return VendorStatus::kIntervalMin * 60000UL;
+        case JOB_STATUS_CLAUDE: return VendorStatus::kIntervalMin * 60000UL;
         default:                return g_settings.refreshMin * 60000UL;
     }
 }
@@ -3126,11 +3030,8 @@ static uint32_t jobIntervalMs(Job j) {
 static const FetchPolicy::State& jobPolicy(Job j) {
     switch (j) {
         case JOB_CLAUDE:        return Api::claudePolicy();
-        case JOB_CODEX:
-        case JOB_CODEX_RESETS:  return Api::codexPolicy();
         case JOB_WEATHER:       return Weather::policy();
-        case JOB_STATUS_CLAUDE: return VendorStatus::policy(VendorStatus::CLAUDE);
-        default:                return VendorStatus::policy(VendorStatus::OPENAI);
+        default:                return VendorStatus::policy(VendorStatus::CLAUDE);
     }
 }
 
@@ -3164,17 +3065,8 @@ static void runJob(Job j) {
         case JOB_CLAUDE:
             before = usageShape(g_claude.valid, g_claude.err, g_claude.cred);
             ok = Api::fetchClaude(g_settings, g_claude);
-            Api::refreshCred(g_settings, g_claude, g_codex);
+            Api::refreshCred(g_settings, g_claude);
             after = usageShape(g_claude.valid, g_claude.err, g_claude.cred);
-            break;
-        case JOB_CODEX:
-            before = usageShape(g_codex.valid, g_codex.err, g_codex.cred);
-            ok = Api::fetchCodex(g_settings, g_codex);
-            Api::refreshCred(g_settings, g_claude, g_codex);
-            after = usageShape(g_codex.valid, g_codex.err, g_codex.cred);
-            break;
-        case JOB_CODEX_RESETS:
-            ok = Api::fetchCodexResets(g_settings, g_codex);
             break;
         case JOB_WEATHER: {
             const WeatherData& w = Weather::snapshot();
@@ -3184,15 +3076,13 @@ static void runJob(Job j) {
             break;
         }
         case JOB_STATUS_CLAUDE: ok = VendorStatus::fetch(VendorStatus::CLAUDE); break;
-        case JOB_STATUS_OPENAI: ok = VendorStatus::fetch(VendorStatus::OPENAI); break;
         default: break;
     }
-    if (ok && (j == JOB_CLAUDE || j == JOB_CODEX)) UsageHistory::record(g_claude, g_codex);
+    if (ok && j == JOB_CLAUDE) UsageHistory::record(g_claude);
 
     uint32_t now = millis();
     const FetchPolicy::State& pol = jobPolicy(j);
-    // The resets job is best-effort: it never adopts the usage backoff.
-    uint32_t waitMs = (ok || j == JOB_CODEX_RESETS) ? jobIntervalMs(j)
+    uint32_t waitMs = ok ? jobIntervalMs(j)
                          : (pol.waitS ? pol.waitS * 1000UL : jobIntervalMs(j));
     g_jobDue[j] = now + waitMs;
     g_lastRefresh = now;
@@ -3337,7 +3227,7 @@ static void apStrandRetry(uint32_t now) {
 // lapse. They go through the attention queue as `sys:*` warnings/errors.
 // Rate-limited per (provider, reason); deferred, not dropped, at night.
 
-static CredState::NoticeLog g_noticeLog[2];          // 0 = Claude, 1 = Codex
+static CredState::NoticeLog g_noticeLog[1];          // 0 = Claude
 
 static bool notice(int prov, CredState::NoticeReason r, const char* title, const char* value,
                    const char* sub, uint16_t color) {
@@ -3362,11 +3252,10 @@ static void noticesTick() {
     if (!timeSynced() || nightNow()) return;
     time_t now = time(nullptr);
     char sub[40]; snprintf(sub, sizeof(sub), "cập nhật tại %s.local", deviceHost());
-    struct P { const char* title; Cred cred; time_t exp; const ResetGrant* g; } ps[2] = {
+    struct P { const char* title; Cred cred; time_t exp; const ResetGrant* g; } ps[1] = {
         {"KHÓA CLAUDE", g_claude.cred, 0,              &g_claude.resets},
-        {"TOKEN CODEX", g_codex.cred,  g_codex.jwtExp, &g_codex.resets},
     };
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < 1; i++) {
         const P& p = ps[i];
         if (CredState::bad(p.cred)) {
             const char* v = p.cred == Cred::EXPIRED ? "HẾT HẠN"
@@ -3385,8 +3274,7 @@ static void noticesTick() {
             char v[24]; snprintf(v, sizeof(v), "%u LƯỢT", p.g->left);
             char d[8];  TimeUtil::shortDuration((long)(p.g->endsAt - now), d, sizeof(d));
             char s3[40]; snprintf(s3, sizeof(s3), "chưa dùng - hết hạn sau %s", d);
-            const char* who = i == 0 ? "CLAUDE" : "CODEX";
-            if (notice(i, CredState::NOTICE_RESET, who, v, s3, Theme::AMBER)) return;
+            if (notice(i, CredState::NOTICE_RESET, "CLAUDE", v, s3, Theme::AMBER)) return;
         }
     }
 }
@@ -3416,9 +3304,10 @@ void setup() {
     XPCore::trayClock() = g_settings.trayClock;
     XPCore::quickLaunch() = g_settings.quickLaunch;   // P-2026-11-29.40
     XPCore::deskShow() = g_settings.deskIcons;
+    XPCore::claudeOn() = !g_settings.claudeKey.isEmpty();   // 2026-11-29: Claude only with its key
     XPCore::deskByName() = g_settings.deskSort == 1;
     Trash::begin();                                 // P-2026-11-28.32 (after Photos: it re-adopts nothing)
-    Api::refreshCred(g_settings, g_claude, g_codex);
+    Api::refreshCred(g_settings, g_claude);
 
     Display::splashStep(millis() / 200);
     if (!tryConnect()) {
@@ -3531,16 +3420,15 @@ void loop() {
     if (!g_apMode && now - lastState >= 10000UL) {
         lastState = now;
         // Credential state tracks the clock too (a JWT crossing EXPIRING/EXPIRED).
-        Api::refreshCred(g_settings, g_claude, g_codex);
+        Api::refreshCred(g_settings, g_claude);
         uint32_t sig = (nightNow() ? 1 : 0)
                      | (Api::isStale(g_claude.lastOk, g_settings) ? 2 : 0)
-                     | (Api::isStale(g_codex.lastOk, g_settings)  ? 4 : 0)
                      | (Weather::isStale(g_settings)              ? 8 : 0)
-                     | ((uint32_t)g_claude.cred << 4) | ((uint32_t)g_codex.cred << 8);
+                     | ((uint32_t)g_claude.cred << 4);
         if (sig != stateSig) {
             // Night and credential changes alter what draw() paints; staleness
             // is handled by the channels' tick().
-            bool redraw = ((sig ^ stateSig) & 0xFF1) != 0;
+            bool redraw = ((sig ^ stateSig) & 0xF1) != 0;
             stateSig = sig;
             applyBrightness();
             refreshScreen(redraw);
@@ -3688,7 +3576,7 @@ void loop() {
 // Settings were saved from the web UI: apply what can change at runtime.
 void mainSettingsChanged() {
     // A newly pasted key/token is fetched right away, not at the next interval.
-    if (Api::refreshCred(g_settings, g_claude, g_codex)) mainTriggerRefresh();
+    if (Api::refreshCred(g_settings, g_claude)) mainTriggerRefresh();
     Display::setInvert(g_settings.invertDisplay);
     Wallpaper::setMode(g_settings.wallpaperMode);      // P-2026-11-28.30
     Wallpaper::setCenter(g_settings.wallpaperPhoto.c_str());   // P-2026-11-29.39
@@ -3698,7 +3586,10 @@ void mainSettingsChanged() {
         XPCore::quickLaunch() = g_settings.quickLaunch;
         if (Taskbar::shown()) { Taskbar::draw(barState(millis()), g_settings.clock24h); Cursor::overlay(); }
     }
-    if (XPCore::deskShow() != g_settings.deskIcons || XPCore::deskByName() != (g_settings.deskSort == 1)) {
+    const bool claude = !g_settings.claudeKey.isEmpty();   // 2026-11-29: the Claude programs come / go with its key
+    if (XPCore::deskShow() != g_settings.deskIcons || XPCore::deskByName() != (g_settings.deskSort == 1)
+        || XPCore::claudeOn() != claude) {
+        XPCore::claudeOn() = claude;
         XPCore::deskShow() = g_settings.deskIcons;   // P-2026-11-29.40: the desktop's icons
         XPCore::deskByName() = g_settings.deskSort == 1;
         if (g_activeCount && isHome(kChannels[g_activeIdx[g_activePtr]].name) && g_menu.kind == XPCore::MENU_NONE) {

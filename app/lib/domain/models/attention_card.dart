@@ -25,6 +25,6 @@ class AttentionCard {
   final String agent, title, value, body, project;
   final int progress, ageS;
 
-  /// Seconds until the card shows on the device (Codex "your turn" waits 60 s); 0 = showing now.
+  /// Seconds until the card shows on the device (a hidden "your turn" card waits); 0 = showing now.
   final int showsInS;
 }

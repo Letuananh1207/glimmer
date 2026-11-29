@@ -98,11 +98,9 @@ void main() {
       _app(
         ControlScreen(
           viewModel: vm!,
-          onOpenDetails: (s) async => opened.add(s),
           onUpdateFirmware: () {},
           onSetupWifi: () {},
           onOpenSettings: () => opened.add('settings'),
-          onOpenSkills: () => opened.add('skills'),
         ),
       ),
     );
@@ -119,9 +117,7 @@ void main() {
     expect(find.text(_vi.keyAltTab), findsOneWidget);
     expect(find.text('80%'), findsOneWidget);
     expect(find.text(_vi.powerOn), findsNothing, reason: 'on: no big Bật máy');
-    await t.tap(find.bySemanticsLabel(_vi.controlDetailsA11y));
-    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-    expect(opened, [null]);
+    expect(find.bySemanticsLabel(_vi.controlDetailsA11y), findsNothing, reason: 'Số liệu removed 2026-11-29');
     await t.binding.setSurfaceSize(null);
   });
 

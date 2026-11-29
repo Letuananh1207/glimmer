@@ -7,7 +7,7 @@
 //
 //   user band   (0, 0, 240×32) 6 Luna bands, picture 24×24 at (5, 4) with Clawd, "Clawd" 16B white
 //   orange line y 32–33
-//   body        y 34–189: left column white x 1–151 (pinned Claude / Codex when the agent skill is on,
+//   body        y 34–189: left column white x 1–151 (pinned Claude on a display with a Claude key,
 //               then Ảnh / Thời tiết / Đồng hồ by skill, "Tất cả chương trình" + green arrow), right
 //               column #D3E5FA x 153–238 (Desktop, Số liệu, —, Cài đặt, Thêm / gỡ, Thiết bị)
 //   bottom band (0, 190, 240×24): Khởi động lại (green) and Tắt máy (red, opens Tắt máy tính)
@@ -18,9 +18,9 @@
 
 namespace XPStart {
     // [m].hover / [m].sub = the rows lit (pointer_core.h order).
-    void draw(const Control::Menu& m, const char* skillsOn);
+    void draw(const Control::Menu& m);
     // Same menu, another row lit (P-2026-11-27.24): repaints only the two rows.
-    void relight(const Control::Menu& was, const Control::Menu& now, const char* skillsOn);
+    void relight(const Control::Menu& was, const Control::Menu& now);
     // P-2026-11-29.33: the box of [m]'s open All Programs folder menu (w 0 = none).
-    void folderRect(const Control::Menu& m, const char* skillsOn, int& x, int& y, int& w, int& h);
+    void folderRect(const Control::Menu& m, int& x, int& y, int& w, int& h);
 }

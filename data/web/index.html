@@ -64,7 +64,6 @@
       <div class="info-row"><span class="k">Thời gian chạy</span><span class="v" x-text="formatUptime(state.uptime_s)"></span></div>
       <div class="info-row"><span class="k">Heap trống</span><span class="v amber" x-text="state.heap != null ? Math.round(state.heap/1024) + 'K' : '—'"></span></div>
       <div class="info-row"><span class="k">Claude</span><span class="v" x-bind:class="state.claude_configured ? 'mint' : 'muted'" x-text="state.claude_configured ? 'đã cấu hình' : 'chưa cấu hình'"></span></div>
-      <div class="info-row"><span class="k">Codex</span><span class="v" x-bind:class="state.codex_configured ? 'mint' : 'muted'" x-text="state.codex_configured ? 'đã cấu hình' : 'chưa cấu hình'"></span></div>
       <div class="info-row"><span class="k">Đang hiển thị</span><span class="v" x-text="chLabel(state.active_channel) || '—'"></span></div>
       <button x-on:click="triggerRefresh()" class="secondary" style="margin-top: 12px;"
               x-bind:disabled="refreshing" x-text="refreshing ? 'Đang làm mới...' : 'Làm mới ngay'"></button>
@@ -153,28 +152,7 @@
           </div>
           <div class="hint">Mỗi tài khoản một lệnh gọi HTTPS. Thời tiết cập nhật theo, tối đa 10 phút một lần.</div>
           <label class="row"><input type="checkbox" x-model="settings.showStatus">Báo khi nhà cung cấp gặp sự cố</label>
-          <div class="hint">Kiểm tra status.claude.com / status.openai.com mỗi 15 phút.</div>
-        </article>
-      </div>
-      <div class="col">
-        <article>
-          <h2>Codex</h2>
-          <div class="cred-chip" x-bind:class="credChip('codex').cls" x-text="credChip('codex').text"></div>
-          <label>Bearer token</label>
-          <div class="input-toggle" x-data="{show:false}">
-            <input x-bind:type="show ? 'text' : 'password'" x-model="settings.codexToken" placeholder="eyJ...">
-            <button type="button" class="toggle-vis" x-on:click="show=!show" x-text="show ? 'ẩn' : 'hiện'"></button>
-          </div>
-          <div class="hint">chatgpt.com → DevTools → Network → một request <code>backend-api</code> → <code>authorization</code> (phần sau "Bearer ").</div>
-          <label>ID thiết bị</label>
-          <input x-model="settings.codexDeviceId" placeholder="uuid">
-          <div class="hint">Cùng request đó → <code>oai-device-id</code>.</div>
-          <div class="field-inline">
-            <span>Nhãn thanh trạng thái</span>
-            <input class="short" x-model="settings.codexModelLabel" placeholder="GPT-5" maxlength="10">
-          </div>
-          <label class="row"><input type="checkbox" x-model="settings.codexWeeklyHero">Dùng khung thứ hai làm số lớn</label>
-          <div class="hint">Chỉ khi Codex lại báo hai khung; hiện tại chỉ có một.</div>
+          <div class="hint">Kiểm tra status.claude.com mỗi 15 phút.</div>
         </article>
       </div>
     </div>
@@ -187,15 +165,6 @@
       <div class="col">
         <article>
           <h2>Kênh</h2>
-          <div class="field-inline"><span>Skill đang bật (mỗi skill một tab dock)</span></div>
-          <template x-for="k in (state.skills || ['agent'])" :key="k">
-            <div class="channel-row">
-              <label class="row"><input type="checkbox" x-bind:value="k" x-model="settings.skillsOn"
-                     x-bind:disabled="(settings.skillsOn || []).length === 1 &amp;&amp; (settings.skillsOn || []).includes(k)">
-                <span x-text="skillLabel(k)"></span></label>
-            </div>
-          </template>
-          <div class="hint">Các skill bật cùng xoay vòng, phải còn ít nhất một. Thông tin, Ban đêm và thẻ cần duyệt hiện ở mọi skill.</div>
           <template x-for="c in channelToggles()" :key="c.key">
             <div class="channel-row">
               <label class="row"><input type="checkbox" x-model="settings[c.key]"><span x-text="c.label"></span></label>
@@ -226,7 +195,7 @@
             </select>
           </div>
           <label class="row"><input type="checkbox" x-model="settings.idleDim">Tự giảm sáng khi không có hoạt động agent</label>
-          <div class="hint">Không có sự kiện từ Claude Code / Codex trong 15 phút → giảm còn 15%; sáng lại ngay khi có việc hoặc thẻ cần duyệt.</div>
+          <div class="hint">Không có sự kiện từ Claude Code trong 15 phút → giảm còn 15%; sáng lại ngay khi có việc hoặc thẻ cần duyệt.</div>
           <label class="row"><input type="checkbox" x-model="settings.clock24h">Đồng hồ 24 giờ</label>
           <label class="row"><input type="checkbox" x-model="settings.trayClock">Hiện đồng hồ trên thanh tác vụ</label>
           <label class="row"><input type="checkbox" x-model="settings.quickLaunch">Khởi chạy nhanh trên thanh tác vụ</label>
@@ -407,15 +376,13 @@
     <div class="save-bar inline"><button x-on:click="saveSettings(false)" class="primary" x-bind:disabled="saving" x-text="saving ? 'Đang lưu...' : 'Lưu phê duyệt & token'"></button></div>
     <article>
       <h2>Kết nối tác tử của bạn</h2>
-      <div class="hint"><b>Cách nhanh</b> (Windows / macOS / Linux, chỉ cần Node) — chạy một lần trên mỗi máy. Trình cài gộp hook vào <code>~/.claude/settings.json</code> (và Codex nếu có) mà không đụng cài đặt khác, rồi thử kết nối tới màn hình này. Đổi máy hoặc đổi Wi-Fi: chạy <code>node tools/glimmer-setup.mjs</code>.</div>
+      <div class="hint"><b>Cách nhanh</b> (Windows / macOS / Linux, chỉ cần Node) — chạy một lần trên mỗi máy. Trình cài gộp hook vào <code>~/.claude/settings.json</code> mà không đụng cài đặt khác, rồi thử kết nối tới màn hình này. Đổi máy hoặc đổi Wi-Fi: chạy <code>node tools/glimmer-setup.mjs</code>.</div>
       <pre class="snippet" x-text="quickSnippet()"></pre>
       <div class="hint"><b>Cách thủ công</b> (cần <code>curl</code> và <code>jq</code>):</div>
       <div class="hint"><b>1. Script hook</b> — chuyển yêu cầu phê duyệt tới màn hình này:</div>
       <pre class="snippet" x-text="installSnippet()"></pre>
-      <div class="hint"><b>2a. Claude Code</b> — gộp vào <code>~/.claude/settings.json</code> (mọi dự án) hoặc <code>.claude/settings.json</code> của một dự án:</div>
+      <div class="hint"><b>2. Claude Code</b> — gộp vào <code>~/.claude/settings.json</code> (mọi dự án) hoặc <code>.claude/settings.json</code> của một dự án:</div>
       <pre class="snippet" x-text="claudeHooksSnippet()"></pre>
-      <div class="hint"><b>2b. Codex</b> — lưu thành <code>~/.codex/hooks.json</code>; Codex sẽ hỏi bạn tin cậy hook mới một lần:</div>
-      <pre class="snippet" x-text="codexHooksSnippet()"></pre>
       <div class="hint"><b>3. MCP</b> — cho phép tác tử tự gửi thẻ (tiến độ, xong, lỗi). Thêm vào <code>.mcp.json</code>:</div>
       <pre class="snippet" x-text="mcpSnippet()"></pre>
       <div class="hint">Hoặc từ một script:</div>
@@ -424,12 +391,10 @@
   </section>
 
   <!-- DEVICE -->
-  <!-- PHOTOS (skill photo) -->
+  <!-- PHOTOS -->
   <section x-show="page==='photos'">
     <article>
       <h2>Ảnh</h2>
-      <div class="hint" x-show="!(settings.skillsOn || []).includes('photo')" style="color: var(--amber);">
-        Skill Ảnh đang tắt: bật ở Màn hình → Kênh để ảnh xoay vòng trên thiết bị.</div>
       <input type="file" x-ref="photoFile" accept="image/*" multiple x-on:change="uploadPhotos($event)" style="display:none">
       <button type="button" class="secondary" x-on:click="$refs.photoFile.click()"
               x-bind:disabled="photoBusy || photos.length >= (photoInfo.max_count || 8)"
@@ -512,7 +477,7 @@ function app() {
     weatherCity: '',
     cityResults: [],
     switchTo: 'Home',
-    channelNames: ['Home', 'Claude', 'Codex', 'AI', 'Trend', 'Photo', 'Weather', 'Forecast', 'Clock', 'Info', 'Setup'],
+    channelNames: ['Home', 'Claude', 'Trend', 'Photo', 'Weather', 'Forecast', 'Clock', 'Info'],
     photos: [],
     photoInfo: {},
     photoBusy: false,
@@ -543,13 +508,11 @@ function app() {
 
     // Channel toggles in the device's rotation order, with what each needs.
     channelToggles() {
-      const st = this.settings, cl = !!st.claudeKey, cx = !!st.codexToken, loc = this.hasLocation();
+      const st = this.settings, cl = !!st.claudeKey, loc = this.hasLocation();
       return [
         {key: 'showHome',     label: 'Desktop (màn đầu)', needs: 'sẵn sàng', ready: true},
         {key: 'showClaude',   label: 'Mức dùng Claude', needs: cl ? 'sẵn sàng' : 'cần khóa Claude', ready: cl},
-        {key: 'showCodex',    label: 'Mức dùng Codex', needs: cx ? 'sẵn sàng' : 'cần token Codex', ready: cx},
-        {key: 'showAiDash',   label: 'Bảng AI',        needs: cl && cx ? 'sẵn sàng' : 'cần cả hai tài khoản', ready: cl && cx},
-        {key: 'showTrend',    label: 'Xu hướng 7 ngày', needs: cl || cx ? 'đầy dần theo ngày' : 'cần một tài khoản', ready: cl || cx},
+        {key: 'showTrend',    label: 'Xu hướng 7 ngày', needs: cl ? 'đầy dần theo ngày' : 'cần khóa Claude', ready: cl},
         {key: 'showWeather',  label: 'Thời tiết hiện tại', needs: loc ? 'sẵn sàng' : 'cần vị trí', ready: loc},
         {key: 'showForecast', label: 'Dự báo 3 ngày', needs: loc ? 'sẵn sàng' : 'cần vị trí', ready: loc},
         {key: 'showClock',    label: 'Đồng hồ',        needs: 'sẵn sàng', ready: true},
@@ -558,15 +521,12 @@ function app() {
       ];
     },
 
-    // Skill ids stay English on the wire (R-SK-2); labels are Vietnamese.
-    skillLabel(k) { return {agent: 'Agent (Claude / Codex)', photo: 'Ảnh', weather: 'Thời tiết', clock: 'Đồng hồ'}[k] || k; },
-
     // Display labels only — channel names and card kinds sent to / compared
     // with the device stay English.
     chLabel(c) {
-      return {Home: 'Desktop', Claude: 'Claude', Codex: 'Codex', AI: 'AI', Trend: 'Xu hướng',
+      return {Home: 'Desktop', Claude: 'Claude', Trend: 'Xu hướng',
               Weather: 'Thời tiết', Forecast: 'Dự báo', Clock: 'Đồng hồ', Info: 'Thông tin',
-              Setup: 'Cài đặt', Night: 'Ban đêm', Agents: 'Tác tử', Attention: 'Thông báo',
+              Night: 'Ban đêm', Agents: 'Tác tử', Attention: 'Thông báo',
               Photo: 'Ảnh'}[c] || c;
     },
     kindLabel(k) {
@@ -866,10 +826,6 @@ export GLIMMER_URL=${this.deviceUrl()}` + (tok ? `\nexport GLIMMER_TOKEN=${tok}`
         ['Notification', 'permission_prompt|idle_prompt|agent_needs_input|elicitation_dialog'],
         ['PostToolUse', '*'], ['PostToolUseFailure', '*'],
         ['UserPromptSubmit'], ['Stop'], ['SessionEnd']]);
-    },
-    codexHooksSnippet() {
-      return this.hooksSnippet('codex', [
-        ['PermissionRequest'], ['PostToolUse'], ['UserPromptSubmit'], ['Stop'], ['SessionEnd']]);
     },
 
     // The live queue (GET /push). Needs the API token when one is set.

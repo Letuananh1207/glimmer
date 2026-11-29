@@ -40,15 +40,13 @@ inline bool in(const Rect& r, int x, int y) { return x >= r.x && x < r.x + r.w &
 inline Rect kOk() { return {53, 187, 49, 21}; }
 inline Rect kCancel() { return {106, 187, 49, 21}; }
 inline Rect kApply() { return {159, 187, 70, 21}; }
-inline Rect kAddRemove() { return {118, 154, 104, 21}; }   // Chương trình: Thêm / gỡ...
 constexpr int kClockX = 20, kClockY = 160;                 // Thanh tác vụ: ☐ Hiện đồng hồ (+ its label, 100 px)
 
-enum HitKind : uint8_t { HIT_NONE, HIT_OK, HIT_CANCEL, HIT_APPLY, HIT_ADDREMOVE, HIT_CLOCK };
+enum HitKind : uint8_t { HIT_NONE, HIT_OK, HIT_CANCEL, HIT_APPLY, HIT_CLOCK };
 inline uint8_t hitAt(const View& v, bool savedClock, int x, int y) {
     if (in(kOk(), x, y)) return HIT_OK;
     if (in(kCancel(), x, y)) return HIT_CANCEL;
     if (in(kApply(), x, y)) return dirty(v, savedClock) ? HIT_APPLY : HIT_NONE;
-    if (v.kind == K_PROGRAM && in(kAddRemove(), x, y)) return HIT_ADDREMOVE;
     if (v.kind == K_TASKBAR && x >= kClockX && x < kClockX + 100 && y >= kClockY && y < kClockY + 13) return HIT_CLOCK;
     return HIT_NONE;
 }

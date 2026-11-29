@@ -22,7 +22,7 @@ enum ControlMode { normal, setup, offline }
 /// Điều khiển (tab 1, screen_specs §8, design 2026-11-27.10): the device is the computer (plan
 /// docs/tasks/2026-11-28-thiet-bi-la-may-tinh.md, R-DK-30…33) — the app is its mouse, keyboard and power button. The
 /// pointer moves here and goes down over UDP; clicks and keys go down as they are; the device works out what they do.
-/// Besides: brightness, the night mode, the agent card holding the screen (R-DK-2), the Số liệu screen.
+/// Besides: brightness, the night mode, the agent card holding the screen (R-DK-2).
 class ControlViewModel extends ChangeNotifier with SafeNotifier {
   ControlViewModel({
     required DeviceRepository device,
@@ -82,11 +82,6 @@ class ControlViewModel extends ChangeNotifier with SafeNotifier {
 
   /// Seconds since the device last answered (offline banner).
   int get offlineForS => _lastOk == null ? 0 : _now().difference(_lastOk!).inSeconds;
-
-  String get _channel => _device.state?.activeChannel ?? '';
-
-  /// Skill of the window on the device (Số liệu opens at its tab); null = desktop / system window.
-  String? get channelSkill => _channel.isEmpty || _channel == 'Home' ? null : rules.channelSkill(_channel);
 
   bool get _screenOff => !(_device.state?.screenOn ?? true);
   bool get _nightFace => _device.state?.nightFace ?? false;

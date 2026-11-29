@@ -24,7 +24,7 @@ namespace Theme {
     constexpr uint16_t AMBER    = 0xFE88;  // #FFD23F  Clock
     constexpr uint16_t MINT     = 0x8F2E;  // #8FE574  Info / OK
     constexpr uint16_t SKY      = 0x55BF;  // #54B6FF  Weather
-    constexpr uint16_t LILAC    = 0xC43F;  // #C385FF  Codex
+    constexpr uint16_t LILAC    = 0xC43F;  // #C385FF
     // Theme color for a named channel — the slide-progress bar at the bottom
     // of the active taskbar button (P-2026-11-26.8).
     uint16_t channelColor(const char* name);

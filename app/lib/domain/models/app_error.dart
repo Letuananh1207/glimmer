@@ -51,12 +51,6 @@ enum AppErrorKind {
   /// The picked file is not a glimmer config; [AppError.detail] = parser message.
   invalidBackup,
 
-  /// The device's firmware cannot toggle skills, or does not have skill [AppError.detail] (R-SK-4).
-  skillUnsupported,
-
-  /// Turning off [AppError.detail] would leave no skill on (R-SK-1).
-  skillLastOne,
-
   /// The device already holds its maximum of photos (`full`, HTTP 413).
   photoFull,
 

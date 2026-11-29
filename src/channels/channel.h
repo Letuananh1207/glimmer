@@ -7,7 +7,6 @@
 struct ChannelCtx {
     const Settings*   settings;
     const ClaudeData* claude;
-    const CodexData*  codex;
     uint32_t          now_ms;     // millis() at draw time
 };
 
@@ -28,13 +27,10 @@ struct ChannelCtx {
 // To add a new channel: drop one .cpp into src/channels/ + add a row to
 // main.cpp's kChannels[] table. No other code changes.
 //
-// skill: the feature pack the channel belongs to (Skill::kAll in skill_core.h);
-// nullptr = system channel, shown under every skill. Only channels of the
-// active skill (Settings::skill) + system channels rotate.
+// 2026-11-29: no feature packs — a channel shows whenever its enabled() says so.
 struct Channel {
     const char*  name;
     bool       (*enabled)(const ChannelCtx&);
     void       (*draw)   (const ChannelCtx&);
     void       (*tick)   (const ChannelCtx&);   // may be nullptr
-    const char*  skill = nullptr;
 };

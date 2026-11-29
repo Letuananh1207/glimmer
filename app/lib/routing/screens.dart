@@ -12,24 +12,17 @@ import '../data/repositories/photo/photo_repository.dart';
 import '../data/repositories/release/release_repository.dart';
 import '../data/repositories/wifi/wifi_password_repository.dart';
 import '../domain/use_cases/control_device_use_case.dart';
-import '../domain/use_cases/delete_photo_use_case.dart';
 import '../domain/models/device_photo.dart';
-import '../domain/use_cases/load_photos_use_case.dart';
-import '../domain/use_cases/photo_library_use_case.dart';
 import '../domain/use_cases/send_photo_use_case.dart';
-import '../domain/use_cases/toggle_skill_use_case.dart';
 import '../ui/connect/view_models/connect_view_model.dart';
 import '../ui/connect/widgets/connect_screen.dart';
 import '../ui/control/view_models/control_view_model.dart';
 import '../ui/control/widgets/control_screen.dart';
 import '../ui/core/widgets/view_model_host.dart';
-import '../ui/dashboard/view_models/dashboard_view_model.dart';
-import '../ui/dashboard/widgets/dashboard_screen.dart';
 import '../ui/device/view_models/device_view_model.dart';
 import '../ui/device/widgets/device_screen.dart';
-import '../ui/dashboard/view_models/library_tab_view_model.dart';
-import '../ui/dashboard/view_models/photo_tab_view_model.dart';
 import '../ui/dashboard/view_models/video_tab_view_model.dart';
+import '../ui/dashboard/widgets/now_playing_bar.dart';
 import '../domain/use_cases/video_library_use_case.dart';
 import '../domain/use_cases/video_playback_use_case.dart';
 import '../ui/home/view_models/home_view_model.dart';
@@ -38,8 +31,6 @@ import '../ui/photo_crop/widgets/photo_crop_screen.dart';
 import '../ui/home/widgets/home_shell.dart';
 import '../ui/settings/view_models/settings_view_model.dart';
 import '../ui/settings/widgets/settings_screen.dart';
-import '../ui/skills/view_models/skills_view_model.dart';
-import '../ui/skills/widgets/skills_screen.dart';
 import '../ui/wifi_setup/view_models/wifi_setup_view_model.dart';
 import '../ui/wifi_setup/view_models/wifi_scan_view_model.dart';
 import '../ui/wifi_setup/widgets/wifi_scan_screen.dart';
@@ -68,13 +59,11 @@ Widget wifiScanScreen({
       builder: (_, vm) => WifiScanScreen(viewModel: vm, onFound: onFound, onManual: onManual, onClose: onClose),
     );
 
-/// Điều khiển (tab 1, screen_specs §8). [onOpenDetails] pushes Số liệu at a skill's tab and completes when it closes.
+/// Điều khiển (tab 1, screen_specs §8).
 Widget controlScreen({
-  required Future<void> Function(String? skill) onOpenDetails,
   required VoidCallback onUpdateFirmware,
   required VoidCallback onSetupWifi,
   required VoidCallback onOpenSettings,
-  required VoidCallback onOpenSkills,
 }) =>
     ViewModelHost(
       create: (c) => ControlViewModel(
@@ -83,59 +72,9 @@ Widget controlScreen({
       ),
       builder: (_, vm) => ControlScreen(
         viewModel: vm,
-        onOpenDetails: onOpenDetails,
         onUpdateFirmware: onUpdateFirmware,
         onSetupWifi: onSetupWifi,
         onOpenSettings: onOpenSettings,
-        onOpenSkills: onOpenSkills,
-      ),
-    );
-
-/// Số liệu (screen_specs §2, pushed from Điều khiển) at [initialTab]. [onCropPhoto] opens PhotoCrop and completes
-/// when it closes (the Ảnh tab then reloads).
-Widget dashboardScreen({
-  String? initialTab,
-  required VoidCallback onBack,
-  required VoidCallback onOpenSettings,
-  VoidCallback? onUpdateFirmware,
-  required Future<PhotoPixels?> Function(PhotoCropArgs args) onCropPhoto,
-}) =>
-    ViewModelHost(
-      create: (c) => DashboardViewModel(
-        device: c.read<DeviceRepository>(),
-        toggleSkill: c.read<ToggleSkillUseCase>(),
-        initialTab: initialTab,
-      ),
-      builder: (_, vm) => ViewModelHost(
-        create: (c) => PhotoTabViewModel(
-          loadPhotos: c.read<LoadPhotosUseCase>(),
-          deletePhoto: c.read<DeletePhotoUseCase>(),
-          photos: c.read<PhotoRepository>(),
-        ),
-        builder: (_, photos) => ViewModelHost(
-          create: (c) => LibraryTabViewModel(
-            library: c.read<PhotoLibraryUseCase>(),
-            send: c.read<SendPhotoUseCase>(),
-            photos: c.read<PhotoRepository>(),
-          ),
-          builder: (_, library) => ViewModelHost(
-            create: (c) => VideoTabViewModel(
-              videos: c.read<VideoLibraryUseCase>(),
-              playback: c.read<VideoPlaybackUseCase>(),
-              device: c.read<DeviceRepository>(),
-            ),
-            builder: (_, video) => DashboardScreen(
-              viewModel: vm,
-              photos: photos,
-              library: library,
-              video: video,
-              onUpdateFirmware: onUpdateFirmware ?? () {},
-              onOpenSettings: onOpenSettings,
-              onCropPhoto: onCropPhoto,
-              onBack: onBack,
-            ),
-          ),
-        ),
       ),
     );
 
@@ -172,16 +111,47 @@ Widget deviceScreen({required VoidCallback onChangeWifi}) => ViewModelHost(
       builder: (_, vm) => DeviceScreen(viewModel: vm, onChangeWifi: onChangeWifi),
     );
 
-Widget skillsScreen({required VoidCallback onOpenDevice}) => ViewModelHost(
-      create: (c) => SkillsViewModel(toggleSkill: c.read<ToggleSkillUseCase>(), device: c.read<DeviceRepository>()),
-      builder: (_, vm) => SkillsScreen(viewModel: vm, onOpenDevice: onOpenDevice),
-    );
-
-/// Khung 4 tab (tab 1 = Điều khiển); [onSelect] nhận chỉ số tab.
+/// Khung tab (tab 1 = Điều khiển); [onSelect] nhận chỉ số tab.
+/// Kho video's NowPlayingBar sits above the bottom bar while the device plays (design 2026-11-29.17).
 Widget homeShell({required int index, required ValueChanged<int> onSelect, required Widget child}) => ViewModelHost(
-      create: (c) => HomeViewModel(toggleSkill: c.read<ToggleSkillUseCase>(), device: c.read<DeviceRepository>()),
-      builder: (_, vm) => ListenableBuilder(
-        listenable: vm,
-        builder: (_, _) => HomeShell(waiting: vm.waiting, badge: vm.badge, index: index, onSelect: onSelect, child: child),
+      create: (c) => HomeViewModel(device: c.read<DeviceRepository>()),
+      builder: (_, vm) => ViewModelHost(
+        create: (c) => VideoTabViewModel(
+          videos: c.read<VideoLibraryUseCase>(),
+          playback: c.read<VideoPlaybackUseCase>(),
+          device: c.read<DeviceRepository>(),
+        ),
+        builder: (_, video) => ListenableBuilder(
+          listenable: vm,
+          builder: (_, _) => HomeShell(
+            waiting: vm.waiting,
+            badge: vm.badge,
+            index: index,
+            onSelect: onSelect,
+            player: _ShellPlayer(video: video),
+            child: child,
+          ),
+        ),
       ),
     );
+
+/// The NowPlayingBar of the shell: its video list loaded once (the bar shows the playing video's title / thumbnail).
+class _ShellPlayer extends StatefulWidget {
+  const _ShellPlayer({required this.video});
+
+  final VideoTabViewModel video;
+
+  @override
+  State<_ShellPlayer> createState() => _ShellPlayerState();
+}
+
+class _ShellPlayerState extends State<_ShellPlayer> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(widget.video.load);
+  }
+
+  @override
+  Widget build(BuildContext context) => NowPlayingBar(viewModel: widget.video);
+}

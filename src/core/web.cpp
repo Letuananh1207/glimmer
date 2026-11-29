@@ -37,7 +37,6 @@
 #include "vendor_status.h"
 #include "attention.h"
 #include "attention_json.h"
-#include "skill_core.h"
 #include "photos.h"
 #include "cursor.h"
 #include "mines_core.h"
@@ -65,7 +64,6 @@ extern int         mainTotalCount();
 extern void        mainTriggerRefresh();
 extern const char* mainEnabledChannelName(int idx);
 extern const ClaudeData* mainClaudeData();
-extern const CodexData*  mainCodexData();
 extern bool        mainNightFace();
 extern uint32_t    mainHeapRefusals();
 extern uint32_t    mainMinMaxBlock();
@@ -203,16 +201,19 @@ static void handleApiState() {
     d[F("reset_reason")]        = ESP.getResetReason();
     d[F("build")]               = __DATE__ " " __TIME__;
     d[F("active_channel")]      = mainActiveChannelName();
-    // Skills: every one this firmware has + the enabled ones (taskbar buttons, R-SK-1/2). "skill"
-    // = the first enabled, for apps before 2026-11-25.3 (they hide the switch without it, R-SK-4).
+    // 2026-11-29: no skill packs any more — every program is always there. Still reported for apps
+    // before that (all on; "agent" only with a Claude key, as the Claude programs).
     {
-        const char* on = pSettings ? pSettings->skillsOn.c_str() : Skill::kDefaultOn;
-        d[F("skill")] = Skill::first(on);
+        const bool claude = pSettings && !pSettings->claudeKey.isEmpty();
+        d[F("skill")] = claude ? F("agent") : F("photo");
         JsonArray sk = d[F("skills")].to<JsonArray>();
-        for (int i = 0; i < Skill::kCount; i++) sk.add(Skill::kAll[i]);
         JsonArray so = d[F("skills_on")].to<JsonArray>();
-        for (int i = 0; i < Skill::kCount; i++)
-            if (Skill::inList(on, Skill::kAll[i])) so.add(Skill::kAll[i]);
+        sk.add(F("agent"));
+        if (claude) so.add(F("agent"));
+        sk.add(F("photo"));   so.add(F("photo"));
+        sk.add(F("weather")); so.add(F("weather"));
+        sk.add(F("clock"));   so.add(F("clock"));
+        sk.add(F("fun"));     so.add(F("fun"));
     }
     d[F("night_face")]          = mainNightFace();
     // App remote control (design 2026-11-26.5): rotation paused (temporary), backlight
@@ -376,7 +377,6 @@ static void handleApiState() {
     d[F("wallpaper")]           = Wallpaper::present();
     d[F("next_fetch_s")]        = mainNextFetchInMs() / 1000;
     d[F("claude_configured")]   = pSettings && !pSettings->claudeKey.isEmpty();
-    d[F("codex_configured")]    = pSettings && !pSettings->codexToken.isEmpty();
     d[F("weather_configured")]  = pSettings && Weather::configured(*pSettings);
     // Diagnostics for the cold-boot Claude parse failure.
     d[F("claude_http")]         = Api::lastClaudeHttp();
@@ -447,18 +447,14 @@ static void handleApiState() {
     // Per-source fetch health.
     JsonObject src = d[F("sources")].to<JsonObject>();
     const ClaudeData* cl = mainClaudeData();
-    const CodexData*  cx = mainCodexData();
     JsonObject jcl = src[F("claude")].to<JsonObject>();
-    JsonObject jcx = src[F("codex")].to<JsonObject>();
     sourceJson(jcl, Api::claudePolicy(), cl->valid, cl->err);
-    sourceJson(jcx, Api::codexPolicy(),  cx->valid, cx->err);
     credJson(jcl, cl->cred, 0, cl->resets);
-    credJson(jcx, cx->cred, cx->jwtExp, cx->resets);
     const WeatherData& w = Weather::snapshot();
     sourceJson(src[F("weather")].to<JsonObject>(), Weather::policy(), w.valid, w.err);
     if (pSettings && pSettings->showStatus) {
         JsonObject vs = d[F("vendor_status")].to<JsonObject>();
-        const char* names[VendorStatus::COUNT] = {"claude", "openai"};
+        const char* names[VendorStatus::COUNT] = {"claude"};
         for (int i = 0; i < VendorStatus::COUNT; i++) {
             const VendorStatus::Info& in = VendorStatus::get((VendorStatus::Vendor)i);
             JsonObject o = vs[names[i]].to<JsonObject>();
@@ -478,21 +474,16 @@ static void handleApiGetSettings() {
     d[F("wifiSSID")]      = s.wifiSSID;
     d[F("wifiPass")]      = maskSecret(s.wifiPass);
     d[F("claudeKey")]     = maskSecret(s.claudeKey);
-    d[F("codexToken")]    = maskSecret(s.codexToken);
-    d[F("codexDeviceId")]    = s.codexDeviceId;
-    d[F("codexModelLabel")]  = s.codexModelLabel;
     d[F("apiToken")]      = maskSecret(s.apiToken);
     d[F("refreshMin")]    = s.refreshMin;
     d[F("channelSec")]    = s.channelSec;
     d[F("brightness")]    = s.brightness;
     d[F("tzMinutes")]     = s.tzMinutes;
     d[F("showClaude")]    = s.showClaude;
-    d[F("showCodex")]     = s.showCodex;
     d[F("showWeather")]   = s.showWeather;
     d[F("showHome")]      = s.showHome;
     d[F("showClock")]     = s.showClock;
     d[F("showForecast")]  = s.showForecast;
-    d[F("showAiDash")]    = s.showAiDash;
     d[F("showInfo")]      = s.showInfo;
     d[F("showTrend")]     = s.showTrend;
     d[F("showAgents")]    = s.showAgents;
@@ -500,7 +491,6 @@ static void handleApiGetSettings() {
     d[F("showStatus")]    = s.showStatus;
     d[F("autoRotate")]    = s.autoRotate;
     d[F("claudeWeeklyHero")] = s.claudeWeeklyHero;
-    d[F("codexWeeklyHero")]  = s.codexWeeklyHero;
     d[F("clock24h")]      = s.clock24h;
     d[F("invertDisplay")] = s.invertDisplay;
     d[F("wallpaperMode")] = s.wallpaperMode;
@@ -522,12 +512,6 @@ static void handleApiGetSettings() {
     d[F("approvalTtlMin")] = s.approvalTtlMin;
     d[F("agentDoneCards")] = s.agentDoneCards;
     d[F("agentNightShow")] = s.agentNightShow;
-    d[F("skill")]          = Skill::first(s.skillsOn.c_str());
-    {
-        JsonArray so = d[F("skillsOn")].to<JsonArray>();
-        for (int i = 0; i < Skill::kCount; i++)
-            if (Skill::inList(s.skillsOn.c_str(), Skill::kAll[i])) so.add(Skill::kAll[i]);
-    }
     String out; serializeJson(d, out);
     server.send(200, "application/json", out);
 }
@@ -542,9 +526,6 @@ static void applyIfPresent(Settings& s, JsonDocument& d) {
     applyStr("wifiSSID",      s.wifiSSID);
     applyStr("wifiPass",      s.wifiPass);
     applyStr("claudeKey",     s.claudeKey);
-    applyStr("codexToken",    s.codexToken);
-    applyStr("codexDeviceId",    s.codexDeviceId);
-    applyStr("codexModelLabel",  s.codexModelLabel);
     applyStr("apiToken",      s.apiToken);
     applyStr("userName",      s.userName);
 
@@ -596,12 +577,10 @@ static void applyIfPresent(Settings& s, JsonDocument& d) {
     applyBool("agentNightShow", s.agentNightShow);
     applyU8 ("nightBright", s.nightBright, 1, 100);
     applyBool("showClaude",   s.showClaude);
-    applyBool("showCodex",    s.showCodex);
     applyBool("showWeather",  s.showWeather);
     applyBool("showHome",     s.showHome);
     applyBool("showClock",    s.showClock);
     applyBool("showForecast", s.showForecast);
-    applyBool("showAiDash",   s.showAiDash);
     applyBool("showInfo",     s.showInfo);
     applyBool("showTrend",    s.showTrend);
     applyBool("showAgents",   s.showAgents);
@@ -609,7 +588,6 @@ static void applyIfPresent(Settings& s, JsonDocument& d) {
     applyBool("showStatus",   s.showStatus);
     applyBool("autoRotate",   s.autoRotate);
     applyBool("claudeWeeklyHero", s.claudeWeeklyHero);
-    applyBool("codexWeeklyHero",  s.codexWeeklyHero);
     applyBool("clock24h",     s.clock24h);
     applyBool("invertDisplay",s.invertDisplay);
     applyU8 ("wallpaperMode", s.wallpaperMode, 0, 3);   // P-2026-11-28.30: 0 (Không), 1 Đồi xanh, 2 your photo,
@@ -624,22 +602,6 @@ static void applyIfPresent(Settings& s, JsonDocument& d) {
     applyFloat("weatherLat", s.weatherLat);
     applyFloat("weatherLon", s.weatherLon);
     applyStr("weatherPlace", s.weatherPlace);   // the app sends it with its location (P-2026-11-26.17)
-    // Enabled skills (R-SK-1): known ids only; an empty result is ignored (at least one stays on).
-    if (d[F("skillsOn")].is<JsonArray>()) {
-        String in;
-        for (JsonVariant v : d[F("skillsOn")].as<JsonArray>())
-            if (v.is<const char*>()) { in += v.as<const char*>(); in += ','; }
-        char on[48];
-        Skill::normalise(in.c_str(), on, sizeof(on), false);
-        if (on[0]) s.skillsOn = on;
-    } else if (d[F("skill")].is<const char*>() && Skill::known(d[F("skill")].as<const char*>())
-               && !Skill::inList(s.skillsOn.c_str(), d[F("skill")].as<const char*>())) {
-        // An app before 2026-11-25.3 picking a skill: turn it on, leave the others.
-        String in = s.skillsOn + "," + d[F("skill")].as<const char*>();
-        char on[48];
-        Skill::normalise(in.c_str(), on, sizeof(on), false);
-        if (on[0]) s.skillsOn = on;
-    }
 }
 
 static void handleApiPostSettings() {
@@ -764,7 +726,7 @@ static void handlePushClear() {
     sendJson(200, r);
 }
 
-// POST /hook?agent=claude|codex — a TRIMMED agent hook event, sent by
+// POST /hook?agent=claude — a TRIMMED agent hook event, sent by
 // tools/agents/glimmer-hook.sh: {event, type, session, cwd, tool, detail,
 // message}. Never post raw hook JSON here — a PostToolUse event carries the
 // whole tool output, far beyond this device's RAM. Always answers 200 {} so
@@ -793,14 +755,13 @@ static void handleHook() {
         char proj[24];
         Attention::basename(e.cwd, proj, sizeof(proj));
         if (!proj[0]) Attention::copyStr(proj, sizeof(proj), Attention::agentName(agent));
-        Notes::add(agent == Attention::AGENT_CODEX ? "Codex" : agent == Attention::AGENT_CLAUDE ? "Claude" : "Agent",
+        Notes::add(agent == Attention::AGENT_CLAUDE ? "Claude" : "Agent",
                    proj, e.message);
     }
-    Attention::Item it, extra;
+    Attention::Item it;
     switch (Attention::fromHook(agent, e, mainAgentDoneCards(), mainApprovalTtlS(),
-                                AttentionQueue::now(), it, &extra)) {
+                                AttentionQueue::now(), it)) {
         case Attention::HOOK_UPSERT:
-            if (extra.used) AttentionQueue::put(extra);
             AttentionQueue::put(it);
             break;
         case Attention::HOOK_CLEAR:  AttentionQueue::clear(it.id); break;
@@ -852,7 +813,7 @@ static void handleMcp() {
         prop("body",     "string",  F("Optional detail line, <= 39 chars"));
         prop("kind",     "string",  F("approval | input | error | warning | success | progress | info"));
         prop("id",       "string",  F("Stable id: re-send it to update the card in place, or to clear it"));
-        prop("agent",    "string",  F("claude | codex | other (tag on the card)"));
+        prop("agent",    "string",  F("claude | other (tag on the card)"));
         prop("project",  "string",  F("Repo / project name, <= 15 chars"));
         prop("progress", "integer", F("0-100, draws a progress bar"));
         prop("ttl_s",    "integer", F("Seconds until it disappears; 0 = until cleared (max 86400)"));
@@ -888,7 +849,7 @@ static void handleMcp() {
         JsonObject s3 = t3[F("inputSchema")].to<JsonObject>();
         s3[F("type")] = F("object");
         s3[F("properties")]["name"]["type"] = F("string");
-        s3[F("properties")]["name"]["description"] = F("Channel name, e.g. Claude, Codex, Weather, Trend");
+        s3[F("properties")]["name"]["description"] = F("Channel name, e.g. Claude, Weather, Trend");
         s3[F("required")].to<JsonArray>().add("name");
 
         // next_channel
@@ -977,7 +938,7 @@ static void handleMcp() {
     server.send(200, "application/json", out);
 }
 
-// ── Photos (skill `photo`) ──────────────────────────────────────────────────
+// ── Photos ──────────────────────────────────────────────────
 
 static void handlePhotoList() {
     JsonDocument d;

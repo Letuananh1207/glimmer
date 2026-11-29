@@ -85,6 +85,8 @@ class VideoTabViewModel extends ChangeNotifier with SafeNotifier {
   void _notify() => notifyListeners();
 
   void _onPlayback() {
+    // Another screen added the video that plays now (the shell's bar has its own list): load it.
+    if (playback.id != 0 && _items != null && playing == null && !_loading) unawaited(load());
     final on = playback.state == PlayState.play;
     if (on && _tick == null) {
       _tick = Timer.periodic(

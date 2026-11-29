@@ -114,35 +114,6 @@ inline void claudeGrants(JsonVariantConst d, ResetGrant& out) {
     }
 }
 
-// ── chatgpt.com /backend-api/wham/rate-limit-reset-credits ──────────────────
-// available_count is authoritative for how many; the earliest available
-// credit's expires_at says when the first one is lost.
-inline void codexResetsFilter(JsonDocument& f) {
-    f["available_count"] = true;
-    JsonObject c = f["credits"][0].to<JsonObject>();
-    c["status"] = true;
-    c["expires_at"] = true;
-    c["title"] = true;
-}
-
-inline bool codexResets(JsonVariantConst d, ResetGrant& out) {
-    out = ResetGrant{};
-    if (d["available_count"].isNull() && d["credits"].isNull()) return false;
-    int left = d["available_count"] | 0;
-    time_t earliest = 0;
-    const char* title = "";
-    int counted = 0;
-    for (JsonObjectConst c : d["credits"].as<JsonArrayConst>()) {
-        if (strcmp(c["status"] | "", "available") != 0) continue;
-        counted++;
-        time_t ends = TimeUtil::parseIso8601(c["expires_at"] | "");
-        if (ends && (!earliest || ends < earliest)) { earliest = ends; title = c["title"] | ""; }
-    }
-    if (d["available_count"].isNull()) left = counted;
-    if (left > 0) takeGrant(out, left, earliest, true, title);
-    return true;
-}
-
 // Returns false when the payload carries neither the session nor the weekly
 // window (unrecognised shape) — out is then left with valid=false.
 inline bool claude(JsonVariantConst d, ClaudeData& out) {
@@ -199,74 +170,6 @@ inline bool claude(JsonVariantConst d, ClaudeData& out) {
     }
     claudeGrants(d, out.resets);
     return out.sessionPct >= 0 || out.weeklyPct >= 0;
-}
-
-// ── chatgpt.com /backend-api/wham/usage ─────────────────────────────────────
-
-inline void codexWindowFilter(JsonObject w) {
-    w["used_percent"] = true;
-    w["reset_at"] = true;
-    w["limit_window_seconds"] = true;
-}
-
-inline void codexFilter(JsonDocument& f) {
-    codexWindowFilter(f["rate_limit"]["primary_window"].to<JsonObject>());
-    codexWindowFilter(f["rate_limit"]["secondary_window"].to<JsonObject>());
-    JsonObject a = f["additional_rate_limits"][0].to<JsonObject>();
-    a["limit_name"] = true;
-    codexWindowFilter(a["rate_limit"]["primary_window"].to<JsonObject>());
-    f["credits"]["has_credits"] = true;
-    f["credits"]["balance"] = true;
-}
-
-// Codex dropped the 5-hour window (2026-07): a single weekly primary_window
-// and a null secondary_window. Only the primary is required; with no real
-// secondary, the first per-model additional limit (e.g. Codex-Spark) fills
-// the second row. Returns false when primary_window is missing.
-inline bool codex(JsonVariantConst d, CodexData& out) {
-    JsonVariantConst pw = d["rate_limit"]["primary_window"];
-    if (pw.isNull()) return false;
-    out.primaryPct    = remaining(pw["used_percent"].as<float>());
-    out.primaryReset  = (time_t)pw["reset_at"].as<long>();
-    out.primaryWinSec = pw["limit_window_seconds"].as<long>();
-
-    out.secondaryTag[0] = '\0';
-    JsonVariantConst sw = d["rate_limit"]["secondary_window"];
-    if (!sw.isNull()) {
-        out.secondaryPct    = remaining(sw["used_percent"].as<float>());
-        out.secondaryReset  = (time_t)sw["reset_at"].as<long>();
-        out.secondaryWinSec = sw["limit_window_seconds"].as<long>();
-    } else {
-        out.secondaryPct = -1.0f; out.secondaryReset = 0; out.secondaryWinSec = 0;
-        for (JsonVariantConst a : d["additional_rate_limits"].as<JsonArrayConst>()) {
-            JsonVariantConst apw = a["rate_limit"]["primary_window"];
-            if (apw.isNull()) continue;
-            out.secondaryPct    = remaining(apw["used_percent"].as<float>());
-            out.secondaryReset  = (time_t)apw["reset_at"].as<long>();
-            out.secondaryWinSec = apw["limit_window_seconds"].as<long>();
-            // Short tag from the last '-' segment of limit_name, uppercased.
-            const char* ln  = a["limit_name"] | "";
-            const char* seg = strrchr(ln, '-');
-            seg = seg ? seg + 1 : ln;
-            size_t j = 0;
-            for (; seg[j] && j < sizeof(out.secondaryTag) - 1; j++) {
-                char c = seg[j];
-                if (c >= 'a' && c <= 'z') c -= 32;
-                out.secondaryTag[j] = c;
-            }
-            out.secondaryTag[j] = '\0';
-            break;
-        }
-    }
-
-    if (d["credits"]["has_credits"] | false) {
-        JsonVariantConst bal = d["credits"]["balance"];
-        out.creditsRemain = bal.is<const char*>() ? (float)atof(bal.as<const char*>())
-                                                  : bal.as<float>();
-    } else {
-        out.creditsRemain = -1.0f;
-    }
-    return true;
 }
 
 }  // namespace UsageParse

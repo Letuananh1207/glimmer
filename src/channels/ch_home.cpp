@@ -10,7 +10,7 @@
 //   y 0..213   wallpaper 240×214 at (0, 0) — no window, no title bar
 //   icons      P-2026-11-29.44 XP-DeskXP (XPCore::deskIcons): the system icons
 //              Tài liệu của tôi · Máy tính · Nơi mạng 32×28 at (cx − 16, y), then
-//              the shortcuts Claude (Clawd ×2 at (cx − 18, y + 1)) / Codex 32×23
+//              the Claude shortcut (Clawd ×2 at (cx − 18, y + 1); a display with a Claude key)
 //              with XP's shortcut arrow 9×9 at (icon left, y + 13 / 14); Thùng
 //              rác in the corner. Columns cx 40 / 112, rows y 4 / 64 / 116 / 166.
 //   labels     JBMono-11 white TC (cx, y + 31 system / + 24 others), black
@@ -107,7 +107,6 @@ static void labelText(int i, const ChannelCtx&, char* out, size_t n) {
     const int p = s_icons[i].prog;
     PGM_P t = PSTR("Thùng rác");
     if (p == XPCore::PROG_CLAUDE) t = PSTR("Claude");
-    else if (p == XPCore::PROG_CODEX) t = PSTR("Codex");
     else if (p == XPCore::kDeskDocs) t = PSTR("Tài liệu của tôi");     // P-2026-11-29.44
     else if (p == XPCore::kDeskComputer) t = PSTR("Máy tính");
     else if (p == XPCore::kDeskNet) t = PSTR("Nơi mạng");
@@ -198,9 +197,6 @@ static void drawIcon(int i) {
     if (p == XPCore::PROG_CLAUDE) {                // Clawd orange, black eyes; XP's shortcut arrow (P-2026-11-29.44)
         XP::drawIcon(XPCore::ICON_CLAWD, cx - 18, y + 1, 2, sel ? SELECT_CLAWD : Display::CLAWD_ORANGE);
         DESK_RUNS(XpIcons, Shortcut, cx - 18, y + 13);
-    } else if (p == XPCore::PROG_CODEX) {          // Command Prompt + the arrow
-        DESK_RUNS(DeskIcons, Codex, cx - 16, y);
-        DESK_RUNS(XpIcons, Shortcut, cx - 16, y + 14);
     } else if (p == XPCore::kDeskDocs) {           // P-2026-11-29.44: My Documents, My Computer, My Network Places
         DESK_RUNS(XpIcons, DeskDocs, cx - 16, y);
     } else if (p == XPCore::kDeskComputer) {
@@ -217,7 +213,7 @@ static void drawIcon(int i) {
 // ── Full repaint ──
 
 void chHomeDraw(const ChannelCtx& ctx) {
-    s_iconN = XPCore::deskIcons(ctx.settings->skillsOn.c_str(), s_icons);
+    s_iconN = XPCore::deskIcons(s_icons);
     s_sel = mainSelectedIcon();
     // Label texts and bands first (the font is needed to measure them).
     char text[kLabels][24];
