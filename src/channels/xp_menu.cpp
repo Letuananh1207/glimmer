@@ -110,6 +110,11 @@ void arrow(int x, int y, uint16_t c) {
 
 // [hover] = the lit item (R-DK-18/19, as XP: xpSelect bar inside the frame,
 // white text; a dim item keeps its grey), counted without separators.
+// L-13: another item lit repaints only that row and the one that was lit ([s_onlyA] / [s_onlyB]; −2 = every row and
+// the separators) — the whole menu repainted at each pointer step blinked, its sub-menu over it most.
+int s_onlyA = -2, s_onlyB = -2;
+inline bool skipItem(int item) { return s_onlyA != -2 && item != s_onlyA && item != s_onlyB; }
+
 void rows(const Row* r, int n, int x, int y, int w, int hover) {
     int iy = y + kMenuPad;
     int item = 0;
@@ -117,10 +122,11 @@ void rows(const Row* r, int n, int x, int y, int w, int hover) {
         Row row;
         memcpy_P(&row, &r[i], sizeof(row));      // tables live in flash (the window menu's is on the stack: fine)
         if (!row.label) {
-            tft.drawFastHLine(x + 2, iy + 3, w - 4, MENU_BORDER);
+            if (s_onlyA == -2) tft.drawFastHLine(x + 2, iy + 3, w - 4, MENU_BORDER);
             iy += kMenuSepH;
             continue;
         }
+        if (skipItem(item)) { item++; iy += kMenuItemH; continue; }
         const bool lit = item++ == hover;
         const uint16_t bg = lit ? SELECT : WHITE;
         const uint16_t c = row.dim ? MENU_BORDER : lit ? WHITE : BLACK;
@@ -274,15 +280,18 @@ void dot(int x, int y, uint16_t c) {
 }
 
 void dropBox(const Drop::Built& b, int prog, int hover) {
-    tft.fillRect(b.x, b.y, b.w, b.h, MENU_BORDER);
-    tft.fillRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, WHITE);
+    if (s_onlyA == -2) {
+        tft.fillRect(b.x, b.y, b.w, b.h, MENU_BORDER);
+        tft.fillRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, WHITE);
+    }
     int iy = b.y + kMenuPad, item = 0;
     for (int r = 0; r < b.n; r++) {
         if (b.label[r] == Drop::L_SEP) {
-            tft.drawFastHLine(b.x + 2, iy + 3, b.w - 4, MENU_BORDER);
+            if (s_onlyA == -2) tft.drawFastHLine(b.x + 2, iy + 3, b.w - 4, MENU_BORDER);
             iy += kMenuSepH;
             continue;
         }
+        if (skipItem(item)) { item++; iy += kMenuItemH; continue; }
         const uint8_t f = b.flags[r];
         const bool lit = item++ == hover;   // dim items light too (XP), white on xpSelect
         const uint16_t bg = lit ? SELECT : WHITE, c = lit ? WHITE : (f & Drop::DIM) ? MENU_BORDER : BLACK;
@@ -372,6 +381,8 @@ void dropRects(const Control::Menu& m, int16_t r[3][4]) {
 
 
 
+void body(const Control::Menu& m, int x, int y, int w, int h);
+
 void draw(const Control::Menu& m) {
     if (m.kind == MENU_NONE) return;
     if (m.kind == MENU_DROP) { drop(m); return; }
@@ -380,15 +391,46 @@ void draw(const Control::Menu& m) {
     const int w = menuW(m.kind), h = menuH(m.kind);
     tft.fillRect(x, y, w, h, MENU_BORDER);
     tft.fillRect(x + 1, y + 1, w - 2, h - 2, WHITE);
-    if (m.kind == MENU_DESKTOP || m.kind == MENU_TASKBAR) {
-        if (m.kind == MENU_DESKTOP) rows(kDesktop, sizeof(kDesktop) / sizeof(kDesktop[0]), x, y, w, m.hover);
-        else rows(kTaskbar, sizeof(kTaskbar) / sizeof(kTaskbar[0]), x, y, w, m.hover);
-        if (m.folder >= 0) {   // P-2026-11-29.40: Sắp xếp biểu tượng ▸ / Thanh công cụ ▸
-            const Drop::Built p = Drop::ctxParent(x, y, w);
-            dropBox(Drop::build(m.folder, mainDropCtx(), &p), PROG_NONE, m.fitem);
+    body(m, x, y, w, h);
+    if ((m.kind == MENU_DESKTOP || m.kind == MENU_TASKBAR) && m.folder >= 0) {   // P-.40: its ▸ sub-menu
+        const Drop::Built p = Drop::ctxParent(x, y, w);
+        dropBox(Drop::build(m.folder, mainDropCtx(), &p), PROG_NONE, m.fitem);
+    }
+}
+
+// L-13: the same menu, another item lit — only the rows that changed repaint (a sub-menu that opened: drawn whole).
+void relight(const Control::Menu& was, const Control::Menu& m) {
+    const bool sameSub = was.folder == m.folder;
+    if (m.kind == MENU_DROP) {
+        const Drop::Ctx c = mainDropCtx();
+        const Drop::Built b = Drop::build(m.drop, c);
+        const int prog = Drop::progOf(m.drop);
+        if (was.hover != m.hover) { s_onlyA = was.hover; s_onlyB = m.hover; dropBox(b, prog, m.hover); s_onlyA = s_onlyB = -2; }
+        if (m.folder >= 0) {
+            const Drop::Built sb = Drop::build(m.folder, c, &b);
+            if (sameSub && was.hover == m.hover) { s_onlyA = was.fitem; s_onlyB = m.fitem; }
+            dropBox(sb, prog, m.fitem);
+            s_onlyA = s_onlyB = -2;
         }
         return;
     }
+    if (m.kind == MENU_WINDOW) { draw(m); return; }   // its "Alt+F4" sits beside the rows
+    int x = m.x, y = m.y;
+    menuClamp(m.kind, x, y);
+    const int w = menuW(m.kind), h = menuH(m.kind);
+    if (was.hover != m.hover) { s_onlyA = was.hover; s_onlyB = m.hover; body(m, x, y, w, h); s_onlyA = s_onlyB = -2; }
+    if ((m.kind == MENU_DESKTOP || m.kind == MENU_TASKBAR) && m.folder >= 0) {
+        const Drop::Built p = Drop::ctxParent(x, y, w);
+        if (sameSub && was.hover == m.hover) { s_onlyA = was.fitem; s_onlyB = m.fitem; }
+        dropBox(Drop::build(m.folder, mainDropCtx(), &p), PROG_NONE, m.fitem);
+        s_onlyA = s_onlyB = -2;
+    }
+}
+
+// The menu's rows (no frame), kind by kind.
+void body(const Control::Menu& m, int x, int y, int w, int h) {
+    if (m.kind == MENU_DESKTOP) { rows(kDesktop, sizeof(kDesktop) / sizeof(kDesktop[0]), x, y, w, m.hover); return; }
+    if (m.kind == MENU_TASKBAR) { rows(kTaskbar, sizeof(kTaskbar) / sizeof(kTaskbar[0]), x, y, w, m.hover); return; }
     if (m.kind == MENU_FILE_PHOTO) {
         rows(kFilePhoto, sizeof(kFilePhoto) / sizeof(kFilePhoto[0]), x, y, w, m.hover);
         return;

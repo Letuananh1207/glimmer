@@ -308,6 +308,9 @@ inline Built build(int m, const Ctx& c, const Built* parent = nullptr) {
         b.x = (int16_t)(right + b.w <= 236 ? right : left >= 2 ? left : 240 - parent->x - parent->w >= parent->x
                                                                          ? 236 - b.w : 2);
         b.y = (int16_t)(itemTop(*parent, pi) - 2);
+        // L-14: kept above the taskbar (bottom ≤ 213) — XP moves a sub-menu up to fit the screen.
+        if (b.y + b.h > 214) b.y = (int16_t)(214 - b.h);
+        if (b.y < 0) b.y = 0;
     } else {
         const Bar bar = barOf(s.prog);
         int x = bar.n ? XPCore::menuBarX(bar.chars, s.bar) : 2;

@@ -498,12 +498,14 @@ static void relightMenu(const Control::Menu& was) {
         int16_t r[4];   // P-2026-11-29.40: the sub-menu went: only its box repaints (the menu drawn with it)
         XPMenu::ctxSubRect(was, r);
         if (r[2]) repaintRect(r[0], r[1], r[2], r[3]);
-        XPMenu::draw(now);
+        XPMenu::relight(was, now);   // L-13: the rows that changed outside it
     } else if (now.kind == XPCore::MENU_DROP && was.folder >= 0 && was.folder != now.folder) {
         int16_t r[3][4];   // P-2026-11-29.37: the sub-menu went: only its box repaints (the menu drawn with it)
         XPMenu::dropRects(was, r);
         repaintRect(r[1][0], r[1][1], r[1][2], r[1][3]);
-        XPMenu::draw(now);
+        XPMenu::relight(was, now);
+    } else if (XPCore::contextMenu(now.kind) || now.kind == XPCore::MENU_DROP) {
+        XPMenu::relight(was, now);   // L-13: only the rows that changed (the whole menu blinked)
     } else XPMenu::draw(now);
 }
 

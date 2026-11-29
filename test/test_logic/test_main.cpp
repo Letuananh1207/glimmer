@@ -1827,6 +1827,11 @@ void test_props() {
     const Drop::Built ar = Drop::build(Drop::M_DESK_ARRANGE, c, &par);
     TEST_ASSERT_EQUAL(106, ar.x); TEST_ASSERT_EQUAL(30, ar.y); TEST_ASSERT_EQUAL(137, ar.h);
     TEST_ASSERT_TRUE(ar.flags[Drop::rowOf(ar, 6)] & Drop::CHECK);      // ✓ Hiện biểu tượng
+    // L-14: a desktop menu low on the screen → its sub-menu moves up, bottom ≤ 213 (it went over the taskbar).
+    const Drop::Built low = Drop::ctxParent(74, 87, 166);
+    const Drop::Built arLow = Drop::build(Drop::M_DESK_ARRANGE, c, &low);
+    TEST_ASSERT_EQUAL(214 - 137, arLow.y);
+    TEST_ASSERT_TRUE(arLow.y + arLow.h <= 214);
     const Drop::Built par2 = Drop::ctxParent(62, 35, 177);
     TEST_ASSERT_EQUAL(2, Drop::build(Drop::M_BAR_TOOLBARS, c, &par2).x);
     Scene d = deskScene("agent,weather,clock");
