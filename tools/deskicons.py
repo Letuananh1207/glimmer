@@ -72,6 +72,15 @@ SETS = [
         # P-2026-11-29.45 XP-Run: Chạy 16 (Start) / 32 (the box), the error 32, the magnifier 16 (Tìm kiếm).
         ("Run16", 156, 164, "XP-Start-RunSearch.dc.html"), ("Search16", 156, 143, "XP-Start-RunSearch.dc.html"),
         ("Run32", 16, 78, "XP-Run.dc.html"), ("Err32", 18, 100, "XP-Run-Error.dc.html"),
+        # P-2026-11-29.46 XP-WMP: Media Player 16, a video 16, Video của tôi 32×23, the round buttons (Phát 24, small 18)
+        # and their glyphs, the speaker, the warning 32 (Không kết nối được).
+        ("Wmp16", 4, 3, "XP-WMP-Playing.dc.html"), ("Video16", 6, 44, "XP-WMP-Library.dc.html"),
+        ("VideoDir", 10, 116, "XP-Explorer-DocsVideo.dc.html"),
+        ("PlayBtn", 6, 189, "XP-WMP-Playing.dc.html"), ("PauseGlyph", 16, 197, "XP-WMP-Playing.dc.html"),
+        ("PlayGlyph", 16, 197, "XP-WMP-Paused.dc.html"), ("SmallBtn", 36, 192, "XP-WMP-Playing.dc.html"),
+        ("StopGlyph", 43, 199, "XP-WMP-Playing.dc.html"), ("PrevGlyph", 65, 198, "XP-WMP-Playing.dc.html"),
+        ("NextGlyph", 87, 198, "XP-WMP-Playing.dc.html"), ("Speaker", 150, 197, "XP-WMP-Playing.dc.html"),
+        ("Warn32", 18, 74, "XP-WMP-NoPhone.dc.html"),
     ]),
 ]
 

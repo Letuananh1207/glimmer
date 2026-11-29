@@ -19,7 +19,8 @@
 
 namespace ExplorerCore {
 
-enum Place : uint8_t { PLACE_COMPUTER, PLACE_PHOTOS, PLACE_TRASH, PLACE_DOCS, PLACE_NET, PLACE_COUNT };
+// P-2026-11-29.46: PLACE_VIDEOS = Tài liệu của tôi › Video của tôi (the app's videos, XPExplorerVideos).
+enum Place : uint8_t { PLACE_COMPUTER, PLACE_PHOTOS, PLACE_TRASH, PLACE_DOCS, PLACE_NET, PLACE_VIDEOS, PLACE_COUNT };
 enum Confirm : uint8_t { CONFIRM_NONE, CONFIRM_DELETE, CONFIRM_EMPTY, CONFIRM_PURGE };   // PURGE: one bin row
 // What Có in the confirm box does (mainSetExplorer's [what]).
 inline const char* confirmWhat(uint8_t c) {
@@ -69,10 +70,13 @@ inline View goForward(View v) {
 inline bool upToDesktop(uint8_t place) { return place == PLACE_DOCS || place == PLACE_NET; }
 inline View goUp(View v) {
     if (v.place == PLACE_COMPUTER || upToDesktop(v.place)) return v;
-    return go(v, v.place == PLACE_PHOTOS ? PLACE_DOCS : PLACE_COMPUTER);
+    return go(v, v.place == PLACE_PHOTOS || v.place == PLACE_VIDEOS ? PLACE_DOCS : PLACE_COMPUTER);
 }
-// The items a place lists by rows (Tài liệu của tôi: Ảnh của tôi, Ghi chú; Kết nối mạng: Kết nối không dây).
-inline int rowItems(uint8_t place) { return place == PLACE_DOCS ? 2 : place == PLACE_NET ? 1 : 0; }
+// The items a place lists by rows (Tài liệu của tôi: Ảnh của tôi, Video của tôi, Ghi chú; Kết nối mạng: Kết nối không
+// dây).
+inline int rowItems(uint8_t place) { return place == PLACE_DOCS ? 3 : place == PLACE_NET ? 1 : 0; }
+// Video của tôi's rows (P-2026-11-29.46): 18 tall from y 85 in the list (6, 66, 228×128), 6 shown.
+constexpr int kVidRowY = 85, kVidRowH = 18, kVidRows = 6;
 // ↑ ↓ among those rows (nothing selected → the first).
 inline View moveRow(View v, int dy) {
     const int n = rowItems(v.place);
@@ -200,10 +204,19 @@ inline Hit hitAt(const View& v, int x, int y, int photos, int trash) {
         if (x >= 8 && x < 230 && y >= 144 && y < 170) return mk(HIT_OPEN_DOCS);
         return h;
     }
-    if (v.place == PLACE_DOCS) {   // P-2026-11-29.44 XP-Explorer-Docs: Ảnh của tôi (y 82…111), Ghi chú (112…147)
+    if (v.place == PLACE_DOCS) {   // P-2026-11-29.44 / .46: Ảnh của tôi (y 82…111), Video của tôi (112…147), Ghi chú
         if (y < 64 || y >= 196) return h;
         if (x >= 8 && x < 230 && y >= 82 && y < 112) return mk(HIT_ITEM, 0);
         if (x >= 8 && x < 230 && y >= 112 && y < 148) return mk(HIT_ITEM, 1);
+        if (x >= 8 && x < 230 && y >= 148 && y < 184) return mk(HIT_ITEM, 2);
+        return mk(HIT_ITEM, -1);
+    }
+    if (v.place == PLACE_VIDEOS) {   // P-2026-11-29.46: [photos] = the videos listed
+        if (y < 64 || y >= 196) return h;
+        if (x >= 7 && x < 233 && y >= kVidRowY && y < kVidRowY + kVidRowH * kVidRows) {
+            const int i = v.top + (y - kVidRowY) / kVidRowH;
+            return mk(HIT_ITEM, i < photos ? i : -1);
+        }
         return mk(HIT_ITEM, -1);
     }
     if (v.place == PLACE_NET) {    // XP-Explorer-Net: Kết nối không dây (9, 82, 211×44)

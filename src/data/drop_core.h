@@ -28,7 +28,7 @@ enum Label : uint8_t {
     L_TOOLBARS, L_STATUSBAR, L_THUMBS, L_DETAILS, L_GOTO, L_REFRESH,         // Xem
     L_FOLDEROPT,                                                             // Công cụ
     L_HELPSUPPORT, L_HELPTOPICS, L_ABOUT,                                    // Trợ giúp (L_ABOUT: + the program's name)
-    L_PLACE0, L_PLACE1, L_PLACE2, L_PLACE3, L_PLACE4,                        // ▾ Quay lại: L_PLACE0 + ExplorerCore::Place
+    L_PLACE0, L_PLACE1, L_PLACE2, L_PLACE3, L_PLACE4, L_PLACE5,              // ▾ Quay lại: L_PLACE0 + ExplorerCore::Place
     L_STANDARD, L_SCIENTIFIC, L_GROUP,                                       // Máy tính bỏ túi › Xem
     L_NEWTASK, L_EXIT_TM, L_ONTOP, L_MINONUSE, L_HIDEMIN,                    // Trình quản lý tác vụ
     L_REFRESHNOW, L_SPEED, L_COLUMNS,
@@ -40,6 +40,8 @@ enum Label : uint8_t {
     L_SORT_NAME, L_SORT_SIZE, L_SORT_TYPE, L_SORT_DATE, L_AUTO, L_GRID, L_SHOW_ICONS,   // P-.40 Sắp xếp biểu tượng ▸
     L_ADDRESS, L_LINKS, L_DESKBAR, L_QUICK,                                  //   Thanh công cụ ▸
     L_PICKGAME, L_REPLAY, L_STATS,                                           // P-.41 FreeCell › Trò chơi
+    L_OPENLIB, L_NOWPLAYING, L_LIBRARY, L_FULLSCREEN, L_PAUSE, L_PLAY, L_STOP, L_PREV, L_NEXT, L_REPEAT,   // P-.46 WMP
+    L_VOLUME, L_VOLUP, L_VOLDOWN, L_MUTE,
     L_COUNT,
     L_SEP = 0xFF,
 };
@@ -55,6 +57,7 @@ enum Menu : int8_t {
     M_MINES_GAME, M_MINES_HELP,
     M_DESK_ARRANGE, M_BAR_TOOLBARS,   // P-2026-11-29.40: sub-menus of the desktop / taskbar context menus
     M_FC_GAME, M_FC_HELP,             // P-2026-11-29.41: FreeCell
+    M_WMP_FILE, M_WMP_VIEW, M_WMP_PLAY, M_WMP_HELP, M_WMP_VOL,   // P-2026-11-29.46: Windows Media Player
     M_COUNT
 };
 
@@ -123,6 +126,17 @@ const uint8_t kRows[][2] DROP_PROGMEM = {
     {L_UNDO, 0}, {L_SEP, 0}, {L_EXIT, 0},
     // M_FC_HELP (151)
     {L_HELPTOPICS, 0}, {L_SEP, 0}, {L_ABOUT, 0},
+    // M_WMP_FILE (102): Mở thư viện · — · Đóng
+    {L_OPENLIB, 0}, {L_SEP, 0}, {L_CLOSE, 0},
+    // M_WMP_VIEW (116): • Đang phát / Thư viện · — · Toàn màn hình
+    {L_NOWPLAYING, 0}, {L_LIBRARY, 0}, {L_SEP, 0}, {L_FULLSCREEN, 0},
+    // M_WMP_PLAY (93): Tạm dừng / Phát (bold) · Dừng · — · Trước · Sau · — · ✓ Lặp lại · — · Âm lượng ▸
+    {L_PAUSE, BOLD}, {L_STOP, 0}, {L_SEP, 0}, {L_PREV, 0}, {L_NEXT, 0}, {L_SEP, 0}, {L_REPEAT, 0}, {L_SEP, 0},
+    {L_VOLUME, ARROW},
+    // M_WMP_HELP (186)
+    {L_HELPTOPICS, 0}, {L_SEP, 0}, {L_ABOUT, 0},
+    // M_WMP_VOL (88)
+    {L_VOLUP, 0}, {L_VOLDOWN, 0}, {L_MUTE, 0},
 };
 // Per menu: first row, row count, width, owner program, its menu-bar item (−1 = not a bar menu).
 struct Spec { uint8_t first, count, w; int8_t prog, bar; };
@@ -143,6 +157,9 @@ const Spec kSpecs[M_COUNT] DROP_PROGMEM = {
     {92, 10, 109, XPCore::PROG_MINES, 0},   {102, 3, 144, XPCore::PROG_MINES, 1},
     {105, 9, 130, XPCore::PROG_NONE, -1},   {114, 4, 130, XPCore::PROG_NONE, -1},
     {118, 10, 109, XPCore::PROG_FREECELL, 0}, {128, 3, 151, XPCore::PROG_FREECELL, 1},
+    {131, 3, 102, XPCore::PROG_MEDIA, 0},   {134, 4, 116, XPCore::PROG_MEDIA, 1},
+    {138, 9, 93, XPCore::PROG_MEDIA, 2},    {147, 3, 186, XPCore::PROG_MEDIA, 3},
+    {150, 3, 88, XPCore::PROG_MEDIA, -1},   // Âm lượng ▸
 };
 inline Spec spec(int m) {
     Spec s;
@@ -158,18 +175,19 @@ const char kBarCalc[] DROP_PROGMEM = "Sửa|Xem|Trợ giúp";
 const char kBarTm[] DROP_PROGMEM = "Tệp|Tùy chọn|Xem|Cửa sổ|Trợ giúp";
 const char kBarNote[] DROP_PROGMEM = "Tệp|Sửa|Định dạng|Xem|Trợ giúp";
 const char kBarGame[] DROP_PROGMEM = "Trò chơi|Trợ giúp";
+const char kBarWmp[] DROP_PROGMEM = "Tệp|Xem|Phát|Trợ giúp";   // P-2026-11-29.46
 // One bar per program (in flash; [barOf] copies it out — no RAM tables, ESP8266).
 struct Bar { const char* labels; uint8_t chars[5]; int8_t n; int8_t first; };   // first = its first Menu
-const Bar kBars[7] DROP_PROGMEM = {
+const Bar kBars[8] DROP_PROGMEM = {
     {kBarEx, {3, 3, 3, 7, 8}, 5, M_EX_FILE},     {kBarCalc, {3, 3, 8, 0, 0}, 3, M_CALC_EDIT},
     {kBarTm, {3, 8, 3, 6, 8}, 5, M_TM_FILE},     {kBarNote, {3, 3, 9, 3, 8}, 5, M_NOTE_FILE},
     {kBarGame, {8, 8, 0, 0, 0}, 2, M_SOL_GAME},  {kBarGame, {8, 8, 0, 0, 0}, 2, M_MINES_GAME},
-    {kBarGame, {8, 8, 0, 0, 0}, 2, M_FC_GAME},
+    {kBarGame, {8, 8, 0, 0, 0}, 2, M_FC_GAME},   {kBarWmp, {3, 3, 4, 8, 0}, 4, M_WMP_FILE},
 };
 inline Bar barOf(int prog) {
     const int i = prog == XPCore::PROG_EXPLORER ? 0 : prog == XPCore::PROG_CALC ? 1 : prog == XPCore::PROG_TASKMGR ? 2
                 : prog == XPCore::PROG_NOTE ? 3 : prog == XPCore::PROG_SOL ? 4 : prog == XPCore::PROG_MINES ? 5
-                : prog == XPCore::PROG_FREECELL ? 6 : -1;
+                : prog == XPCore::PROG_FREECELL ? 6 : prog == XPCore::PROG_MEDIA ? 7 : -1;
     Bar b;
     if (i < 0) { b.labels = nullptr; b.n = 0; b.first = M_NONE; return b; }
     const uint8_t* p = (const uint8_t*)&kBars[i];
@@ -200,6 +218,7 @@ struct Ctx {
     uint8_t tmSpeed;              // 0 Cao, 1 Thường, 2 Thấp, 3 Tạm dừng
     bool deskIcons, quickLaunch;  // P-2026-11-29.40: ✓ Hiện biểu tượng, ✓ Khởi chạy nhanh
     bool fcUndo;                  // P-2026-11-29.41: FreeCell has a move to take back
+    bool wmpNow, wmpActive, wmpLoop, wmpMute, wmpAny;   // P-2026-11-29.46: Đang phát shown / playing / ✓ / a video
 };
 
 constexpr int kMaxRows = 10;
@@ -287,6 +306,19 @@ inline Built build(int m, const Ctx& c, const Built* parent = nullptr) {
             setFlag(f, DOT, l - L_HIGH == c.tmSpeed);
         } else if (l == L_UNDO && m == M_FC_GAME) {
             setFlag(f, DIM, !c.fcUndo);
+        } else if (l == L_PAUSE) {   // P-2026-11-29.46: Tạm dừng while it plays, else Phát (bold either way)
+            if (!c.wmpActive) b.label[i] = L_PLAY;
+            setFlag(f, DIM, !c.wmpAny);
+        } else if (l == L_STOP || l == L_PREV || l == L_NEXT) {
+            setFlag(f, DIM, !c.wmpAny);
+        } else if (l == L_NOWPLAYING) {
+            setFlag(f, DOT, c.wmpNow);
+        } else if (l == L_LIBRARY) {
+            setFlag(f, DOT, !c.wmpNow);
+        } else if (l == L_REPEAT) {
+            setFlag(f, CHECK, c.wmpLoop);
+        } else if (l == L_MUTE) {
+            setFlag(f, CHECK, c.wmpMute);
         } else if (l == L_SHOW_ICONS) {
             setFlag(f, CHECK, c.deskIcons);
         } else if (l == L_QUICK) {
@@ -324,7 +356,7 @@ inline Built build(int m, const Ctx& c, const Built* parent = nullptr) {
 inline int subOf(const Built& b, int i) {
     const int r = rowOf(b, i);
     if (r < 0 || !(b.flags[r] & ARROW) || (b.flags[r] & DIM)) return M_NONE;
-    return b.label[r] == L_SPEED ? M_TM_SPEED : M_NONE;
+    return b.label[r] == L_SPEED ? M_TM_SPEED : b.label[r] == L_VOLUME ? M_WMP_VOL : M_NONE;
 }
 // P-2026-11-29.40: a context menu (x, y, w) as the parent of its sub-menu (its ▸ is the first item).
 inline Built ctxParent(int x, int y, int w) {

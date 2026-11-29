@@ -110,6 +110,7 @@ struct Scene {
     bool run = false;              // P-2026-11-29.45: the Run box is up (over the desktop / a window)
     bool runErr = false;           //   its "Không tìm thấy" box
     int16_t runListB = 0;          //   the bottom of its list (0 = closed): the list may reach over the taskbar
+    bool mediaFull = false;        // P-2026-11-29.46: Media Player's full screen (no taskbar): it takes it all
 };
 
 // Taskbar parts (y 214–239): start x 0–67; tray weather icon x 176–195 (weather skill); tray clock to the right.
@@ -395,7 +396,8 @@ inline bool deviceWindow(int p) {
         || p == XPCore::PROG_FREECELL    // P-2026-11-29.41
         || p == XPCore::PROG_HELP        // P-2026-11-29.42
         || p == XPCore::PROG_NETSTAT     // P-2026-11-29.44
-        || p == XPCore::PROG_SEARCH;     // P-2026-11-29.45
+        || p == XPCore::PROG_SEARCH      // P-2026-11-29.45
+        || p == XPCore::PROG_MEDIA;      // P-2026-11-29.46
 }
 inline Action inside(const Scene& s, int x, int y, bool right, bool dbl = false) {
     if (y < 22 || y >= kBarY) return Action();
@@ -491,6 +493,13 @@ inline Action leftClick(const Scene& s, int x, int y, bool dbl) {
             case LO_CANCEL: return act(ACT_MENU_CLOSE);
             default:        return Action();
         }
+    }
+    if (s.mediaFull && s.menu == XPCore::MENU_NONE) {   // P-2026-11-29.46: Toàn màn hình — its bar, double click
+        Action a = act(ACT_INSIDE, XPCore::PROG_MEDIA, 0);
+        a.x = (int16_t)x;
+        a.y = (int16_t)y;
+        a.dbl = dbl;
+        return a;
     }
     if (s.slideshow && s.menu == XPCore::MENU_NONE) {   // the slide show: its bar, else a click = the next photo
         const int8_t b = PhotoView::showButton(x, y);
@@ -687,6 +696,11 @@ inline Action keyAction(const Scene& s, uint8_t k, uint8_t mods, bool altTabUp) 
         mods = 0;
     }
     if (s.logon && s.menu == XPCore::MENU_NONE) return k == KEY_ENTER ? act(ACT_LOGON) : Action();
+    if (s.mediaFull && s.menu == XPCore::MENU_NONE && k != KEY_WIN) {   // P-2026-11-29.46: Esc / ← → / Alt+Enter
+        Action a = act(ACT_INSIDE_KEY, XPCore::PROG_MEDIA, k);
+        a.x = mods;
+        return a;
+    }
     if (s.slideshow && s.menu == XPCore::MENU_NONE) {   // XP: Esc ends the show, arrows move, Delete deletes
         switch (k) {
             case KEY_ESC:    return act(ACT_SLIDE, XPCore::PROG_PHOTO, PhotoView::S_CLOSE);

@@ -37,6 +37,7 @@
 #include "note_core.h"
 #include "run_core.h"
 #include "search_core.h"
+#include "media_core.h"
 #include <string>
 #include <vector>
 #include <time.h>
@@ -2669,8 +2670,9 @@ void test_explorer_docs_net() {
     v = go(v, PLACE_DOCS);
     TEST_ASSERT_EQUAL(HIT_ITEM, hitAt(v, 100, 90, 0, 0).kind);
     TEST_ASSERT_EQUAL(0, hitAt(v, 100, 90, 0, 0).value);        // Ảnh của tôi
-    TEST_ASSERT_EQUAL(1, hitAt(v, 100, 135, 0, 0).value);       // Ghi chú (its "N tệp" line too)
-    TEST_ASSERT_EQUAL(-1, hitAt(v, 100, 170, 0, 0).value);      // empty: drops the selection
+    TEST_ASSERT_EQUAL(1, hitAt(v, 100, 135, 0, 0).value);       // Video của tôi (P-.46; its "N tệp" line too)
+    TEST_ASSERT_EQUAL(2, hitAt(v, 100, 170, 0, 0).value);       // Ghi chú (P-.46: row 3)
+    TEST_ASSERT_EQUAL(-1, hitAt(v, 100, 190, 0, 0).value);      // empty: drops the selection
     TEST_ASSERT_EQUAL(HIT_UP, hitAt(v, 120, 50, 0, 0).kind);
     TEST_ASSERT_TRUE(upToDesktop(PLACE_DOCS));
     TEST_ASSERT_EQUAL(PLACE_DOCS, goUp(v).place);               // the caller closes the window (Màn nền)
@@ -2678,7 +2680,8 @@ void test_explorer_docs_net() {
     TEST_ASSERT_EQUAL(0, v.sel);                                // nothing selected → the first
     v = moveRow(v, 1);
     TEST_ASSERT_EQUAL(1, v.sel);
-    TEST_ASSERT_EQUAL(1, moveRow(v, 1).sel);                    // stays on the last
+    TEST_ASSERT_EQUAL(2, moveRow(v, 1).sel);                    // P-.46: Ghi chú is the 3rd
+    TEST_ASSERT_EQUAL(2, moveRow(moveRow(v, 1), 1).sel);        // stays on the last
     View p = go(v, PLACE_PHOTOS);
     TEST_ASSERT_EQUAL(PLACE_DOCS, goUp(p).place);               // Ảnh của tôi → Tài liệu của tôi
     View t = go(View(), PLACE_TRASH);
@@ -3843,6 +3846,131 @@ void test_input_run_box() {
     TEST_ASSERT_EQUAL(ACT_INSIDE_KEY, keyAction(w, KEY_ENTER, 0, false).kind);
 }
 
+// ── P-2026-11-29.46: Windows Media Player ──
+void test_media_list_and_text() {
+    using namespace MediaCore;
+    static State s;
+    reset(s);
+    TEST_ASSERT_EQUAL(80, s.vol);
+    TEST_ASSERT_EQUAL(-1, s.cur);
+    TEST_ASSERT_EQUAL(3, parseList(s, "3\t296\tBiển Nha Trang\r\n7\t72\tMèo con\n\nbad line\n9\t760\tSinh nhật bé\n"));
+    TEST_ASSERT_EQUAL(7, s.items[1].id);
+    TEST_ASSERT_EQUAL(760, s.items[2].secs);
+    TEST_ASSERT_EQUAL_STRING("Biển Nha Trang", s.items[0].title);
+    TEST_ASSERT_EQUAL(2, indexOf(s, 9));
+    char t[32];
+    clock(83000, t, sizeof(t));
+    TEST_ASSERT_EQUAL_STRING("01:23", t);
+    clock(3723000, t, sizeof(t));
+    TEST_ASSERT_EQUAL_STRING("1:02:03", t);
+    s.play = ST_PLAYING; s.posMs = 83000; s.durMs = 296000;
+    timeText(s, t, sizeof(t));
+    TEST_ASSERT_EQUAL_STRING("01:23 / 04:56", t);
+    s.play = ST_STOPPED;
+    timeText(s, t, sizeof(t));
+    TEST_ASSERT_EQUAL_STRING("00:00 / 04:56", t);                       // XPWMPStopped
+    cut("Biển Nha Trang", 9, t, sizeof(t));
+    TEST_ASSERT_EQUAL_STRING("Biển N...", t);                           // playlist: > 9 → 6 + "..."
+    cut("Đà Lạt", 9, t, sizeof(t));
+    TEST_ASSERT_EQUAL_STRING("Đà Lạt", t);
+    TEST_ASSERT_EQUAL(ST_PLAYING, stateOf("play"));
+    TEST_ASSERT_EQUAL(ST_PAUSED, stateOf("pause"));
+    TEST_ASSERT_EQUAL(ST_BUFFER, stateOf("buffer"));
+    TEST_ASSERT_EQUAL(ST_ENDED, stateOf("end"));
+    TEST_ASSERT_EQUAL(ST_ERROR, stateOf("error"));
+    TEST_ASSERT_EQUAL(ST_STOPPED, stateOf("stop"));
+    s.play = ST_BUFFER; s.buffer = 45;
+    statusText(s, t, sizeof(t));
+    TEST_ASSERT_EQUAL_STRING("Đang đệm: 45%", t);
+}
+
+void test_media_clicks_keys() {
+    using namespace MediaCore;
+    static State s;
+    reset(s);
+    parseList(s, "3\t296\tA\n7\t72\tB\n9\t760\tC\n");
+    s.pane = PANE_LIBRARY;
+    TEST_ASSERT_EQUAL(H_ROW + 1, hitAt(s, 50, 83 + 18 + 5));
+    TEST_ASSERT_EQUAL(DO_LIST, click(s, 50, 105, false).what);           // a row: chosen
+    TEST_ASSERT_EQUAL(1, s.sel);
+    Act a = click(s, 50, 105, true);                                    // double click: play it
+    TEST_ASSERT_EQUAL(DO_PLAY, a.what);
+    TEST_ASSERT_EQUAL(1, a.arg);
+    TEST_ASSERT_EQUAL(DO_PANE, click(s, 190, 50, false).what);           // Đang phát
+    TEST_ASSERT_EQUAL(PANE_NOW, s.pane);
+    s.cur = 1; s.play = ST_PLAYING; s.durMs = 296000; s.posMs = 83000;
+    TEST_ASSERT_EQUAL(68, seekThumbX(s));                               // XPWMPPlaying: thumb x 68
+    TEST_ASSERT_EQUAL(DO_TOGGLE, click(s, 15, 200, false).what);         // Tạm dừng
+    a = click(s, 7 + 219 / 2, 183, false);                              // the seek bar: half way (109 / 219 px)
+    TEST_ASSERT_EQUAL(DO_SEEK, a.what);
+    TEST_ASSERT_EQUAL(296000 * 109 / 219, (int)a.ms);
+    TEST_ASSERT_EQUAL(DO_STOP, click(s, 44, 200, false).what);
+    a = click(s, 88, 200, false);                                       // Sau
+    TEST_ASSERT_EQUAL(DO_PLAY, a.what);
+    TEST_ASSERT_EQUAL(2, a.arg);
+    s.cur = 2;
+    TEST_ASSERT_EQUAL(2, click(s, 88, 200, false).arg);                 // the last: stays (no Lặp lại)
+    s.loop = true;
+    TEST_ASSERT_EQUAL(0, click(s, 88, 200, false).arg);                 // Lặp lại: wraps
+    TEST_ASSERT_EQUAL(DO_FULL, click(s, 60, 80, true).what);            // double click on the picture
+    TEST_ASSERT_EQUAL(DO_VOL, click(s, 152, 200, false).what);          // the speaker: mute
+    TEST_ASSERT_TRUE(s.mute);
+    TEST_ASSERT_EQUAL(DO_VOL, click(s, 164 + 61, 200, false).what);     // the volume: full, unmuted
+    TEST_ASSERT_EQUAL(100, s.vol);
+    TEST_ASSERT_FALSE(s.mute);
+    // keys: ← → 10 s, ↑ ↓ volume, Alt+Enter full screen, Esc out of it
+    s.cur = 1; s.posMs = 5000;
+    a = key(s, 6, false);
+    TEST_ASSERT_EQUAL(DO_SEEK, a.what);
+    TEST_ASSERT_EQUAL(0, (int)a.ms);
+    TEST_ASSERT_EQUAL(15000, (int)key(s, 7, false).ms);
+    TEST_ASSERT_EQUAL(DO_VOL, key(s, 5, false).what);
+    TEST_ASSERT_EQUAL(90, s.vol);
+    TEST_ASSERT_EQUAL(DO_FULL, key(s, 2, true).what);
+    s.full = true;
+    TEST_ASSERT_EQUAL(H_FULL_PLAY, hitAt(s, 15, 225));
+    TEST_ASSERT_EQUAL(DO_FULL, key(s, 3, false).what);
+    s.full = false;
+    // boxes: only their buttons
+    s.box = BOX_NOPHONE;
+    TEST_ASSERT_EQUAL(DO_RETRY, click(s, 90, 170, false).what);
+    TEST_ASSERT_EQUAL(DO_BOX_CLOSE, click(s, 150, 170, false).what);
+    TEST_ASSERT_EQUAL(DO_NONE, click(s, 15, 200, false).what);
+    TEST_ASSERT_EQUAL(DO_RETRY, key(s, 2, false).what);                  // Enter = Thử lại (the default)
+    TEST_ASSERT_EQUAL(DO_BOX_CLOSE, key(s, 3, false).what);              // Esc = OK
+}
+
+void test_media_wiring() {
+    using namespace XPCore;
+    TEST_ASSERT_EQUAL(PROG_MEDIA, progOf("Media"));
+    TEST_ASSERT_EQUAL_STRING("Windows Media Player", frameOf("Media").title);
+    TEST_ASSERT_EQUAL(BTN_NO_BAR, buttonFor("MediaFull"));
+    TEST_ASSERT_TRUE(installed(installedOf("agent,fun", false), PROG_MEDIA));   // Giải trí (bạn chốt)
+    TEST_ASSERT_FALSE(installed(installedOf("agent", false), PROG_MEDIA));
+    TEST_ASSERT_EQUAL(3, PointerCore::folderItems(PointerCore::F_ACCESSORIES));
+    TEST_ASSERT_EQUAL(PROG_MEDIA, PointerCore::folderProg(PointerCore::F_ACCESSORIES, 2));
+    RunCore::Target t{-1, -1};
+    TEST_ASSERT_TRUE(RunCore::lookup("wmplayer", t));
+    TEST_ASSERT_EQUAL(PROG_MEDIA, t.prog);
+    // Explorer › Tài liệu của tôi: Ảnh · Video · Ghi chú; Video của tôi lists the app's videos
+    using namespace ExplorerCore;
+    View v;
+    v.place = PLACE_DOCS;
+    TEST_ASSERT_EQUAL(1, hitAt(v, 60, 125, 0, 0).value);
+    TEST_ASSERT_EQUAL(2, hitAt(v, 60, 160, 0, 0).value);
+    v.place = PLACE_VIDEOS;
+    TEST_ASSERT_EQUAL(1, hitAt(v, 60, 85 + 18 + 3, 5, 0).value);
+    TEST_ASSERT_EQUAL(-1, hitAt(v, 60, 85 + 18 * 5 + 3, 5, 0).value);
+    TEST_ASSERT_EQUAL(PLACE_DOCS, goUp(v).place);
+    // menus: Phát shows Phát (not Tạm dừng) when nothing plays; Âm lượng ▸ opens its sub-menu
+    Drop::Ctx c{};
+    c.wmpAny = true;
+    const Drop::Built b = Drop::build(Drop::M_WMP_PLAY, c);
+    TEST_ASSERT_EQUAL(Drop::L_PLAY, b.label[0]);
+    TEST_ASSERT_EQUAL(Drop::M_WMP_VOL, Drop::subOf(b, 5));
+    TEST_ASSERT_EQUAL(Drop::M_WMP_FILE, Drop::barMenuAt(PROG_MEDIA, 8, 30));
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_setup_qr_payload_is_open_wifi);
@@ -3943,6 +4071,9 @@ int main(int, char**) {
     RUN_TEST(test_run_commands);
     RUN_TEST(test_search_core);
     RUN_TEST(test_input_run_box);
+    RUN_TEST(test_media_list_and_text);
+    RUN_TEST(test_media_clicks_keys);
+    RUN_TEST(test_media_wiring);
     RUN_TEST(test_mines_view);
     RUN_TEST(test_pointer_turnoff_and_hot);
     RUN_TEST(test_menu_hover_same_menu);

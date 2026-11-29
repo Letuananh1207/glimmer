@@ -257,12 +257,28 @@ const char kD75[] PROGMEM = "Chơi lại ván";
 const char kD76[] PROGMEM = "Thống kê...";
 const char kD77[] PROGMEM = "Tài liệu của tôi";       // P-2026-11-29.44: ▾ Quay lại's places 3 / 4
 const char kD78[] PROGMEM = "Kết nối mạng";
+const char kD79[] PROGMEM = "Mở thư viện";            // P-2026-11-29.46 XP-WMP
+const char kD80[] PROGMEM = "Đang phát";
+const char kD81[] PROGMEM = "Thư viện";
+const char kD82[] PROGMEM = "Toàn màn hình";
+const char kD83[] PROGMEM = "Tạm dừng";
+const char kD84[] PROGMEM = "Phát";
+const char kD85[] PROGMEM = "Dừng";
+const char kD86[] PROGMEM = "Trước";
+const char kD87[] PROGMEM = "Sau";
+const char kD88[] PROGMEM = "Lặp lại";
+const char kD89[] PROGMEM = "Âm lượng";
+const char kD90[] PROGMEM = "Tăng";
+const char kD91[] PROGMEM = "Giảm";
+const char kD92[] PROGMEM = "Tắt tiếng";
+const char kD93[] PROGMEM = "Video của tôi";          // ▾ Quay lại's place 5
 const char* const kDropLabels[Drop::L_COUNT] PROGMEM = {
     kD00, kD01, kD02, kD03, kD04, kD05, kD06, kD07, kD08, kD09, kD10, kD11, kD12, kD13, kD14, kD15,
-    kD16, kD17, kD18, kD19, kD20, kD21, kD22, kD23, kD24, kD77, kD78, kD25, kD26, kD27, kD28, kD29, kD30, kD31,
+    kD16, kD17, kD18, kD19, kD20, kD21, kD22, kD23, kD24, kD77, kD78, kD93, kD25, kD26, kD27, kD28, kD29, kD30, kD31,
     kD32, kD33, kD34, kD35, kD36, kD37, kD38, kD39, kD40, kD41, kD42, kD43, kD44, kD45, kD46, kD47,
     kD48, kD49, kD50, kD51, kD52, kD53, kD54, kD55, kD56, kD57, kD58, kD59, kD60, kD61, kD62, kD63,
     kD64, kD65, kD66, kD67, kD68, kD69, kD70, kD71, kD72, kD73, kD74, kD75, kD76,
+    kD79, kD80, kD81, kD82, kD83, kD84, kD85, kD86, kD87, kD88, kD89, kD90, kD91, kD92,
 };
 static_assert(sizeof(kDropLabels) / sizeof(kDropLabels[0]) == Drop::L_COUNT, "a label per Drop::Label");
 // "Giới thiệu <tên>" (XP-Drop: Trình quản lý tác vụ's is "Quản lý tác vụ", the whole name is wider than 236).
@@ -273,6 +289,7 @@ const char kAbNote[] PROGMEM = "Ghi chú";
 const char kAbSol[] PROGMEM = "Xếp bài";
 const char kAbMines[] PROGMEM = "Dò mìn";
 const char kAbFreeCell[] PROGMEM = "FreeCell";
+const char kAbMedia[] PROGMEM = "Media Player";   // P-2026-11-29.46
 
 // • 5×5 at (x + 6, item + 6) (one of a group).
 void dot(int x, int y, uint16_t c) {
@@ -339,6 +356,7 @@ const char* aboutName(int prog) {   // if-chain: a switch would be a lookup tabl
     if (prog == PROG_SOL) return kAbSol;
     if (prog == PROG_MINES) return kAbMines;
     if (prog == PROG_FREECELL) return kAbFreeCell;
+    if (prog == PROG_MEDIA) return kAbMedia;
     return kAbEx;
 }
 

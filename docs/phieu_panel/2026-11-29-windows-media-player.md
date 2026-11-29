@@ -1,6 +1,6 @@
 # Phiếu màn thiết bị: Windows Media Player (xem video lưu trên điện thoại)
 
-- Trạng thái: đã vẽ — chờ áp
+- Trạng thái: đã áp (P-2026-11-29.46) — firmware xong, thử bằng máy chủ giả; chờ app (phiếu kho-video)
 - Đã vẽ: P-2026-11-29.46
 - Ngày: 2026-11-29 · Nguồn: yêu cầu người dùng "tạo chức năng xem video, lưu trữ, loa... do bên điện thoại lưu trữ";
   bạn đồng ý mức 160×120, ~10 hình/giây trong cửa sổ

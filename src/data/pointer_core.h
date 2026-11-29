@@ -109,9 +109,10 @@ inline int folderOfSub(int sub) {
 }
 // P-2026-11-29.41: Trò chơi has 3 (Dò mìn · FreeCell · Xếp bài, alphabetical), Phụ kiện 2.
 constexpr int kFolderItemsMax = 3;
-inline int folderItems(int f) { return f == F_GAMES ? 3 : f == F_ACCESSORIES ? 2 : 0; }
+inline int folderItems(int f) { return f == F_GAMES ? 3 : f == F_ACCESSORIES ? 3 : 0; }   // P-.46: + Media Player
 inline int folderProg(int f, int i = 0) {
-    if (f == F_ACCESSORIES) return i == 0 ? XPCore::PROG_NOTE : i == 1 ? XPCore::PROG_CALC : XPCore::PROG_NONE;
+    if (f == F_ACCESSORIES)
+        return i == 0 ? XPCore::PROG_NOTE : i == 1 ? XPCore::PROG_CALC : i == 2 ? XPCore::PROG_MEDIA : XPCore::PROG_NONE;
     if (f == F_GAMES)
         return i == 0 ? XPCore::PROG_MINES : i == 1 ? XPCore::PROG_FREECELL : i == 2 ? XPCore::PROG_SOL : XPCore::PROG_NONE;
     return XPCore::PROG_NONE;

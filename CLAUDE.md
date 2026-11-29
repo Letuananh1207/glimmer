@@ -262,6 +262,19 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   no letter keys. **Kết quả tìm kiếm** (system `PROG_SEARCH` "Search", `ch_search.cpp`, pure `search_core.h`, `g_search`
   on the heap while the window is open, freed in `loop()`): Tìm / Enter searches photos, Thùng rác, notes, installed
   programs (≤ 24 hits, names kept), Tab field ↔ list, double click / Enter opens as Explorer would.
+- **Windows Media Player** (P-2026-11-29.46, skill `fun` — bạn chốt, not a pack of its own; `ch_media.cpp`, pure
+  `media_core.h`, link `media_net.cpp`; channels `Media` + `MediaFull` = full screen, no taskbar): the videos live on the
+  phone; the app decodes, plays the sound on the phone and is the clock. Same server as the photo library (photo source
+  host / port / key): `GET /v/<key>/list` (`id	seconds	title` lines ≤ 16), `GET /v/<key>/frame` (200 = baseline JPEG
+  160×120 ≤ 10 KB with `Content-Length`, 204 = no picture; headers `X-State` play|pause|stop|buffer|end|error, `X-Id`,
+  `X-Pos` / `X-Dur` ms, `X-Buffer`), `GET /v/<key>/cmd?do=play&id= | pause | resume | stop | seek&pos= | vol&v= |
+  mute&on= | loop&on=`. One kept-alive connection while it plays; `mediaPump` asks a frame every 100 ms only while the
+  window shows Đang phát (or the full screen) with nothing over it — measured 8–9 frames/s, ~2 KB frames, heap −4 KB while
+  playing; frames decode from RAM (never written to flash), full screen ×1.5 while decoding (`decOut`); TLS jobs wait
+  while a video plays. State `g_media` (~750 B) + the last frame on the heap while Media / Explorer › Video của tôi is
+  open; closing sends `stop` (XP). No answer in 3 s → "Không kết nối được" box (Thử lại = default). Explorer ›
+  Tài liệu của tôi: Ảnh · **Video của tôi** (`PLACE_VIDEOS`, Details) · Ghi chú; Start › Phụ kiện ▸ Media Player;
+  Chạy `wmplayer`. Test without the app: a mock server (`mock_video.py` pattern: http.server, Pillow JPEGs).
 - **RAM rule for programs** (2026-11-29, 48 600 → 46 952 B): a program's state lives on the heap only while its window is open — `OnOpen<T>` in main.cpp (`g_sol`, `g_fc`, `g_calc`, `g_minesGame` are macros to `…Box.get()`; `loop()` drops them once the window is closed, as XP: closing a game / Máy tính bỏ túi loses it), Dò mìn's boards (`chMinesRelease`), Chạy / Tìm kiếm likewise; a menu context only peeks (`Box.p`). Tables of 32-bit pointers go to flash as they are (`kChannels`, `XPCore::progName`); tables with byte members go to flash and are read with `memcpy_P` (`XPCore::frameOf`, `XP_MEMCPY`).
 - `draw(ctx)` — full repaint on activation, may `Display::clear()`.
 - `tick(ctx)` — 5 Hz while active. **Never** `Display::clear()` /

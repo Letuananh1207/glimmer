@@ -267,6 +267,8 @@ void drawColorIcon(Icon icon, int x, int y, int scale) {
         case XPCore::ICON_DOCS:       COLOR_ICON(XpIcons, Docs16); break;     // P-2026-11-29.44
         case XPCore::ICON_NET:        COLOR_ICON(XpIcons, Net16); break;
         case XPCore::ICON_SEARCH:     COLOR_ICON(XpIcons, Search16); break;   // P-2026-11-29.45
+        case XPCore::ICON_WMP:        COLOR_ICON(XpIcons, Wmp16); break;      // P-2026-11-29.46
+        case XPCore::ICON_VIDEO:      COLOR_ICON(XpIcons, Video16); break;
         case XPCore::ICON_NOTE:       COLOR_ICON(XpIcons, Note); break;
         default: break;
     }

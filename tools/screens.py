@@ -1314,7 +1314,7 @@ COLOR_ICON = {"taskmgr": ("xp", "TaskMgr"), "calc": ("xp", "Calc"), "computer": 
               "addremove": ("start", "AddRemove"), "control": ("start", "Settings"), "globe": ("xp", "Globe"),
               "sol": ("xp", "Sol"), "note": ("xp", "Note"), "freecell": ("xp", "FreeCell"), "help": ("xp", "Help16"),
               "docs": ("xp", "Docs16"), "net": ("xp", "Net16"),
-              "search": ("xp", "Search16")}
+              "search": ("xp", "Search16"), "wmp": ("xp", "Wmp16"), "video": ("xp", "Video16")}
 
 
 def color_icon(sc, icon, x, y, scale=1):
@@ -1445,9 +1445,11 @@ def start_menu(sc, skills=("agent", "photo", "weather", "clock"), all_open=False
         if folder in folders:   # P-2026-11-29.35: 2 programs each, (5, 2 + 20k, 140 × 44)
             k = folders.index(folder)
             by = 2 + 20 * k
-            sc.rect(5, by, 140, 44, X["MENU_BORDER"]); sc.rect(6, by + 1, 138, 42, X["WHITE"])
-            items = ([("mines", "StartMines", 8, "Dò mìn"), ("xp", "Sol", 9, "Xếp bài")] if folder == "Trò chơi"
-                     else [("xp", "Note", 9, "Ghi chú"), ("xp", "Calc", 9, "Máy tính bỏ túi")])
+            items = ([("mines", "StartMines", 8, "Dò mìn"), ("xp", "FreeCell", 9, "FreeCell"), ("xp", "Sol", 9, "Xếp bài")]
+                     if folder == "Trò chơi" else [("xp", "Note", 9, "Ghi chú"), ("xp", "Calc", 9, "Máy tính bỏ túi"),
+                                                   ("xp", "Wmp16", 9, "Media Player")])
+            bh = 4 + 20 * len(items)
+            sc.rect(5, by, 140, bh, X["MENU_BORDER"]); sc.rect(6, by + 1, 138, bh - 2, X["WHITE"])
             for i, (src, name, ix, lab) in enumerate(items):
                 ry = by + 2 + 20 * i
                 lit = folder_lit is True and i == 0 or folder_lit == i + 1
@@ -2572,6 +2574,7 @@ def explorer(sc, place="computer", sel=-1, confirm=None, trash=(("p3.jpg", "32 K
                                                                    ("p5.jpg", "29 KB", "13:40")), hot=None,
              back=False, fwd=False, top=0, details=False, drop=None, bar_open=-1, drop_hover=None):
     title, icon = {"computer": ("Máy tính", "computer"), "photos": ("Ảnh của tôi", "pictures"),
+                   "videos": ("Video của tôi", "video"),
                    "trash": ("Thùng rác", "trash_full" if trash else "trash"),
                    "docs": ("Tài liệu của tôi", "docs"), "net": ("Kết nối mạng", "net")}[place]
     window(sc, title, icon)
@@ -2594,13 +2597,30 @@ def explorer(sc, place="computer", sel=-1, confirm=None, trash=(("p3.jpg", "32 K
         _ex_status(sc, "3 đối tượng", "Máy tính")
     elif place == "docs":                                     # P-2026-11-29.44 XP-Explorer-Docs
         _ex_head(sc, "Thư mục", 66)
-        for i, (ic, name, iy, ty) in enumerate((("PicFolder", "Ảnh của tôi", 86, 90), ("Folder", "Ghi chú", 116, 120))):
+        for i, (ic, name, iy, ty) in enumerate((("PicFolder", "Ảnh của tôi", 86, 90), ("VideoDir", "Video của tôi", 116, 120),
+                                                 ("Folder", "Ghi chú", 148, 152))):
             run_icon(sc, _xp_icon(ic), 10, iy)
             if i == sel:
                 sc.rect(46, ty - 1, sc.width("JBMono-11", name) + 4, 14, X["SELECT"])
             sc.text("JBMono-11", name, 48, ty, X["WHITE"] if i == sel else X["BLACK"])
-        sc.text("JBMono-11", "3 tệp", 48, 133, X["LABEL"])
-        _ex_status(sc, "2 đối tượng", "Tài liệu")
+        sc.text("JBMono-11", "5 tệp", 48, 133, X["LABEL"])                     # P-2026-11-29.46
+        sc.text("JBMono-11", "3 tệp", 48, 165, X["LABEL"])
+        _ex_status(sc, "3 đối tượng", "Tài liệu")
+    elif place == "videos":                                   # P-2026-11-29.46 XP-Explorer-Videos
+        sc.rect(6, 66, 228, 128, X["FIELD_BORDER"]); sc.rect(7, 67, 226, 126, X["WHITE"])
+        sc.rect(7, 67, 226, 15, X["BODY"])
+        sc.hline(7, 82, 226, hx("D0D0BF")); sc.hline(7, 83, 226, X["MENU_BORDER"]); sc.vline(156, 70, 10, X["MENU_BORDER"])
+        sc.text("JBMono-11", "Tên", 12, 68, X["BLACK"]); sc.text("JBMono-11", "Thời lượng", 162, 68, X["BLACK"])
+        for k, (name, d) in enumerate(WMP_VIDEOS):
+            y = 85 + 18 * k
+            lit = k == sel
+            if lit:
+                sc.rect(7, y, 226, 18, X["SELECT"])
+            run_icon(sc, _xp_icon("Video16"), 10, y + 1)
+            ink = X["WHITE"] if lit else X["BLACK"]
+            sc.text("JBMono-11", name, 30, y + 3, ink)
+            sc.text("JBMono-11", d, 228, y + 3, ink, "TR")
+        _ex_status(sc, "5 đối tượng", "Điện thoại")
     elif place == "net":                                      # XP-Explorer-Net
         _ex_head(sc, "Không dây", 66)
         lit = sel == 0
@@ -3834,6 +3854,167 @@ SCREENS_P45 = [
      "XPStartRunSearch"),
 ]
 
+# ── P-2026-11-29.46 XP-WMP (ch_media.cpp) ──
+PROG_ICON["Media"] = "wmp"
+PROG_ICON["ExplorerVideos"] = "video"
+WMP_VIDEOS = [("Biển Nha Trang", "04:56"), ("Mèo con", "01:12"), ("Sinh nhật bé", "12:40"), ("Đà Lạt", "03:05"),
+              ("Pháo hoa", "02:31")]
+DROP["wmp_view"] = (116, [("Đang phát", "o"), ("Thư viện", ""), None, ("Toàn màn hình", "")])
+DROP["wmp_play"] = (93, [("Tạm dừng", "b"), ("Dừng", ""), None, ("Trước", ""), ("Sau", ""), None, ("Lặp lại", "c"),
+                         None, ("Âm lượng", "a")])
+# The sample frame of the design (XP-WMP-Playing: sunset, island, sun, boat), rects in frame coords (x 0..159, y 0..119).
+WMP_FRAME = [(0, 0, 160, 18, "2A5FB8"), (0, 18, 160, 18, "3E78CC"), (0, 36, 160, 18, "6E9EE0"), (0, 54, 160, 14, "F0B070"),
+             (0, 68, 160, 52, "1E4E9C"), (0, 82, 160, 38, "173E7E"), (0, 100, 160, 20, "0F2F62"),
+             (20, 58, 46, 10, "2E6A2E"), (30, 52, 22, 6, "3C8A3C"),
+             (109, 28, 6, 3, "FFD23F"), (106, 31, 12, 3, "FFD23F"), (104, 34, 16, 3, "FFD23F"), (103, 37, 18, 3, "FFD23F"),
+             (102, 40, 20, 3, "FFD23F"), (103, 43, 18, 3, "FFD23F"), (104, 46, 16, 3, "FFD23F"), (106, 49, 12, 3, "FFD23F"),
+             (109, 52, 6, 3, "FFD23F"), (96, 72, 30, 2, "FFD23F"), (102, 78, 18, 2, "FFD23F"), (108, 84, 30, 2, "FFD23F"),
+             (114, 90, 18, 2, "FFD23F"), (120, 96, 30, 2, "FFD23F"), (52, 90, 30, 6, "5A3414"), (56, 96, 22, 2, "3A2008"),
+             (66, 70, 2, 20, "3A2008"), (68, 72, 12, 16, "FFFFFF")]
+
+
+def wmp_frame(sc, x, y, k=1.0):
+    for fx, fy, w, h, c in WMP_FRAME:
+        x0, y0 = int(fx * k), int(fy * k)
+        sc.rect(x + x0, y + y0, int((fx + w) * k) - x0, int((fy + h) * k) - y0, hx(c))
+
+
+def _wmp_thumb(sc, x, y, h):
+    sc.rect(x, y, 7, h, hx("003C74")); sc.rect(x + 1, y + 1, 5, h - 2, hx("F4F3EE")); sc.hline(x + 1, y + h - 3, 5, hx("D6D0C5"))
+
+
+def _wmp_box(sc, y, h):
+    sc.rect(8, y, 224, h, X["FRAME"])
+    for i, c in enumerate(("3D95FF", "2B80F5", "1C6BE8", "0F5BDC")):
+        sc.rect(8, y + 5 * i, 224, 5, hx(c))
+    sc.rect(10, y + 20, 220, h - 22, X["BODY"])
+    sc.text("JBMono-12B", "Windows Media Player", 14, y + 3, X["WHITE"])
+    sc.rect(214, y + 3, 14, 14, X["CLOSE"])
+    for i in range(8):
+        sc.pixel(217 + i, y + 6 + i, X["WHITE"]); sc.pixel(224 - i, y + 6 + i, X["WHITE"])
+
+
+def wmp(sc, pane="now", state="play", cur=0, sel=None, pos=83, dur=296, buf=45, box=None, vol=0.55, empty=False,
+        menu=None, cursor_at=None):
+    """ch_media.cpp: Windows Media Player."""
+    window(sc, "Windows Media Player", "wmp", False)
+    menu_bar(sc, ["Tệp", "Xem", "Phát", "Trợ giúp"], {"view": 1, "play": 2}.get(menu, -1))
+    vids = [] if empty else WMP_VIDEOS
+    if pane == "library":
+        run_icon(sc, _xp_icon("Video16"), 6, 44)
+        sc.text("JBMono-12B", "Video của tôi", 26, 45, X["TITLE_SHADOW"])
+        push_button(sc, 160, 41, 76, 21, "Đang phát", "up")
+        sc.rect(4, 64, 232, 132, X["FIELD_BORDER"]); sc.rect(5, 65, 230, 130, X["WHITE"])
+        sc.rect(5, 65, 230, 15, X["BODY"])
+        sc.hline(5, 80, 230, hx("D0D0BF")); sc.hline(5, 81, 230, X["MENU_BORDER"]); sc.vline(156, 68, 10, X["MENU_BORDER"])
+        sc.text("JBMono-11", "Tên", 10, 66, X["BLACK"]); sc.text("JBMono-11", "Thời lượng", 162, 66, X["BLACK"])
+        if not vids:
+            for k, t in enumerate(("Chưa có video.", "Thêm video trên app", "glimmer ở điện thoại.")):
+                sc.text("JBMono-11", t, 120, 112 + 14 * k, X["LABEL"], "TC")
+        for k, (name, d) in enumerate(vids):
+            y = 83 + 18 * k
+            lit = k == sel
+            if lit:
+                sc.rect(5, y, 230, 18, X["SELECT"])
+            run_icon(sc, _xp_icon("Video16"), 8, y + 1)
+            ink = X["WHITE"] if lit else X["BLACK"]
+            sc.text("JBMono-11", name, 28, y + 2, ink)
+            sc.text("JBMono-11", d, 230, y + 2, ink, "TR")
+        _ex_status(sc, f"{len(vids)} video", "Thư viện")
+    else:
+        sc.hline(2, 39, 236, X["WHITE"])
+        sc.rect(2, 40, 164, 124, X["BLACK"])
+        if state == "buffer":
+            progress(sc, 24, 95, 120, 14, buf, hx("2C55C4"))
+        else:
+            wmp_frame(sc, 4, 42)
+        sc.rect(166, 40, 72, 124, X["FIELD_BORDER"]); sc.rect(167, 41, 70, 122, X["WHITE"])
+        push_button(sc, 168, 42, 68, 21, "Thư viện", "up")
+        for k, (name, _) in enumerate(vids):
+            t = name if len(name) <= 9 else name[:6] + "..."
+            c = k == cur
+            sc.text("JBMono-12B" if c else "JBMono-11", t, 171, 67 + 16 * k, X["GROUP_LABEL"] if c else X["BLACK"])
+        sc.rect(2, 164, 236, 50, X["BODY"]); sc.hline(2, 164, 236, X["MENU_BORDER"])
+        st = {"play": "Đang phát", "pause": "Tạm dừng", "stop": "Đã dừng", "buffer": f"Đang đệm: {buf}%"}[state]
+        sc.text("JBMono-11", st, 6, 165, X["BLACK"])
+        p = 0 if state == "stop" else pos
+        d = dur if not vids or cur is None else int(WMP_VIDEOS[cur][1][:2]) * 60 + int(WMP_VIDEOS[cur][1][3:])
+        sc.text("JBMono-11", "%02d:%02d / %02d:%02d" % (p // 60, p % 60, d // 60, d % 60), 234, 165, X["BLACK"], "TR")
+        sc.rect(6, 181, 228, 4, X["FIELD_BORDER"]); sc.rect(7, 182, 226, 2, X["WHITE"])
+        tx = 7 + (p * 219 // d if d else 0)
+        if tx > 7:
+            sc.rect(7, 182, tx - 7, 2, hx("3A79E0"))
+        _wmp_thumb(sc, tx, 178, 11)
+        run_icon(sc, _xp_icon("PlayBtn"), 6, 189)
+        run_icon(sc, _xp_icon("PauseGlyph" if state in ("play", "buffer") else "PlayGlyph"), 16, 197)
+        for bx, g, gx, gy in ((36, "StopGlyph", 43, 199), (58, "PrevGlyph", 65, 198), (80, "NextGlyph", 87, 198)):
+            run_icon(sc, _xp_icon("SmallBtn"), bx, 192); run_icon(sc, _xp_icon(g), gx, gy)
+        run_icon(sc, _xp_icon("Speaker"), 150, 197)
+        sc.rect(164, 199, 68, 3, X["FIELD_BORDER"]); sc.hline(165, 200, 66, X["WHITE"])
+        _wmp_thumb(sc, 164 + int(vol * 61), 194, 13)
+    if box == "nophone":
+        _wmp_box(sc, 44, 150)
+        run_icon(sc, _xp_icon("Warn32"), 18, 74)
+        for t, y in (("Không kết nối được thư", 72), ("viện trên điện thoại.", 85), ("Mở app glimmer trên", 111),
+                     ("điện thoại, cùng Wi-Fi", 124), ("với máy này.", 137)):
+            sc.text("JBMono-11", t, 56, y, X["BLACK"])
+        push_button(sc, 68, 162, 64, 21, "Thử lại", "hot"); push_button(sc, 138, 162, 52, 21, "OK", "up")
+    elif box == "error":
+        _wmp_box(sc, 56, 120)
+        run_icon(sc, _xp_icon("Err32"), 18, 86)
+        name = WMP_VIDEOS[cur][0]
+        for t, y in (("Không phát được", 84), (f"'{name}'. Video hỏng", 98), ("hoặc app đã dừng", 112), ("giữa chừng.", 126)):
+            sc.text("JBMono-11", t, 56, y, X["BLACK"])
+        push_button(sc, 94, 148, 52, 21, "OK", "hot")
+    if menu == "view":
+        drop_menu(sc, "wmp_view", 31, 39, hover=2)
+    elif menu == "play":
+        drop_menu(sc, "wmp_play", 60, 39, hover=4)
+    taskbar(sc, windows=["Claude", "Media"], top="Media", tray_weather=True, badge=0)
+    if cursor_at:
+        cursor(sc, "arrow", *cursor_at)
+
+
+def wmp_full(sc, pos=83):
+    sc.rect(0, 0, 240, 240, X["BLACK"])
+    wmp_frame(sc, 0, 30, 1.5)
+    sc.rect(0, 212, 240, 28, hx("0A246A")); sc.hline(0, 212, 240, hx("3A79E0"))
+    run_icon(sc, _xp_icon("PlayBtn"), 6, 214); run_icon(sc, _xp_icon("PauseGlyph"), 16, 222)
+    run_icon(sc, _xp_icon("SmallBtn"), 36, 217); run_icon(sc, _xp_icon("StopGlyph"), 43, 224)
+    sc.rect(60, 224, 100, 4, X["FIELD_BORDER"]); sc.rect(61, 225, 98, 2, X["WHITE"])
+    f = pos * 98 // 296
+    sc.rect(61, 225, f, 2, hx("3A79E0"))
+    _wmp_thumb(sc, 61 + f, 221, 11)
+    sc.text("JBMono-11", "%02d:%02d" % (pos // 60, pos % 60), 234, 220, X["WHITE"], "TR")
+    cursor(sc, "arrow", 150, 120)
+
+
+SCREENS_P46 = [
+    ("Media Player · Thư viện", "XP-WMP-Library", lambda s: wmp(s, "library", sel=2, cur=None, cursor_at=(110, 128)), "XPWMPLibrary"),
+    ("Media Player · rỗng", "XP-WMP-Empty", lambda s: wmp(s, "library", empty=True, cur=None), "XPWMPEmpty"),
+    ("Media Player · không nối được", "XP-WMP-NoPhone", lambda s: wmp(s, "library", empty=True, cur=None, box="nophone"),
+     "XPWMPNoPhone"),
+    ("Media Player · đang đệm", "XP-WMP-Buffer", lambda s: wmp(s, state="buffer", pos=0), "XPWMPBuffer"),
+    ("Media Player · đang phát", "XP-WMP-Playing", lambda s: wmp(s, cursor_at=(120, 120)), "XPWMPPlaying"),
+    ("Media Player · tạm dừng", "XP-WMP-Paused", lambda s: wmp(s, state="pause"), "XPWMPPaused"),
+    ("Media Player · đã dừng", "XP-WMP-Stopped", lambda s: wmp(s, state="stop"), "XPWMPStopped"),
+    ("Media Player · lỗi phát", "XP-WMP-Error", lambda s: wmp(s, state="stop", cur=4, box="error"), "XPWMPError"),
+    ("Media Player · menu Phát", "XP-WMP-MenuPlay", lambda s: wmp(s, menu="play", cursor_at=(132, 132)), "XPWMPMenuPlay"),
+    ("Media Player · menu Xem", "XP-WMP-MenuView", lambda s: wmp(s, menu="view"), "XPWMPMenuView"),
+    ("Media Player · toàn màn hình", "XP-WMP-Full", wmp_full, "XPWMPFull"),
+    ("Explorer › Tài liệu · Video", "XP-Explorer-DocsVideo",
+     lambda s: (explorer(s, "docs", sel=1, back=True), taskbar(s, windows=["Claude", "ExplorerDocs"], top="ExplorerDocs",
+                                                               tray_weather=True, badge=0)), "XPExplorerDocsVideo"),
+    ("Explorer › Video của tôi", "XP-Explorer-Videos",
+     lambda s: (explorer(s, "videos", sel=0, back=True), taskbar(s, windows=["Claude", "ExplorerVideos"], top="ExplorerVideos",
+                                                                 tray_weather=True, badge=0), cursor(s, "arrow", 90, 94)),
+     "XPExplorerVideos"),
+    ("Start › Phụ kiện · Media Player", "XP-Start-AccWMP",
+     lambda s: (desktop(s, badge=0), start_menu(s, FUN5, all_open=True, show_agents=True, folder="Phụ kiện", folder_lit=3),
+                taskbar(s, windows=[], start_down=True, tray_weather=True, badge=0), cursor(s, "arrow", 110, 54)),
+     "XPStartAccWMP"),
+]
+
 SCREENS_P37 = [   # P-2026-11-29.37 XP-Drop (Explorer)
     ("Explorer › Tệp", "XP-Ex-MenuFile", lambda s: (explorer(s, "photos", sel=2, back=True, drop="ex_file", drop_hover=0),
                                                     cursor(s, "arrow", 40, 47)), "XPExMenuFile"),
@@ -3929,6 +4110,7 @@ SCREENS = [
     *SCREENS_P42,                                                        # P-2026-11-29.42
     *SCREENS_P44,                                                        # P-2026-11-29.44
     *SCREENS_P45,                                                        # P-2026-11-29.45
+    *SCREENS_P46,                                                        # P-2026-11-29.46
 ]
 
 

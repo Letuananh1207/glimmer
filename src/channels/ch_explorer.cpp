@@ -24,6 +24,7 @@
 #include "xp.h"
 #include "xp_core.h"
 #include "explorer_core.h"
+#include "media_core.h"
 #include "photos.h"
 #include "trash.h"
 #include "wallpaper.h"
@@ -38,6 +39,8 @@ namespace C = Theme::XP;
 using namespace ExplorerCore;
 
 extern const ExplorerCore::View& mainExplorerView();
+extern MediaCore::State* mainMedia();       // P-2026-11-29.46: Video của tôi = the app's list (nullptr: none yet)
+extern int mainVideoCount();                //   how many the app listed last (−1 = not asked yet)
 
 static constexpr uint16_t kFrame = 0xAD53, kRule = 0xD69A;            // #ACA899 #D0D0BF
 static View   s_view;
@@ -82,6 +85,7 @@ XPCore::Icon chExplorerPlaceIcon(uint8_t place) {
     if (place == PLACE_TRASH) return Trash::count() ? XPCore::ICON_TRASH_FULL : XPCore::ICON_TRASH;
     if (place == PLACE_DOCS) return XPCore::ICON_DOCS;
     if (place == PLACE_NET) return XPCore::ICON_NET;
+    if (place == PLACE_VIDEOS) return XPCore::ICON_VIDEO;   // P-2026-11-29.46
     return XPCore::ICON_COMPUTER;
 }
 
@@ -175,8 +179,10 @@ static void rowName(const char* t, int x, int y, bool lit) {
     text(t, x, y, lit ? C::WHITE : C::BLACK, lit ? C::SELECT : C::WHITE);
 }
 
+// P-2026-11-29.46 (XPExplorerDocsVideo): Ảnh của tôi y 82, Video của tôi y 112 (<N> tệp when the app's list is
+// known), Ghi chú y 148.
 static void docsRow(int i) {
-    const int y = i == 0 ? 82 : 112, h = i == 0 ? 30 : 36;
+    const int y = i == 0 ? 82 : i == 1 ? 112 : 148, h = i == 0 ? 30 : 36;
     if (!Display::clipHits(8, y, 222, h)) return;
     tft.fillRect(8, y, 222, h, C::WHITE);
     const bool lit = s_view.sel == i;
@@ -185,18 +191,72 @@ static void docsRow(int i) {
         rowName(F_("Ảnh của tôi"), 48, 90, lit);
         return;
     }
-    ICON(XpIcons, Folder, 10, 116);
-    rowName(F_("Ghi chú"), 48, 120, lit);
     char b[20];
+    if (i == 1) {
+        ICON(XpIcons, VideoDir, 10, 116);
+        rowName(F_("Video của tôi"), 48, 120, lit);
+        if (mainVideoCount() >= 0) {
+            snprintf_P(b, sizeof(b), PSTR("%d tệp"), mainVideoCount());
+            text(b, 48, 133, C::LABEL, C::WHITE);
+        }
+        return;
+    }
+    ICON(XpIcons, Folder, 10, 148);
+    rowName(F_("Ghi chú"), 48, 152, lit);
     snprintf_P(b, sizeof(b), PSTR("%d tệp"), s_notes);
-    text(b, 48, 133, C::LABEL, C::WHITE);
+    text(b, 48, 165, C::LABEL, C::WHITE);
 }
 
 static void placeDocs() {
     if (Display::clipHits(2, 64, 236, 18)) groupHead(F_("Thư mục"), 66);
     docsRow(0);
     docsRow(1);
-    statusCells(F_("2 đối tượng"), F_("Tài liệu"));
+    docsRow(2);
+    statusCells(F_("3 đối tượng"), F_("Tài liệu"));
+}
+
+// ── Video của tôi (P-2026-11-29.46 XPExplorerVideos): Details Tên | Thời lượng of the app's videos ──
+static void videoRow(int r) {
+    const MediaCore::State* m = mainMedia();
+    const int line = r - s_view.top;
+    if (!m || line < 0 || line >= kVidRows) return;
+    const int y = kVidRowY + kVidRowH * line;
+    if (!Display::clipHits(7, y, 226, kVidRowH)) return;
+    const bool lit = r == s_view.sel;
+    const uint16_t bg = lit ? C::SELECT : C::WHITE, fg = lit ? C::WHITE : C::BLACK;
+    tft.fillRect(7, y, 226, kVidRowH, bg);
+    if (r >= m->n) return;
+    ICON(XpIcons, Video16, 10, y + 1);
+    char t[48];
+    MediaCore::cut(m->items[r].title, 18, t, sizeof(t));
+    text(t, 30, y + 3, fg, bg);
+    MediaCore::clock((uint32_t)m->items[r].secs * 1000, t, sizeof(t));
+    Display::useFont("JBMono-11");
+    tft.setTextDatum(TR_DATUM);
+    tft.setTextColor(fg, bg);
+    tft.drawString(t, 228, y + 3);
+}
+static void placeVideos() {
+    const MediaCore::State* m = mainMedia();
+    const int n = m ? m->n : 0;
+    if (Display::clipHits(6, 66, 228, 18)) {
+        tft.drawRect(6, 66, 228, 128, C::FIELD_BORDER);
+        tft.fillRect(7, 67, 226, 15, C::BODY);
+        tft.drawFastHLine(7, 82, 226, kRule);
+        tft.drawFastHLine(7, 83, 226, kFrame);
+        tft.drawFastVLine(156, 70, 10, kFrame);
+        text(F_("Tên"), 12, 68, C::BLACK, C::BODY);
+        text(F_("Thời lượng"), 162, 68, C::BLACK, C::BODY);
+    }
+    if (Display::clipHits(6, 66, 228, 128)) {
+        tft.drawFastVLine(6, 66, 128, C::FIELD_BORDER);
+        tft.drawFastVLine(233, 66, 128, C::FIELD_BORDER);
+        tft.drawFastHLine(6, 193, 228, C::FIELD_BORDER);
+    }
+    for (int k = 0; k < kVidRows; k++) videoRow(s_view.top + k);
+    char b[24];
+    snprintf_P(b, sizeof(b), PSTR("%d đối tượng"), n);
+    statusCells(b, F_("Điện thoại"));
 }
 
 // ── Kết nối mạng (XP-Explorer-Net) ──
@@ -418,6 +478,7 @@ void chExplorerDraw(const ChannelCtx&) {
         case PLACE_TRASH:  placeTrash(); break;
         case PLACE_DOCS:   placeDocs(); break;
         case PLACE_NET:    placeNet(); break;
+        case PLACE_VIDEOS: placeVideos(); break;
         default:           placeComputer(); break;
     }
     if (s_view.confirm != CONFIRM_NONE) confirmBox();
@@ -443,6 +504,9 @@ bool chExplorerSet(const View& v) {
         if (v.sel >= 0) docsRow(v.sel);
     } else if (v.place == PLACE_NET) {
         netRow();
+    } else if (v.place == PLACE_VIDEOS) {
+        if (was >= 0) videoRow(was);
+        if (v.sel >= 0) videoRow(v.sel);
     } else {
         Entry e;
         if (was >= 0 && was < kRowsShown && Trash::at(was, e)) trashRow(was, e);

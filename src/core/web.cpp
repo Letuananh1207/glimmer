@@ -85,7 +85,10 @@ extern void        mainSetWindows(const Control::Windows& w);
 extern const Control::Menu& mainMenu();
 extern bool        mainSetMenu(const Control::Menu& m);
 extern int         mainAboutProg();   // P-2026-11-29.38: the window the About box is up on, −1 none
-extern int         mainRunState();    // P-2026-11-29.45: the Run box — 0 none, 1 up, 2 its "Không tìm thấy" box
+#include "media_core.h"
+extern int         mainRunState();
+extern MediaCore::State* mainMedia();
+   // P-2026-11-29.46: Windows Media Player (nullptr = not open)    // P-2026-11-29.45: the Run box — 0 none, 1 up, 2 its "Không tìm thấy" box
 extern void        mainSetPower(bool on);
 extern void        mainSetMines(const Mines::View& v);
 #include "perf_core.h"
@@ -307,6 +310,19 @@ static void handleApiState() {
         co[F("error")] = cv.error;
         co[F("mem")] = cv.mem;
     }
+    if (const MediaCore::State* ms = mainMedia()) {   // P-2026-11-29.46: Windows Media Player (present while open)
+        JsonObject mo = d[F("media")].to<JsonObject>();
+        static const char kSt[][8] PROGMEM = {"stop", "play", "pause", "buffer", "end", "error"};
+        char st[8];
+        strcpy_P(st, kSt[ms->play < 6 ? ms->play : 0]);
+        mo[F("state")] = st;
+        mo[F("title")] = ms->cur >= 0 && ms->cur < ms->n ? ms->items[ms->cur].title : "";
+        mo[F("pos")] = ms->posMs;
+        mo[F("dur")] = ms->durMs;
+        mo[F("videos")] = ms->n;
+        mo[F("box")] = ms->box;
+        mo[F("full")] = ms->full;
+    }
     {   // Explorer (P-2026-11-28.32): present = this firmware draws it; trash = items in the Recycle Bin.
         const ExplorerCore::View& ev = mainExplorerView();
         JsonObject eo = d[F("explorer")].to<JsonObject>();
@@ -314,6 +330,7 @@ static void handleApiState() {
         else if (ev.place == ExplorerCore::PLACE_TRASH) eo[F("place")] = F("trash");
         else if (ev.place == ExplorerCore::PLACE_DOCS) eo[F("place")] = F("docs");   // P-2026-11-29.44
         else if (ev.place == ExplorerCore::PLACE_NET) eo[F("place")] = F("net");
+        else if (ev.place == ExplorerCore::PLACE_VIDEOS) eo[F("place")] = F("videos");   // P-2026-11-29.46
         else eo[F("place")] = F("computer");
         eo[F("sel")] = ev.sel;
         eo[F("trash")] = Trash::count();
@@ -1429,7 +1446,8 @@ void Web::begin(Settings& settings) {
             v = ExplorerCore::go(v, !strcmp_P(pl, PSTR("photos")) ? ExplorerCore::PLACE_PHOTOS   // P-.36: kept for Quay lại
                                   : !strcmp_P(pl, PSTR("trash"))  ? ExplorerCore::PLACE_TRASH
                                   : !strcmp_P(pl, PSTR("docs"))   ? ExplorerCore::PLACE_DOCS     // P-2026-11-29.44
-                                  : !strcmp_P(pl, PSTR("net"))    ? ExplorerCore::PLACE_NET : ExplorerCore::PLACE_COMPUTER);
+                                  : !strcmp_P(pl, PSTR("net"))    ? ExplorerCore::PLACE_NET
+                                  : !strcmp_P(pl, PSTR("videos")) ? ExplorerCore::PLACE_VIDEOS : ExplorerCore::PLACE_COMPUTER);
         }
         if (d[F("sel")].is<int>()) { const int x = d[F("sel")]; v.sel = (int8_t)(x < -1 ? -1 : x > 31 ? 31 : x); }
         if (d[F("top")].is<int>()) { const int x = d[F("top")]; v.top = (uint8_t)(x < 0 ? 0 : x > 7 ? 7 : x); }

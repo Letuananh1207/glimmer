@@ -54,6 +54,7 @@ const char kFreeCell[] PROGMEM = "FreeCell";   // P-2026-11-29.41
 const char kHelp[] PROGMEM = "Trợ giúp";       // P-2026-11-29.42
 const char kSearch[] PROGMEM = "Tìm kiếm";     // P-2026-11-29.45
 const char kRun[] PROGMEM = "Chạy...";
+const char kMedia[] PROGMEM = "Media Player";   // P-2026-11-29.46 (Windows Media Player does not fit 112 px)
 const char kNote[] PROGMEM = "Ghi chú";
 const char kAll[] PROGMEM = "Tất cả chương trình";
 const char kSettings[] PROGMEM = "Cài đặt";
@@ -254,6 +255,7 @@ void paintFolderItem(const StartLayout& L, int f, int i, bool lit) {
         case XPCore::PROG_SOL:  XP::drawColorIcon(XPCore::ICON_SOL, 9, r.y + 2); text(kSol, "JBMono-11", 27, r.y + 4, fg, bg); break;
         case XPCore::PROG_FREECELL: XP::drawColorIcon(XPCore::ICON_FREECELL, 9, r.y + 2); text(kFreeCell, "JBMono-11", 27, r.y + 4, fg, bg); break;
         case XPCore::PROG_NOTE: XP::drawColorIcon(XPCore::ICON_NOTE, 9, r.y + 2); text(kNote, "JBMono-11", 27, r.y + 4, fg, bg); break;
+        case XPCore::PROG_MEDIA: XP::drawColorIcon(XPCore::ICON_WMP, 9, r.y + 2); text(kMedia, "JBMono-11", 27, r.y + 4, fg, bg); break;
         default:                XP::drawColorIcon(XPCore::ICON_CALC, 9, r.y + 2); text(kCalc, "JBMono-11", 27, r.y + 4, fg, bg); break;
     }
 }

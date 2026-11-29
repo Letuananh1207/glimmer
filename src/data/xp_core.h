@@ -45,7 +45,8 @@ enum Icon : uint8_t { ICON_NONE, ICON_CLAWD, ICON_PHOTO, ICON_WEATHER, ICON_CLOC
                      ICON_FREECELL,           // P-2026-11-29.41: FreeCell (3 cards, the heart red)
                      ICON_HELP,               // P-2026-11-29.42: Trợ giúp và hỗ trợ (the blue ?)
                      ICON_DOCS, ICON_NET,     // P-2026-11-29.44: Tài liệu của tôi, Kết nối mạng / Trạng thái kết nối
-                     ICON_SEARCH };           // P-2026-11-29.45: Kết quả tìm kiếm (the magnifier)
+                     ICON_SEARCH,             // P-2026-11-29.45: Kết quả tìm kiếm (the magnifier)
+                     ICON_WMP, ICON_VIDEO };  // P-2026-11-29.46: Windows Media Player, Video của tôi
 inline bool colorIcon(Icon i) { return i >= ICON_TASKMGR; }
 // The Explorer window's icon follows the place it shows (Máy tính / Ảnh của tôi / Thùng rác); its channel sets it.
 inline Icon& explorerIcon() { static Icon i = ICON_COMPUTER; return i; }
@@ -64,7 +65,8 @@ inline bool& deskByName() { static bool on = false; return on; }
 // Which button a channel presses (by kChannels[] name). Attention cards are
 // Claude windows (their button lights orange instead when the card needs you).
 inline Btn buttonFor(const char* name) {
-    if (!name || !strcmp(name, "Night") || !strcmp(name, "LogOn") || !strcmp(name, "Slideshow"))
+    if (!name || !strcmp(name, "Night") || !strcmp(name, "LogOn") || !strcmp(name, "Slideshow")
+        || !strcmp(name, "MediaFull"))   // P-2026-11-29.46: Media Player's full screen
         return BTN_NO_BAR;   // LogOn: XP's welcome; Slideshow: the Picture Viewer's slide show (P-.36)
     if (!strcmp(name, "Weather") || !strcmp(name, "Forecast")) return BTN_WEATHER;
     if (!strcmp(name, "Clock")) return BTN_CLOCK;
@@ -75,7 +77,7 @@ inline Btn buttonFor(const char* name) {
     if (!strcmp(name, "TaskMgr") || !strcmp(name, "Display") || !strcmp(name, "Calc") || !strcmp(name, "Explorer")
         || !strcmp(name, "AddRemove") || !strcmp(name, "Control") || !strcmp(name, "Region")
         || !strcmp(name, "Sol") || !strcmp(name, "Note") || !strcmp(name, "Props") || !strcmp(name, "FreeCell")
-        || !strcmp(name, "Help") || !strcmp(name, "NetStatus") || !strcmp(name, "Search"))
+        || !strcmp(name, "Help") || !strcmp(name, "NetStatus") || !strcmp(name, "Search") || !strcmp(name, "Media"))
         return BTN_NONE;
     return BTN_CLAUDE;   // Attention, Agents, Claude, Codex, AI, Trend, Setup
 }
@@ -96,6 +98,7 @@ inline Icon iconFor(const char* name) {
     if (name && !strcmp(name, "Help")) return ICON_HELP;           // P-2026-11-29.42
     if (name && !strcmp(name, "NetStatus")) return ICON_NET;       // P-2026-11-29.44
     if (name && !strcmp(name, "Search")) return ICON_SEARCH;       // P-2026-11-29.45
+    if (name && !strcmp(name, "Media")) return ICON_WMP;           // P-2026-11-29.46
     if (name && (!strcmp(name, "TaskMgr") || !strcmp(name, "Display") || !strcmp(name, "Calc")
                  || !strcmp(name, "Explorer"))) {
         if (!strcmp(name, "TaskMgr")) return ICON_TASKMGR;
@@ -146,6 +149,7 @@ enum Prog : int8_t {
     PROG_HELP,                                    // Trợ giúp và hỗ trợ, system (P-2026-11-29.42)
     PROG_NETSTAT,                                 // Trạng thái kết nối, system (P-2026-11-29.44)
     PROG_SEARCH,                                  // Kết quả tìm kiếm, system (P-2026-11-29.45)
+    PROG_MEDIA,                                   // Windows Media Player, skill Giải trí `fun` (P-2026-11-29.46)
     PROG_COUNT
 };
 static_assert(PROG_COUNT <= 32, "Control::Windows::minMask holds one bit per program");
@@ -155,7 +159,8 @@ inline const char* progName(int p) {
                                                   "Photo", "Weather", "Forecast", "Clock", "Info", "Mines",
                                                   "TaskMgr", "Display", "Calc", "Explorer",
                                                   "AddRemove", "Control", "Region", "AgentCards", "Sol", "Note",
-                                                  "Props", "FreeCell", "Help", "NetStatus", "Search"};
+                                                  "Props", "FreeCell", "Help", "NetStatus", "Search",
+                                                  "Media"};
     return p >= 0 && p < PROG_COUNT ? kName[p] : nullptr;
 }
 // kChannels[] name → program (case-insensitive like /api/channel); PROG_NONE
@@ -192,6 +197,7 @@ inline Icon progIcon(int p) {
         case PROG_HELP:                     return ICON_HELP;
         case PROG_NETSTAT:                  return ICON_NET;
         case PROG_SEARCH:                   return ICON_SEARCH;
+        case PROG_MEDIA:                    return ICON_WMP;
         case PROG_NONE:                     return ICON_NONE;
         default:                            return ICON_CLAWD;
     }
@@ -320,6 +326,7 @@ inline WinFrame frameOf(const char* name) {
         {"Help", {"Trợ giúp và hỗ trợ", ICON_HELP, false}},   // P-2026-11-29.42
         {"NetStatus", {"Trạng thái kết nối", ICON_NET, false}},   // P-2026-11-29.44
         {"Search", {"Kết quả tìm kiếm", ICON_SEARCH, true}},       // P-2026-11-29.45
+        {"Media", {"Windows Media Player", ICON_WMP, false}},       // P-2026-11-29.46
     };
     for (const Row& r0 : kRows) {
         Row r;
@@ -331,7 +338,8 @@ inline WinFrame frameOf(const char* name) {
     if (name && !strcmp(name, "Explorer")) {                         // the place it shows
         const Icon i = explorerIcon();
         return {i == ICON_PICTURES ? "Ảnh của tôi" : i == ICON_COMPUTER ? "Máy tính"
-                : i == ICON_DOCS ? "Tài liệu của tôi" : i == ICON_NET ? "Kết nối mạng" : "Thùng rác", i, true};
+                : i == ICON_DOCS ? "Tài liệu của tôi" : i == ICON_NET ? "Kết nối mạng"
+                : i == ICON_VIDEO ? "Video của tôi" : "Thùng rác", i, true};
     }
     return {name ? name : "", iconFor(name), false};
 }
@@ -437,7 +445,8 @@ inline bool installed(const Installed& i, int p) {
         case PROG_PHOTO:   return i.photo;
         case PROG_WEATHER: case PROG_FORECAST: return i.weather;
         case PROG_CLOCK:   return i.clock;
-        case PROG_MINES: case PROG_CALC: case PROG_SOL: case PROG_NOTE: case PROG_FREECELL: return i.fun;
+        case PROG_MINES: case PROG_CALC: case PROG_SOL: case PROG_NOTE: case PROG_FREECELL: case PROG_MEDIA:
+            return i.fun;
         default:           return false;
     }
 }

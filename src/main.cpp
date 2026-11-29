@@ -62,6 +62,8 @@
 #include "run_core.h"
 #include "search_core.h"
 #include "xp_run.h"
+#include "media_core.h"
+#include "media_net.h"
 #include <LittleFS.h>
 #include <new>
 #include "cursor.h"
@@ -136,6 +138,13 @@ extern void chSearchList();
 extern void chSearchCaret(bool on);
 extern bool chSearchPointer(int x, int y);
 extern void chMinesRelease();   // RAM 2026-11-29: Dò mìn's boards go when its window closes
+extern bool chMediaEnabled(const ChannelCtx&); extern void chMediaDraw(const ChannelCtx&);   // P-2026-11-29.46
+extern bool chMediaFullEnabled(const ChannelCtx&); extern void chMediaFullDraw(const ChannelCtx&);
+extern void chMediaFrame(bool picture, bool status, bool seek, bool buttons, bool list);
+extern void chMediaList();
+extern bool chMediaPointer(int x, int y);
+extern void chMediaFullFrame(bool bar);
+extern void chMediaFullBar(bool on);
 extern XPCore::Icon chExplorerPlaceIcon(uint8_t place);
 extern void chHelpPage();
 extern bool chHelpPointer(int x, int y);
@@ -208,6 +217,8 @@ static const Channel kChannels[] PROGMEM = {
     { "Help",     chHelpEnabled,     chHelpDraw,     nullptr        },     // Trợ giúp và hỗ trợ (P-2026-11-29.42)
     { "NetStatus", chNetStatEnabled, chNetStatDraw, chNetStatTick  },     // Trạng thái kết nối (P-2026-11-29.44)
     { "Search",   chSearchEnabled,   chSearchDraw,   nullptr        },     // Kết quả tìm kiếm (P-2026-11-29.45)
+    { "Media",    chMediaEnabled,    chMediaDraw,    nullptr,        "fun" },     // Windows Media Player (P-.46)
+    { "MediaFull",chMediaFullEnabled,chMediaFullDraw,nullptr,        "fun" },     //   its full screen (no taskbar)
     { "LogOn",    chLogOnEnabled,    chLogOnDraw,    nullptr        },     // P-2026-11-29.36 (system)
     { "Slideshow",chSlideEnabled,    chSlideDraw,    nullptr,        "photo" },   // P-2026-11-29.36
 };
@@ -283,6 +294,20 @@ static RunCore::Box*      g_run = nullptr;      // P-2026-11-29.45: the Run box 
 static SearchCore::State* g_search = nullptr;   //   Kết quả tìm kiếm (on the heap only while its window is open)
 static uint32_t           g_caretAt = 0;        //   the caret's next blink (500 ms, XP)
 static bool               g_caretOn = true;
+// P-2026-11-29.46: Windows Media Player — its state (~750 B) and the last frame (≤ 10 KB) on the heap while open.
+static MediaCore::State* g_media = nullptr;
+static uint8_t*          g_frame = nullptr;     // the last frame (JPEG) — a cursor repaint decodes it again
+static size_t            g_frameLen = 0;
+static int8_t            g_videoCount = -1;     // what the app listed last (Tài liệu của tôi's "<N> tệp"), −1 unknown
+static uint32_t          g_frameAt = 0;         // the next frame asked then
+static uint8_t           g_frameFails = 0;
+static bool              g_mediaBar = false;    // full screen: the bar shows (the mouse moved)
+static uint32_t          g_mediaBarUntil = 0;
+static void mediaOpen();
+static bool mediaMenu(uint8_t label);
+static bool mediaOnScreen();
+static bool mediaFullOnScreen();
+static void mediaDo(const MediaCore::Act& a);
 static uint8_t          g_tmSpeed = 1;
 static volatile uint32_t g_ntpLast = 0;
 static bool        g_wantHome    = true;  // boot: the desktop as soon as it can show
@@ -797,6 +822,7 @@ bool mainShowChannel(const char* name) {
             if (!strcasecmp(name, "Note") && !Control::isOpen(g_windows, XPCore::PROG_NOTE)) noteFresh();
             if (!strcasecmp(name, "NetStatus") && !Control::isOpen(g_windows, XPCore::PROG_NETSTAT))
                 g_netStat = NetStat::View{NetStat::TAB_GENERAL, -1};   // P-2026-11-29.44: on Chung, as XP
+            if (!strcasecmp(name, "Media") && !Control::isOpen(g_windows, XPCore::PROG_MEDIA)) mediaOpen();   // P-.46
             if (!strcasecmp(name, "Search") && !Control::isOpen(g_windows, XPCore::PROG_SEARCH)) {
                 // P-2026-11-29.45: a new Search window starts empty (as XP), its state on the heap while it is open.
                 if (!g_search) g_search = new (std::nothrow) SearchCore::State;
@@ -1009,6 +1035,7 @@ static InputCore::Scene inputScene() {
     s.trashEmpty = Trash::count() == 0;
     s.logon = name && !strcmp(name, "LogOn");
     s.slideshow = name && !strcmp(name, "Slideshow");
+    s.mediaFull = name && !strcmp(name, "MediaFull");   // P-2026-11-29.46
     s.about = aboutShown();
     s.run = runShown();                               // P-2026-11-29.45
     s.runErr = s.run && g_run->err;
@@ -1458,6 +1485,13 @@ Drop::Ctx mainDropCtx() {
     c.about = true;   // P-2026-11-29.38
     c.deskIcons = g_settings.deskIcons;       // P-2026-11-29.40
     c.fcUndo = g_fcBox.p && g_fcBox.p->canUndo;   // P-2026-11-29.41 (peek: no game made for a menu)
+    if (g_media) {                                 // P-2026-11-29.46
+        c.wmpNow = g_media->pane == MediaCore::PANE_NOW;
+        c.wmpActive = MediaCore::active(*g_media);
+        c.wmpLoop = g_media->loop;
+        c.wmpMute = g_media->mute;
+        c.wmpAny = g_media->n > 0;
+    }
     c.quickLaunch = g_settings.quickLaunch;
     c.props = true;   // P-2026-11-29.39
     c.calcClip = g_calcBox.p && g_calcBox.p->hasClip;
@@ -1561,6 +1595,7 @@ static bool dropDo(int prog, uint8_t label, int index) {
         XPAbout::draw(g_about);
         return false;   // the menu's boxes repaint (the box drawn in them too)
     }
+    if (prog == XPCore::PROG_MEDIA) return mediaMenu(label) && false;   // P-2026-11-29.46 (each repaints itself)
     if (prog == XPCore::PROG_EXPLORER) {
         ExplorerCore::View v = g_explorerView;   // if-chains: a switch's jump table would sit in RAM
         if (label == L_OPEN) {
@@ -1673,9 +1708,25 @@ static void wifiRepair() {
     prepareSta(WIFI_STA);
     WiFi.begin(g_settings.wifiSSID.c_str(), g_settings.wifiPass.c_str());
 }
+static void mediaPlay(int i);
+static MediaCore::State& media();
+static bool mediaList();
 static void explorerOpenRow(ExplorerCore::View v) {
     if (v.place == ExplorerCore::PLACE_NET) { mainSetExplorer(v, ""); mainShowChannel("NetStatus"); return; }
+    if (v.place == ExplorerCore::PLACE_VIDEOS) {   // P-2026-11-29.46: Media Player plays it
+        if (!g_media || v.sel < 0 || v.sel >= g_media->n) return;
+        mainSetExplorer(v, "");
+        const int i = v.sel;
+        if (!mainShowChannel("Media")) return;
+        mediaPlay(i);
+        return;
+    }
     if (v.sel == 0) { mainSetExplorer(ExplorerCore::go(v, ExplorerCore::PLACE_PHOTOS), ""); return; }
+    if (v.sel == 1) {   // P-2026-11-29.46: Video của tôi — the app's list
+        if (!g_media || !g_media->listed) mediaList();
+        mainSetExplorer(ExplorerCore::go(v, ExplorerCore::PLACE_VIDEOS), "");
+        return;
+    }
     mainSetExplorer(v, "");
     if (!mainShowChannel("Note")) return;   // Ghi chú is in Giải trí: off → nothing (as a missing program)
     g_note.open = true;
@@ -1698,7 +1749,7 @@ static const int8_t kNamedProgs[] PROGMEM = {
     XPCore::PROG_CLAUDE, XPCore::PROG_CODEX, XPCore::PROG_AI, XPCore::PROG_TREND, XPCore::PROG_AGENTS,
     XPCore::PROG_PHOTO, XPCore::PROG_WEATHER, XPCore::PROG_CLOCK, XPCore::PROG_MINES, XPCore::PROG_CALC,
     XPCore::PROG_SOL, XPCore::PROG_NOTE, XPCore::PROG_FREECELL, XPCore::PROG_TASKMGR, XPCore::PROG_CONTROL,
-    XPCore::PROG_HELP,
+    XPCore::PROG_HELP, XPCore::PROG_MEDIA,
 };
 static constexpr int kNamedN = sizeof(kNamedProgs);
 
@@ -1904,7 +1955,209 @@ static void typeText(const char* t, int n) {
         runAfter(RunCore::text(*g_run, t, n), lw, ew);
     } else if (searchOnScreen()) {
         searchDo(SearchCore::text(*g_search, t, n));
+    } else if ((mediaOnScreen() || mediaFullOnScreen()) && n == 1 && t[0] == ' ' && !g_media->box) {
+        const MediaCore::State& s = *g_media;   // XP: Space = Phát / Tạm dừng
+        if (s.cur < 0 || s.play == MediaCore::ST_STOPPED || s.play == MediaCore::ST_ENDED)
+            mediaPlay(s.cur >= 0 ? s.cur : s.sel >= 0 ? s.sel : 0);
+        else mediaDo(MediaCore::act(MediaCore::DO_TOGGLE));
     }
+}
+
+// ── P-2026-11-29.46: Windows Media Player (the videos on the phone; media_core.h / media_net.cpp) ──
+// The state (~750 B) and the last frame (≤ 10 KB) live on the heap only while Media Player / Video của tôi is open.
+
+MediaCore::State* mainMedia() { return g_media; }
+const uint8_t* mainMediaFrame(size_t& len) { len = g_frameLen; return g_frame; }
+bool mainMediaBar() { return g_mediaBar; }
+int mainVideoCount() { return g_videoCount; }
+bool mainMediaPlaying() { return g_media && MediaCore::active(*g_media); }
+
+static MediaCore::State& media() {
+    if (!g_media) {
+        g_media = new (std::nothrow) MediaCore::State;   // ~750 B; a failure here means the heap is gone anyway
+        MediaCore::reset(*g_media);
+    }
+    return *g_media;
+}
+static void mediaFrameDrop() { free(g_frame); g_frame = nullptr; g_frameLen = 0; }
+// The app's list (3 s at most): false = no answer (the "Không kết nối được" box).
+static bool mediaList() {
+    MediaCore::State& s = media();
+    const bool ok = MediaNet::ready() && MediaNet::list(s);
+    if (ok) g_videoCount = (int8_t)s.n;
+    return ok;
+}
+static bool mediaOnScreen() {
+    return g_media && onScreen(XPCore::PROG_MEDIA) && !runShown() && !aboutShown();
+}
+static bool mediaFullOnScreen() {
+    return g_media && g_media->full && !strcmp(mainActiveChannelName(), "MediaFull");
+}
+static void mediaRedraw() {
+    if (mediaOnScreen() || mediaFullOnScreen()) { drawActive(); Cursor::overlay(); }
+}
+// The app did not answer: XP's box (the video stops on the device's side).
+static void mediaNoPhone() {
+    MediaCore::State& s = media();
+    s.box = MediaCore::BOX_NOPHONE;
+    if (MediaCore::active(s)) s.play = MediaCore::ST_STOPPED;
+    MediaNet::hangUp();
+    if (s.full) { s.full = false; mainShowChannel("Media"); return; }
+    mediaRedraw();
+}
+// Media Player opens (XP: on Thư viện unless something plays).
+static void mediaOpen() {
+    MediaCore::State& s = media();
+    if (!mediaList()) s.box = MediaCore::BOX_NOPHONE;
+    s.pane = MediaCore::active(s) ? MediaCore::PANE_NOW : MediaCore::PANE_LIBRARY;
+}
+static void mediaPlay(int i) {
+    MediaCore::State& s = media();
+    if (i < 0 || i >= s.n) return;
+    if (!MediaNet::cmd("play", s.items[i].id)) { mediaNoPhone(); return; }
+    s.cur = s.sel = (int8_t)i;
+    s.play = MediaCore::ST_BUFFER;
+    s.buffer = 0;
+    s.posMs = 0;
+    s.durMs = (uint32_t)s.items[i].secs * 1000;
+    s.pane = MediaCore::PANE_NOW;
+    g_frameAt = 0;
+    g_frameFails = 0;
+    mediaFrameDrop();
+    if (onScreen(XPCore::PROG_MEDIA) || s.full) mediaRedraw();
+    else mainShowChannel("Media");
+}
+// One frame from the app (main loop, ~10 a second while it plays and shows; once after a stop / seek).
+static void mediaPump(uint32_t now) {
+    if (!g_media || g_media->box || (int32_t)(now - g_frameAt) < 0) return;
+    MediaCore::State& s = *g_media;
+    const bool shown = (mediaOnScreen() && s.pane == MediaCore::PANE_NOW) || mediaFullOnScreen();
+    if (!MediaCore::active(s) || !shown || g_menu.kind != XPCore::MENU_NONE) return;
+    g_frameAt = now + MediaCore::kFrameMs;
+    const MediaCore::State was = s;
+    uint8_t* buf = nullptr;
+    size_t len = 0;
+    const int r = MediaNet::frame(s, buf, len);
+    if (r < 0) {
+        if (++g_frameFails >= 3) mediaNoPhone();
+        return;
+    }
+    g_frameFails = 0;
+    if (r == 1) { mediaFrameDrop(); g_frame = buf; g_frameLen = len; s.hasFrame = true; }
+    if (s.play == MediaCore::ST_ERROR) {
+        s.box = MediaCore::BOX_ERROR;
+        s.play = MediaCore::ST_STOPPED;
+        MediaNet::hangUp();
+        if (s.full) { s.full = false; mainShowChannel("Media"); } else mediaRedraw();
+        return;
+    }
+    if (s.play == MediaCore::ST_ENDED) { s.play = MediaCore::ST_STOPPED; MediaNet::hangUp(); }
+    char a[24], b[24];
+    MediaCore::timeText(was, a, sizeof(a));
+    MediaCore::timeText(s, b, sizeof(b));
+    if (mediaFullOnScreen()) {
+        chMediaFullFrame(r == 1);
+    } else {
+        chMediaFrame(r == 1 || (was.play == MediaCore::ST_BUFFER) != (s.play == MediaCore::ST_BUFFER)
+                         || (s.play == MediaCore::ST_BUFFER && was.buffer != s.buffer),
+                     strcmp(a, b) || was.play != s.play || was.buffer != s.buffer,
+                     MediaCore::seekThumbX(was) != MediaCore::seekThumbX(s),
+                     was.play != s.play, was.cur != s.cur);
+    }
+    Cursor::overlay();
+}
+static void mediaDo(const MediaCore::Act& a) {
+    if (!g_media) return;
+    MediaCore::State& s = *g_media;
+    using namespace MediaCore;
+    if (a.what == DO_PANE) { mediaRedraw(); return; }
+    if (a.what == DO_LIST) { if (mediaOnScreen()) { chMediaList(); Cursor::overlay(); } return; }
+    if (a.what == DO_PLAY) { mediaPlay(a.arg); return; }
+    if (a.what == DO_TOGGLE) {
+        const bool on = active(s);
+        if (!MediaNet::cmd(on ? "pause" : "resume")) { mediaNoPhone(); return; }
+        s.play = on ? ST_PAUSED : ST_PLAYING;
+        g_frameAt = 0;
+        if (mediaFullOnScreen()) chMediaFullBar(g_mediaBar);
+        else if (mediaOnScreen()) chMediaFrame(false, true, false, true, false);
+        Cursor::overlay();
+        return;
+    }
+    if (a.what == DO_STOP) {
+        if (!MediaNet::cmd("stop")) { mediaNoPhone(); return; }
+        s.play = ST_STOPPED;
+        s.posMs = 0;
+        MediaNet::hangUp();
+        if (s.full) { s.full = false; mainShowChannel("Media"); return; }
+        if (mediaOnScreen()) chMediaFrame(false, true, true, true, false);
+        Cursor::overlay();
+        return;
+    }
+    if (a.what == DO_SEEK) {
+        if (!MediaNet::cmd("seek", -1, (int32_t)a.ms)) { mediaNoPhone(); return; }
+        s.posMs = a.ms;
+        g_frameAt = 0;
+        if (mediaFullOnScreen()) chMediaFullBar(g_mediaBar);
+        else if (mediaOnScreen()) chMediaFrame(false, true, true, false, false);
+        Cursor::overlay();
+        return;
+    }
+    if (a.what == DO_VOL) {
+        const bool ok = MediaNet::cmd("vol", -1, -1, s.vol) && MediaNet::cmd("mute", -1, -1, -1, s.mute ? 1 : 0);
+        if (!ok) { mediaNoPhone(); return; }
+        if (mediaOnScreen()) { chMediaFrame(false, false, false, true, false); Cursor::overlay(); }
+        return;
+    }
+    if (a.what == DO_FULL) {   // XP: Toàn màn hình — the picture ×1.5, no taskbar
+        s.full = !s.full;
+        g_mediaBar = false;
+        mainShowChannel(s.full ? "MediaFull" : "Media");
+        Cursor::overlay();
+        return;
+    }
+    if (a.what == DO_RETRY) {
+        s.box = BOX_NONE;
+        if (!mediaList()) s.box = BOX_NOPHONE;
+        mediaRedraw();
+        return;
+    }
+    if (a.what == DO_BOX_CLOSE) { s.box = BOX_NONE; mediaRedraw(); return; }
+}
+// Media Player's menus (XP-Drop).
+static bool mediaMenu(uint8_t label) {
+    using namespace Drop;
+    MediaCore::State& s = media();
+    if (label == L_OPENLIB || label == L_LIBRARY) { s.pane = MediaCore::PANE_LIBRARY; return true; }
+    if (label == L_NOWPLAYING) { s.pane = MediaCore::PANE_NOW; return true; }
+    if (label == L_FULLSCREEN) { mediaDo(MediaCore::act(MediaCore::DO_FULL)); return true; }
+    if (label == L_PAUSE || label == L_PLAY) {
+        if (s.cur < 0 || s.play == MediaCore::ST_STOPPED || s.play == MediaCore::ST_ENDED)
+            mediaPlay(s.cur >= 0 ? s.cur : s.sel >= 0 ? s.sel : 0);
+        else mediaDo(MediaCore::act(MediaCore::DO_TOGGLE));
+        return true;
+    }
+    if (label == L_STOP) { if (s.cur >= 0) mediaDo(MediaCore::act(MediaCore::DO_STOP)); return true; }
+    if (label == L_PREV || label == L_NEXT) {
+        const int i = MediaCore::neighbour(s, label == L_PREV ? -1 : 1);
+        if (i >= 0) mediaPlay(i);
+        return true;
+    }
+    if (label == L_REPEAT) {
+        s.loop = !s.loop;
+        if (!MediaNet::cmd("loop", -1, -1, -1, s.loop ? 1 : 0)) mediaNoPhone();
+        return true;
+    }
+    if (label == L_VOLUP || label == L_VOLDOWN || label == L_MUTE) {
+        if (label == L_MUTE) s.mute = !s.mute;
+        else {
+            const int v = s.vol + (label == L_VOLUP ? MediaCore::kVolStep : -MediaCore::kVolStep);
+            s.vol = (uint8_t)(v < 0 ? 0 : v > 100 ? 100 : v);
+            s.mute = false;
+        }
+        mediaDo(MediaCore::act(MediaCore::DO_VOL));
+        return true;
+    }
+    return false;
 }
 
 // Stage 4: a click inside Ngày và Giờ / Dò mìn (was the app's clock_rules / mines_rules).
@@ -1987,6 +2240,10 @@ static void insideClick(const InputCore::Action& a) {
         if (g_search && a.arg == 0) searchDo(SearchCore::click(*g_search, a.x, a.y, a.dbl));
         return;
     }
+    if (a.prog == XPCore::PROG_MEDIA) {     // P-2026-11-29.46
+        if (g_media && a.arg == 0) mediaDo(MediaCore::click(*g_media, a.x, a.y, a.dbl));
+        return;
+    }
     if (a.prog == XPCore::PROG_NETSTAT) {   // P-2026-11-29.44: the tabs, Đóng, Sửa chữa
         const NetStat::Hit h = NetStat::hitAt(g_netStat, a.x, a.y);
         if (h.kind == NetStat::HIT_TAB && h.value != g_netStat.tab) netStatTab((uint8_t)h.value);
@@ -1996,7 +2253,9 @@ static void insideClick(const InputCore::Action& a) {
     }
     if (a.prog == XPCore::PROG_EXPLORER) {
         ExplorerCore::View v = g_explorerView;
-        const ExplorerCore::Hit h = ExplorerCore::hitAt(v, a.x, a.y, Photos::total(), Trash::count());
+        const ExplorerCore::Hit h = ExplorerCore::hitAt(v, a.x, a.y, v.place == ExplorerCore::PLACE_VIDEOS
+                                                                     ? (g_media ? g_media->n : 0) : Photos::total(),
+                                                        Trash::count());
         if (a.arg == 1) {   // P-2026-11-29.33: right click on a file = it is selected + its menu at the point (XP)
             if (h.kind != ExplorerCore::HIT_ITEM || h.value < 0
                 || (v.place != ExplorerCore::PLACE_PHOTOS && v.place != ExplorerCore::PLACE_TRASH)) return;
@@ -2030,7 +2289,10 @@ static void insideClick(const InputCore::Action& a) {
             case ExplorerCore::HIT_ITEM:
                 v.sel = h.value;
                 if (a.dbl && h.value >= 0 && v.place == ExplorerCore::PLACE_PHOTOS) { mainSetExplorer(v, ""); explorerOpenPhoto(v); return; }
-                if (a.dbl && h.value >= 0 && ExplorerCore::rowItems(v.place)) { explorerOpenRow(v); return; }   // P-.44
+                if (a.dbl && h.value >= 0 && (ExplorerCore::rowItems(v.place) || v.place == ExplorerCore::PLACE_VIDEOS)) {
+                    explorerOpenRow(v);   // P-.44 / .46
+                    return;
+                }
                 mainSetExplorer(v, "");
                 return;
             case ExplorerCore::HIT_RESTORE: v.sel = -1; mainSetExplorer(v, "restore"); return;
@@ -2403,6 +2665,10 @@ static void insideKey(const InputCore::Action& a) {
         if (g_search) searchDo(SearchCore::key(*g_search, (uint8_t)k));
         return;
     }
+    if (a.prog == XPCore::PROG_MEDIA) {     // P-2026-11-29.46: Space (typed) / ← → / ↑ ↓ / Enter / Alt+Enter / Esc
+        if (g_media) mediaDo(MediaCore::key(*g_media, (uint8_t)k, (a.x & MOD_ALT) != 0));
+        return;
+    }
     if (a.prog == XPCore::PROG_NETSTAT) {   // P-2026-11-29.44: Enter / Esc = Đóng (XP's default button), ← → the tabs
         if (k == KEY_ENTER || k == KEY_ESC) closeShown(XPCore::PROG_NETSTAT);
         else if (k == KEY_LEFT || k == KEY_RIGHT) netStatTab(k == KEY_LEFT ? NetStat::TAB_GENERAL : NetStat::TAB_SUPPORT);
@@ -2436,6 +2702,19 @@ static void insideKey(const InputCore::Action& a) {
         }
         if (v.place == ExplorerCore::PLACE_TRASH && k == KEY_DELETE && v.sel >= 0) {   // XP: delete it for good?
             v.confirm = ExplorerCore::CONFIRM_PURGE; mainSetExplorer(v, "");
+            return;
+        }
+        if (v.place == ExplorerCore::PLACE_VIDEOS) {   // P-2026-11-29.46: ↑ ↓ the videos, Enter plays
+            const int n = g_media ? g_media->n : 0;
+            if ((k == KEY_UP || k == KEY_DOWN) && n) {
+                int sel = v.sel < 0 ? 0 : v.sel + (k == KEY_UP ? -1 : 1);
+                sel = sel < 0 ? 0 : sel >= n ? n - 1 : sel;
+                ExplorerCore::View w = v;
+                w.sel = (int8_t)sel;
+                if (sel < w.top) w.top = (uint8_t)sel;
+                if (sel >= w.top + ExplorerCore::kVidRows) w.top = (uint8_t)(sel - ExplorerCore::kVidRows + 1);
+                if (w.sel != v.sel) mainSetExplorer(w, "");
+            } else if (k == KEY_ENTER && v.sel >= 0) explorerOpenRow(v);
             return;
         }
         if (ExplorerCore::rowItems(v.place)) {   // P-2026-11-29.44: Tài liệu của tôi / Kết nối mạng — ↑ ↓, Enter
@@ -2656,6 +2935,7 @@ static void pointerTick() {
         if (!strcmp(name, "Help") && chHelpPointer(px, py)) Cursor::overlay();     // P-2026-11-29.42
         if (!strcmp(name, "NetStatus") && chNetStatPointer(px, py)) Cursor::overlay();   // P-2026-11-29.44
         if (!strcmp(name, "Search") && chSearchPointer(px, py)) Cursor::overlay();       // P-2026-11-29.45
+        if (!strcmp(name, "Media") && chMediaPointer(px, py)) Cursor::overlay();         // P-2026-11-29.46
         if (!strcmp(name, "Explorer") && chExplorerPointer(px, py)) Cursor::overlay();
         if (!strcmp(name, "Photo") && chPhotoPointer(px, py)) Cursor::overlay();
         if (!strcmp(name, "Slideshow") && chSlidePointer(px, py)) Cursor::overlay();
@@ -2892,6 +3172,7 @@ static void schedulerTick(uint32_t now) {
         // measuring. Its metric arrays (7 mallocs, ~2.8 KB with the 231-glyph
         // Vietnamese fonts) sit inside the big free block and made the gate
         // refuse forever (maxblk 18 K < 20 K) though the heap had room.
+        if (j != JOB_WEATHER && mainMediaPlaying()) { g_jobDue[j] = now + 10000; return; }   // P-.46: after the video
         if (j != JOB_WEATHER) Display::releaseFont();
         uint32_t blk = ESP.getMaxFreeBlockSize();
         uint32_t freeHeap = ESP.getFreeHeap();
@@ -3272,6 +3553,35 @@ void loop() {
         g_caretOn = !g_caretOn;
         if (runShown() && g_menu.kind == XPCore::MENU_NONE && !g_run->err) { XPRun::caret(*g_run, g_caretOn); Cursor::overlay(); }
         else if (searchOnScreen()) { chSearchCaret(g_caretOn); Cursor::overlay(); }
+    }
+    // P-2026-11-29.46: Media Player — the frames while it plays and shows; the full screen's bar hides 3 s after the
+    // mouse rests (as the slide show); closed (and Video của tôi not shown) → stopped, its state goes.
+    // A card (or anything) brought the window back instead of the full screen: the full screen is over.
+    if (g_media && g_media->full && !strcmp(mainActiveChannelName(), "Media")) { g_media->full = false; g_mediaBar = false; }
+    if (!g_apMode && !booting) mediaPump(now);
+    if (g_media && g_media->full && mediaFullOnScreen()) {
+        static uint8_t mx = 255, my = 255;
+        if (Cursor::seen() && (Cursor::x() != mx || Cursor::y() != my)) {
+            const bool first = mx == 255;
+            mx = Cursor::x();
+            my = Cursor::y();
+            if (!first) {
+                g_mediaBarUntil = now + MediaCore::kFullBarMs;
+                if (!g_mediaBar) { g_mediaBar = true; chMediaFullBar(true); Cursor::overlay(); }
+            }
+        } else if (g_mediaBar && (int32_t)(now - g_mediaBarUntil) >= 0) {
+            g_mediaBar = false;
+            repaintRect(0, 212, 240, 28);
+        }
+    }
+    if (g_media && !Control::isOpen(g_windows, XPCore::PROG_MEDIA) && !g_media->full
+        && strcmp(mainActiveChannelName(), "Media")
+        && !(Control::isOpen(g_windows, XPCore::PROG_EXPLORER) && g_explorerView.place == ExplorerCore::PLACE_VIDEOS)) {
+        if (MediaCore::active(*g_media) || g_media->play == MediaCore::ST_PAUSED) MediaNet::cmd("stop");   // XP: closing stops it
+        MediaNet::hangUp();
+        mediaFrameDrop();
+        delete g_media;
+        g_media = nullptr;
     }
     // RAM 2026-11-29: a closed game / Máy tính bỏ túi lets its state go (XP: closing loses it).
     auto closed = [](int p) { return !Control::isOpen(g_windows, p) && XPCore::progOf(mainActiveChannelName()) != p; };
