@@ -12,6 +12,14 @@
 #include <stdint.h>
 #include "skill_core.h"
 #include "attention_core.h"
+#ifdef ARDUINO
+#include <pgmspace.h>
+#define XP_PROGMEM PROGMEM
+#define XP_MEMCPY memcpy_P
+#else
+#define XP_PROGMEM
+#define XP_MEMCPY memcpy
+#endif
 
 namespace XPCore {
 
@@ -142,7 +150,8 @@ enum Prog : int8_t {
 };
 static_assert(PROG_COUNT <= 32, "Control::Windows::minMask holds one bit per program");
 inline const char* progName(int p) {
-    static const char* const kName[PROG_COUNT] = {"Claude", "Codex", "AI", "Trend", "Agents",
+    // In flash: 32-bit pointers, read with aligned loads (RAM 2026-11-29).
+    static const char* const kName[PROG_COUNT] XP_PROGMEM = {"Claude", "Codex", "AI", "Trend", "Agents",
                                                   "Photo", "Weather", "Forecast", "Clock", "Info", "Mines",
                                                   "TaskMgr", "Display", "Calc", "Explorer",
                                                   "AddRemove", "Control", "Region", "AgentCards", "Sol", "Note",
@@ -292,7 +301,7 @@ inline bool framesFirst(const char* name) {
 struct WinFrame { const char* title; Icon icon; bool status; };
 inline WinFrame frameOf(const char* name) {
     struct Row { const char* name; WinFrame f; };
-    static const Row kRows[] = {
+    static const Row kRows[] XP_PROGMEM = {   // flash (RAM 2026-11-29): rows copied out one by one
         {"Claude", {"Claude", ICON_CLAWD, false}},      {"Codex", {"Codex", ICON_CLAWD, false}},
         {"AI", {"AI hôm nay", ICON_CLAWD, true}},       {"Trend", {"Xu hướng", ICON_CLAWD, true}},
         {"Agents", {"Tác tử", ICON_CLAWD, true}},       {"Photo", {"Xem ảnh", ICON_PICTURES, false}},
@@ -312,7 +321,11 @@ inline WinFrame frameOf(const char* name) {
         {"NetStatus", {"Trạng thái kết nối", ICON_NET, false}},   // P-2026-11-29.44
         {"Search", {"Kết quả tìm kiếm", ICON_SEARCH, true}},       // P-2026-11-29.45
     };
-    for (const Row& r : kRows) if (name && !strcmp(r.name, name)) return r.f;
+    for (const Row& r0 : kRows) {
+        Row r;
+        XP_MEMCPY(&r, &r0, sizeof(r));   // Icon / bool are bytes: no direct read from flash
+        if (name && !strcmp(r.name, name)) return r.f;
+    }
     if (name && !strcmp(name, "Props")) return {propsTitle(), propsIcon(), false};   // P-2026-11-29.39
     if (name && !strcmp(name, "FreeCell")) return {freecellTitle(), ICON_FREECELL, false};   // P-2026-11-29.41
     if (name && !strcmp(name, "Explorer")) {                         // the place it shows

@@ -262,6 +262,7 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   no letter keys. **Kết quả tìm kiếm** (system `PROG_SEARCH` "Search", `ch_search.cpp`, pure `search_core.h`, `g_search`
   on the heap while the window is open, freed in `loop()`): Tìm / Enter searches photos, Thùng rác, notes, installed
   programs (≤ 24 hits, names kept), Tab field ↔ list, double click / Enter opens as Explorer would.
+- **RAM rule for programs** (2026-11-29, 48 600 → 46 952 B): a program's state lives on the heap only while its window is open — `OnOpen<T>` in main.cpp (`g_sol`, `g_fc`, `g_calc`, `g_minesGame` are macros to `…Box.get()`; `loop()` drops them once the window is closed, as XP: closing a game / Máy tính bỏ túi loses it), Dò mìn's boards (`chMinesRelease`), Chạy / Tìm kiếm likewise; a menu context only peeks (`Box.p`). Tables of 32-bit pointers go to flash as they are (`kChannels`, `XPCore::progName`); tables with byte members go to flash and are read with `memcpy_P` (`XPCore::frameOf`, `XP_MEMCPY`).
 - `draw(ctx)` — full repaint on activation, may `Display::clear()`.
 - `tick(ctx)` — 5 Hz while active. **Never** `Display::clear()` /
   `tft.fillScreen()`. File-static caches with sentinels (`-1`, `-2.f`) +

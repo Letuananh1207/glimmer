@@ -135,6 +135,7 @@ extern void chSearchField();
 extern void chSearchList();
 extern void chSearchCaret(bool on);
 extern bool chSearchPointer(int x, int y);
+extern void chMinesRelease();   // RAM 2026-11-29: Dò mìn's boards go when its window closes
 extern XPCore::Icon chExplorerPlaceIcon(uint8_t place);
 extern void chHelpPage();
 extern bool chHelpPointer(int x, int y);
@@ -173,7 +174,9 @@ static bool g_loggedOff = false;
 static bool chLogOnEnabled(const ChannelCtx&) { return g_loggedOff; }
 static void chLogOnDraw(const ChannelCtx&) { Display::drawLogOn(); }
 
-static const Channel kChannels[] = {
+// In flash (RAM 2026-11-29: −640 B): every member is a 32-bit pointer, read with aligned 32-bit loads (flash allows
+// those; a byte / 16-bit member here would crash).
+static const Channel kChannels[] PROGMEM = {
     //  name        enabled              draw                  tick           skill (nullptr = system)
     { "Attention",chAttentionEnabled,chAttentionDraw,chAttentionTick},
     { "Night",    chNightEnabled,    chNightDraw,    chNightTick    },
@@ -217,7 +220,7 @@ static bool        g_apMode      = false;
 static ClaudeData  g_claude;
 static CodexData   g_codex;
 
-static int         g_activeIdx[kChannelCount];   // indices into kChannels[] that are enabled
+static uint8_t     g_activeIdx[kChannelCount];   // indices into kChannels[] that are enabled
 static int         g_activeCount = 0;
 static int         g_activePtr   = 0;     // which active channel is on screen
 
@@ -246,7 +249,25 @@ static DisplayCore::View g_displayView;
 static CalcCore::View   g_calcView;
 static ExplorerCore::View g_explorerView; // Explorer as the app touched it (P-2026-11-28.32)       // Máy tính bỏ túi as the app sent it (P-2026-11-28.31)   // Display Properties as the app touched it (P-2026-11-28.30)
 static Cpl::State       g_cpl;            // Thêm / gỡ, Cài đặt, Vùng, Thẻ agent (P-2026-11-29.34)
-static Sol::Game        g_sol;            // Xếp bài's game (P-2026-11-29.35, ~90 B)
+// RAM 2026-11-29 (as XP: closing a game / Máy tính bỏ túi loses it): these programs' state lives on the heap only while
+// their window is open — get() makes it (value-initialised: a fresh game), loop() lets it go once the window is closed.
+template <typename T>
+struct OnOpen {
+    T* p = nullptr;
+    T& get() {
+        if (!p) p = new (std::nothrow) T();   // ~50–150 B; a failure here means the heap is gone anyway
+        return *p;
+    }
+    void drop() { delete p; p = nullptr; }
+};
+static OnOpen<Sol::Game>      g_solBox;     // Xếp bài's game (P-2026-11-29.35, ~90 B)
+static OnOpen<FreeCell::Game> g_fcBox;      // FreeCell's game (P-2026-11-29.41, ~150 B with its Hoàn tác)
+static OnOpen<CalcCore::State> g_calcBox;   // Máy tính bỏ túi's arithmetic (stage 5, ~80 B)
+static OnOpen<Mines::Game>    g_minesBox;   // Dò mìn's game (stage 4, ~44 B)
+#define g_sol (g_solBox.get())
+#define g_fc (g_fcBox.get())
+#define g_calc (g_calcBox.get())
+#define g_minesGame (g_minesBox.get())
 static NoteCore::View   g_note;           // Ghi chú: the note shown, its scroll, the Mở box
 static Perf::History    g_perf;
 static uint32_t         g_perfSeq = 0, g_heapTotal = 0, g_idleUs = 0;
@@ -255,7 +276,6 @@ static uint32_t         g_perfSeq = 0, g_heapTotal = 0, g_idleUs = 0;
 static bool             g_tmMinOnUse = true, g_perfNow = false;
 static XPAbout::Info    g_about;          // P-2026-11-29.38: the About box (prog −1 = none), its numbers from opening
 static Props::View      g_props{};        // P-2026-11-29.39: what the Thuộc tính window shows
-static FreeCell::Game   g_fc{};           // P-2026-11-29.41: FreeCell's game (~150 B with its Hoàn tác)
 static Help::View       g_help{};         // P-2026-11-29.42: the help page shown, its scroll, its history
 static NetStat::View    g_netStat{};      // P-2026-11-29.44: Trạng thái kết nối's tab
 static uint32_t         g_wifiSince = 0;  //   millis() the Wi-Fi link came up (0 = not connected)
@@ -1033,7 +1053,6 @@ bool mainSetExplorer(const ExplorerCore::View& v, const char* what);
 static void applyClick(const InputCore::Action& a);
 static void insideKey(const InputCore::Action& a);
 
-static CalcCore::State g_calc;        // stage 5: Máy tính bỏ túi's arithmetic, kept by the device (~60 B)
 static uint32_t g_calcUpAt = 0;       // the key drawn pressed lets go then (0 = none)
 
 static void calcPress(int k) {
@@ -1438,11 +1457,11 @@ Drop::Ctx mainDropCtx() {
     for (int i = 0; i < v.nBack && i < 4; i++) c.exBack[i] = v.back[i];
     c.about = true;   // P-2026-11-29.38
     c.deskIcons = g_settings.deskIcons;       // P-2026-11-29.40
-    c.fcUndo = g_fc.canUndo;                  // P-2026-11-29.41
+    c.fcUndo = g_fcBox.p && g_fcBox.p->canUndo;   // P-2026-11-29.41 (peek: no game made for a menu)
     c.quickLaunch = g_settings.quickLaunch;
     c.props = true;   // P-2026-11-29.39
-    c.calcClip = g_calc.hasClip;
-    c.calcGroup = g_calc.group;
+    c.calcClip = g_calcBox.p && g_calcBox.p->hasClip;
+    c.calcGroup = g_calcBox.p && g_calcBox.p->group;
     c.tmMinOnUse = g_tmMinOnUse;
     c.tmSpeed = g_tmSpeed;
     int8_t rows[6];
@@ -1664,7 +1683,6 @@ static void explorerOpenRow(ExplorerCore::View v) {
     if (!strcmp(mainActiveChannelName(), "Note") && !g_contentDue) { drawActive(); Cursor::overlay(); }
 }
 static uint32_t g_altCommitAt = 0;
-static Mines::Game g_minesGame;      // stage 4: Dò mìn's game, kept by the device
 
 // Stage 4: Dò mìn's game drawn (the channel repaints only the changed cells).
 static void minesShow() { mainSetMines(Mines::viewOf(g_minesGame, millis())); }
@@ -3254,6 +3272,15 @@ void loop() {
         g_caretOn = !g_caretOn;
         if (runShown() && g_menu.kind == XPCore::MENU_NONE && !g_run->err) { XPRun::caret(*g_run, g_caretOn); Cursor::overlay(); }
         else if (searchOnScreen()) { chSearchCaret(g_caretOn); Cursor::overlay(); }
+    }
+    // RAM 2026-11-29: a closed game / Máy tính bỏ túi lets its state go (XP: closing loses it).
+    auto closed = [](int p) { return !Control::isOpen(g_windows, p) && XPCore::progOf(mainActiveChannelName()) != p; };
+    if (g_solBox.p && closed(XPCore::PROG_SOL)) g_solBox.drop();
+    if (g_fcBox.p && closed(XPCore::PROG_FREECELL)) g_fcBox.drop();
+    if (closed(XPCore::PROG_MINES)) { g_minesBox.drop(); chMinesRelease(); }   // (delete of nothing: a no-op)
+    if (g_calcBox.p && closed(XPCore::PROG_CALC)) {
+        g_calcBox.drop();
+        g_calcView = CalcCore::View();   // the display opens at "0." again
     }
     if (g_search && !Control::isOpen(g_windows, XPCore::PROG_SEARCH) && strcmp(mainActiveChannelName(), "Search")) {
         delete g_search;

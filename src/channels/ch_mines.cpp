@@ -18,13 +18,22 @@
 #include "mines_core.h"
 #include "mines_icons.h"
 #include "drop_core.h"
+#include <new>
 
 using namespace Mines;
 namespace C = Theme::XP::Mines;
 
-static View     s_view;              // what the app sent last
+// RAM 2026-11-29: the two boards (~180 B) live on the heap while the window is open (chMinesRelease when it closes).
+struct Boards { View view, drawn; };
+static Boards*  s_boards = nullptr;
+static Boards&  boards() {
+    if (!s_boards) s_boards = new (std::nothrow) Boards();
+    return *s_boards;
+}
+#define s_view (boards().view)       // what the app / main.cpp sent last
 static uint32_t s_sentMs = 0;        // millis when it came (the seconds run on from there)
-static View     s_drawn;             // what is on the panel (cells, face, left)
+#define s_drawn (boards().drawn)     // what is on the panel (cells, face, left)
+void chMinesRelease() { delete s_boards; s_boards = nullptr; }
 static int      s_drawnSecs = -1;    // seconds on the right LED, -1 = not drawn
 
 static constexpr int kLedY = 44, kLedLeftX = 53, kLedRightX = 145, kLedW = 41, kLedH = 25;
