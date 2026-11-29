@@ -17,7 +17,7 @@
 | Chọn (Dropdown) | Chữ 16 + mũi tên 24, gạch dưới 1 #BDBDBD. |
 | Ô nhập | Viền 1 `outline`, bo 4, cao 56, chữ 16; nhãn nổi 12 `inkDim` khi có giá trị. Ô mật khẩu có nút mắt 48. |
 | Thanh % mức dùng | Bo 3, nền `panel2`; cao 8 (tuần) / 5 (phiên); màu theo % còn lại. |
-| Thanh điều hướng dưới | **2026-11-26.5:** tab 1 = **Điều khiển** (`navControl`, `icons/nav-control.svg`), huy hiệu agent chờ như cũ. **2026-11-25.3:** tab 1 = **Màn hình** (`navHome`, icon `icons/nav-home.svg`) cho mọi skill, huy hiệu amber 16×16 bo 4 số agent chờ ở góc icon (ẩn khi 0). Còn lại như dưới. **2026-11-25.2:** cao 80, nền `panel`, **4 tab** chia đều: (1) màn chính của skill đang dùng — nhãn = tên skill, icon = icon skill (Agent: Clawd 24 không mắt; khi chọn tô `clawd`); (2) `navSkills`, icon apps; (3) `navSettings`, tune; (4) `navDevice`, memory. Tab đang chọn: viên 64 × 32 bo 16 nền `panel2`, icon ink (bỏ icon đen của bản đầu), nhãn 12/700 ink; tab khác: nhãn 12/500 inkDim. |
+| Thanh điều hướng dưới | **2026-11-29.19:** tab 2 = **Kho** (`navLibrary`, `icons/nav-library.svg`) thay Skill. Khi máy đang phát video, `NowPlayingBar` dính ngay trên thanh này ở mọi tab. **2026-11-26.5:** tab 1 = **Điều khiển** (`navControl`, `icons/nav-control.svg`), huy hiệu agent chờ như cũ. **2026-11-25.3:** tab 1 = **Màn hình** (`navHome`, icon `icons/nav-home.svg`) cho mọi skill, huy hiệu amber 16×16 bo 4 số agent chờ ở góc icon (ẩn khi 0). Còn lại như dưới. **2026-11-25.2:** cao 80, nền `panel`, **4 tab** chia đều: (1) màn chính của skill đang dùng — nhãn = tên skill, icon = icon skill (Agent: Clawd 24 không mắt; khi chọn tô `clawd`); (2) `navSkills`, icon apps; (3) `navSettings`, tune; (4) `navDevice`, memory. Tab đang chọn: viên 64 × 32 bo 16 nền `panel2`, icon ink (bỏ icon đen của bản đầu), nhãn 12/700 ink; tab khác: nhãn 12/500 inkDim. |
 | Hộp thoại | Nền `panel`, bo 28, đệm 24, tiêu đề 24/400, nút căn phải. Lớp phủ `scrim`. |
 | Vòng xoay | 40, nét 4, `clawd`. |
 | `SkillTile` | **2026-11-25.3: bỏ** — thay bằng `SkillRow`. **2026-11-25.2:** ô skill trong lưới màn Skill — 4 kiểu: đang dùng / chọn được / đang đổi / sắp có. Số đo ở `screen_specs.md` §6. Màu nhấn theo skill: `skillAgent`, `skillMusic`, `skillSocial`, `skillFun`. |
@@ -65,3 +65,7 @@
 | `NowPlayingBar` | **2026-11-29.17:** thanh trình phát dính đáy khi máy đang phát video — vạch tiến độ 3, hình nhỏ 64×48, nhãn + tên + thời gian, nút âm lượng 44, nút chính 48; kiểu tạm dừng / đệm / mất máy. Chạm → `PlayerSheet`. §11. |
 | `PlayerSheet` | **2026-11-29.17:** bảng dưới trình phát: hình trên máy 240×180, thanh tua, lùi / phát / tới, âm lượng, Dừng phát. §11. |
 | Icon dock | **2026-11-29.17:** + `icons/dock-video.svg` (phim 16×11). |
+| `LibrarySegments` | **2026-11-29.19:** thanh chọn 2 mục Ảnh · Video của tab Kho — `panel` bo 14, ô ≥ 48 bo 10, icon pixel + nhãn 14 + số mục 12, ô chọn nền `panel2` + vạch màu của mục. §12. |
+| `AddVideoButtons` | **2026-11-29.19:** hàng hai nút viền đứt `skillVideo` cao ≥ 52: "+ Thêm video" · "Thêm cả thư mục". §12. |
+| `FolderImportProgress` | **2026-11-29.19:** hộp tiến độ thêm cả thư mục — vòng xoay, tên thư mục, Tập i/n · % chung, Huỷ, thanh 4, tệp đang làm. §12. |
+| `SkippedFilesCard` | **2026-11-29.19:** thẻ amber sau khi thêm thư mục: "Đã thêm n tập · bỏ qua m tệp" + danh sách tên — lý do, Đóng. §12. |

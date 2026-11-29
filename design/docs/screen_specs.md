@@ -22,6 +22,8 @@ Mỗi màn có một prop `state` trong `source/<Màn>.dc.html` để chọn tr�
 
 ## 2. Màn hình — `DashboardScreen` (Dashboard.png, DashboardEmpty.png, DashboardStale.png, DashboardSetup.png, DashboardLoading.png, DashboardWeather.png, DashboardWeatherNoLocation.png, DashboardClock.png, DashboardSingle.png, DashboardPhoto.png, DashboardPhotoEmpty.png, DashboardPhotoFull.png, DashboardPhotoAdd.png, DashboardPhotoDelete.png, DashboardPhotoDeleting.png, DashboardPhotoDeleteError.png, DashboardLibrary.png, DashboardLibraryFew.png, DashboardLibraryEight.png, DashboardLibraryEmpty.png, DashboardLibraryOffline.png, DashboardLibraryAdding.png, DashboardLibraryAddError.png, DashboardLibraryDelete.png, DashboardLibraryDeleting.png, DashboardLibraryDeleteError.png)
 
+> **2026-11-29.19 — Màn bỏ:** Số liệu (Tổng quan) đã bỏ (2026-11-29). Kho ảnh và Kho video sang tab **Kho** (§12). Các khối Kho ảnh / Kho video dưới đây vẫn là đặc tả của chúng.
+
 > **2026-11-29.18 — Tab Video theo Giải trí** (R-VD-1): tab Video có khi gói **Giải trí** bật (Media Player trên máy thuộc Giải trí), không có gói Video riêng. Thay câu "skill Video bật" của 2026-11-29.17.
 
 > **2026-11-29.17 — Tab Video** (phiếu `app/docs/phieu_thiet_ke/2026-11-29-kho-video.md`): skill Video bật → tab **Video** ngay sau Ảnh (icon `icons/dock-video.svg` phim 16×11 ×1,25, vạch `skillVideo`). Với 5 tab: lưới 5 cột, chữ tab 11. Thân tab = Kho video, vẽ ở artboard riêng — §11.
@@ -220,6 +222,8 @@ Mỗi màn có một prop `state` trong `source/<Màn>.dc.html` để chọn tr�
   (working) hoặc nút `commonRetry` (failed) / `wifiDoneButton` (done). Đang làm thì không quay lại được.
 
 ## 6. Skill — `SkillsScreen` (Skills.png, SkillsSwitching.png, SkillsError.png, SkillsLegacy.png, SkillsLastOne.png, SkillsPhotoHint.png, SkillsPhotoFirmware.png, SkillsFunOn.png, SkillsFunSending.png, SkillsFunFw.png, SkillsFunLastOne.png)
+
+> **2026-11-29.19 — Màn bỏ:** tab Skill đã bỏ (không còn gói chức năng, 2026-11-29); tab 2 của thanh dưới = **Kho** (§12).
 
 > **2026-11-29.18 — Bỏ dòng Video** (R-VD-1): màn Skill **không** có dòng Video — bỏ dòng thêm ở 2026-11-29.17; `skillVideoDesc` bỏ. Source và ảnh `Skills*.png` về như trước 2026-11-29.17.
 
@@ -555,6 +559,8 @@ Mỗi màn có một prop `state` trong `source/<Màn>.dc.html` để chọn tr�
 
 ## 11. Kho video — tab Video của Số liệu (Video.png, VideoEmpty.png, VideoAdding.png, VideoErrFormat.png, VideoErrFull.png, VideoDelete.png, VideoPlaying.png, VideoPaused.png, VideoBuffering.png, VideoOffline.png, VideoPlayer.png, VideoBackground.png, VideoOldFw.png)
 
+> **2026-11-29.19 — Chuyển chỗ:** Kho video là mục con **Video** của tab Kho (§12), không còn là tab của Số liệu. `NowPlayingBar`, `PlayerSheet`, thông báo Android, thẻ lỗi / firmware cũ giữ nguyên như dưới.
+
 > **2026-11-29.18 — Thuộc gói Giải trí** (R-VD-1): tab Video chỉ có khi Giải trí bật; không có gói / dòng skill Video. Thay dòng cuối "Skill video tắt → không có tab Video" bằng "Giải trí tắt → không có tab Video". Vẽ không đổi.
 
 > **2026-11-29.17 — Màn mới** (phiếu `app/docs/phieu_thiet_ke/2026-11-29-kho-video.md`; đi cùng panel P-2026-11-29.46 Windows Media Player): điện thoại là **bộ nhớ và loa** của
@@ -602,3 +608,43 @@ Mỗi màn có một prop `state` trong `source/<Màn>.dc.html` để chọn tr�
   `videoOldFwAction` → Thiết bị; dòng trạng thái `videoStatusOldFw`; nút ▶ mờ 38 % nền `panel2` (`videoOldFwPlayA11y`); thêm /
   xoá vẫn dùng được.
 - Skill video tắt → không có tab Video (R-SK).
+
+## 12. Kho — `LibraryScreen` (Library.png, LibraryEmpty.png, LibraryVideos.png, LibraryVideosEmpty.png, LibraryVideosMany.png, LibraryAdding.png, LibraryFolderAdding.png, LibraryFolderSkipped.png, LibraryErrFormat.png, LibraryErrFull.png, LibraryPlaying.png, LibraryNoDevice.png, LibraryOldFw.png, LibraryDelete.png)
+
+> **2026-11-29.19 — Màn mới** (phiếu `app/docs/phieu_thiet_ke/2026-11-29-tab-kho.md`): tab 2 của thanh dưới (Điều khiển · **Kho** · Cài đặt · Thiết bị), thay tab Skill. Điện
+> thoại là bộ nhớ của máy: Ảnh (Ảnh của tôi, hình nền) và Video (Windows Media Player), luôn có. Prop `state`: `photos`,
+> `empty`, `videos`, `videosEmpty`, `videosMany`, `adding`, `folderAdding`, `folderSkipped`, `errFormat`, `errFull`, `playing`,
+> `noDevice`, `oldFw`, `delete`. Khung 844 (trống), ~1000–1100 (5 video), 1240 (23 ảnh), dài theo danh sách.
+
+- **Thanh dưới**: như cũ, ô 2 = `navLibrary` + `icons/nav-library.svg` (thư viện ảnh 24). Thân màn chừa 80 dưới cùng; khi máy
+  đang phát, `NowPlayingBar` (§11) dính **ngay trên** thanh dưới (bottom 80) và thân chừa 160.
+- **Đầu màn** (đệm 16 20 8, cách 4): `libraryTitle` 20/700 ink; `librarySubtitle` 12 muted, 1 dòng. Không có nút quay lại.
+- **Thanh chọn `LibrarySegments`** (lề 4 16 6; `panel` bo 14 đệm 4, cách 4): hai ô chia đều, cao ≥ 48, bo 10: icon pixel
+  (`dock-photo` / `dock-video` ×1,25, màu `skillPhoto` / `skillVideo` khi chọn, muted khi không) + `librarySegPhoto` /
+  `librarySegVideo` 14 (chọn: 700 ink, nền `panel2`; không: 500 inkDim) + số mục 12 muted; vạch 20×3 bo 2 cách đáy 4 (mint / lilac)
+  ở ô đang chọn. `role=tablist`, nhãn đọc `librarySegA11y`. Nhớ mục đang chọn.
+- **Mục Ảnh** (`photos`, `empty`): thẻ Kho ảnh như §2 2026-11-28.11 (lưới 3 cột, ô "+ Thêm ảnh", dấu 8 ảnh trên máy, ĐANG CHIẾU,
+  dòng trạng thái, ghi chú) — **bỏ** nút "Hiện Ảnh trên thiết bị" (Ảnh mở trên máy bằng Start như mọi chương trình). Trống =
+  `photoLibraryEmpty*` như cũ.
+- **Mục Video**: thẻ Kho video như §11, khác:
+  - Dưới dòng trạng thái là **hàng hai nút** (cách trên 12, cách nhau 8, chia đều): "+ `videoAdd`" và icon thư mục 18 +
+    `videoAddFolder`; mỗi nút cao ≥ 52, bo 12, viền đứt 1,5 `skillVideo`, nền `skillVideoWash`, chữ 13/700 `skillVideo`, 1 dòng.
+    `videoAddFolder` → bộ chọn thư mục của Android; lấy mọi video trong đó (theo tên, tự nhiên: Tập 2 trước Tập 10), chép + tách
+    khung **lần lượt**.
+  - **`videosEmpty`**: như §11 `empty`, dưới nút chính thêm nút viền cao 48 bo 24 (viền 1 `line`, icon thư mục 18 + `videoAddFolder`
+    500 `skillVideo`).
+  - **`adding`** (một video): dòng đầu như §11 nhưng chữ `videoExtracting` (chép + tách khung là một bước, có %), nút Huỷ.
+  - **`folderAdding`**: hộp tiến độ (`panel2` bo 12, đệm 12, cách 8; cách trên 12) giữa hàng nút và danh sách: vòng xoay 20
+    `skillVideo` + `videoFolderTitle` 13/700 ink (1 dòng, cắt …) + `videoFolderProgress` 12 inkDim; nút chữ Huỷ 13 inkDim
+    (`videoFolderCancelA11y`); thanh 4 (% cả thư mục); `videoFolderFile` 11 muted. Tập xong hiện ngay đầu danh sách, đếm vào số
+    video. Huỷ = dừng tập đang làm (bỏ phần dở), **giữ** các tập đã xong.
+  - **`folderSkipped`** (xong, có tệp bị bỏ): thẻ `role=status` `panel2` bo 14 trên thẻ kho: `videoFolderDoneSkipped` 14/700
+    amber; danh sách 13 inkDim, mỗi dòng `videoSkipLine` (lý do `videoSkipFormat` / `videoSkipBroken` / `videoSkipNotVideo` /
+    `videoSkipNoSpace`), tối đa 5 dòng rồi "+ n tệp khác"; nút chữ `commonClose` `clawd`. Không có tệp nào bị bỏ → không có thẻ.
+    Hết chỗ giữa thư mục: dừng, các tập còn lại vào danh sách bỏ với `videoSkipNoSpace`.
+  - **`videosMany`**: danh sách dài, mới nhất trên (cả thư mục 11 tập rồi các video cũ); tên tập tối đa 2 dòng.
+  - **`errFormat` / `errFull` / `delete` / `oldFw`**: như §11.
+  - **`noDevice`** (app chưa nối được máy): thẻ `role=status` coral `videoNoDeviceTitle` + `videoNoDeviceBody` + nút chữ
+    `videoNoDeviceAction` → Kết nối; dòng trạng thái `videoStatusNoDevice` (chấm coral); ▶ mờ (`videoNoDevicePlayA11y`); thêm /
+    xoá vẫn dùng được.
+  - **`playing`**: dòng đang phát như §11 + `NowPlayingBar` trên thanh dưới.

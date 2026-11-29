@@ -5,6 +5,32 @@ widget và việc cần làm — không ghi đường dẫn file hay cách code.
 
 ---
 
+## 2026-11-29.19 — Tab Kho: Ảnh và Video trên điện thoại, thêm cả thư mục video
+
+- **Kho · `LibraryScreen`** (màn mới, tab 2 của thanh dưới; `source/Library.dc.html`, `screen_specs.md` §12; ảnh `Library*.png`,
+  14 ảnh):
+  - Thanh dưới thành Điều khiển · **Kho** · Cài đặt · Thiết bị (`navLibrary`, `icons/nav-library.svg`). Đầu màn "Kho" + dòng
+    phụ; thanh chọn **Ảnh · Video** (số mục bên cạnh, vạch mint / lilac).
+  - **Ảnh** = Kho ảnh đã chốt (2026-11-28.11), bỏ nút "Hiện Ảnh trên thiết bị".
+  - **Video** = Kho video đã chốt (2026-11-29.17) + nút **"Thêm cả thư mục"** cạnh "+ Thêm video": hộp tiến độ "Tập 3/13 · 18% cả
+    thư mục", tệp đang làm + % tách khung, Huỷ (giữ tập đã xong); xong mà có tệp bị bỏ → thẻ amber "Đã thêm 11 tập · bỏ qua 2 tệp"
+    + danh sách tên — lý do.
+  - Trạng thái: ảnh / video trống, 5 và 16 video, đang thêm một video, lỗi định dạng / hết chỗ, đang phát (thanh trình phát ngay
+    trên thanh dưới), **chưa nối máy** (thẻ coral, ▶ mờ, "Tìm thiết bị"), firmware cũ, hỏi trước khi xoá.
+- **Màn bỏ** (theo 2026-11-29: không còn gói chức năng): Skill (§6) và Số liệu (§2) — đặc tả giữ làm lịch sử, ghi "Màn bỏ" ở đầu
+  mục; Kho video §11 thành mục con Video của Kho. Trên canvas các hàng cũ có ghi chú xám "Cũ".
+- **Chuỗi**: 23 khoá mới (`navLibrary`, `library…`, `videoAddFolder`, `videoFolder…`, `videoSkip…`, `videoExtracting`,
+  `videoNoDevice…`, `videoStatusNoDevice`). `navSkills` ghi bỏ. Token không đổi.
+- Phiếu: `app/docs/phieu_thiet_ke/2026-11-29-tab-kho.md`
+- Không cần firmware mới (`/api/state` `media`, `photo_source`, `POST /api/media {play}`, `/api/photos/source` đã có).
+
+**Việc cần làm trong code:**
+- Thanh dưới: tab 2 = Kho thay Skill; `NowPlayingBar` ngay trên thanh dưới ở mọi tab khi máy phát.
+- `LibraryScreen`: thanh chọn Ảnh · Video (nhớ mục đang chọn), lắp lại khối Kho ảnh và Kho video đã có (bỏ nút Hiện Ảnh trên thiết bị).
+- Thêm cả thư mục: bộ chọn thư mục của Android, lấy video theo tên tự nhiên, chép + tách khung lần lượt; hộp tiến độ (tập i/n, %
+  chung, tệp đang làm), Huỷ giữ tập đã xong; thẻ tệp bị bỏ với lý do; hết chỗ giữa chừng → dừng, phần còn lại vào danh sách bỏ.
+- Chưa nối máy → thẻ coral + ▶ mờ (thêm / xoá vẫn được); "Tìm thiết bị" → Kết nối.
+
 ## 2026-11-29.18 — Kho video thuộc gói Giải trí: bỏ dòng Video ở màn Skill
 
 - **Skill · `SkillsScreen`** (`source/Skills.dc.html`, `screen_specs.md` §6; ảnh `Skills*.png`): bỏ dòng **Video** thêm ở
