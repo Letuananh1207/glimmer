@@ -46,7 +46,9 @@ void capture(const uint16_t* px, int bx, int by, int bw, int bh, Wallpaper::Cap*
 }
 
 // ── JPEG decode ──
-struct DecodeCtx { File* f; Rect clip; Wallpaper::Cap* caps; int n; bool stopped; int ox, oy; bool stretch; };
+// [big]: the stretched block (P-2026-11-29.43), on the heap while a stretched decode runs — never on the stack: jdOut
+// runs ~3.5 KB deep (a click → drawActive → the desktop → jd_decomp) and 968 B more there overflowed the 4 KB stack.
+struct DecodeCtx { File* f; Rect clip; Wallpaper::Cap* caps; int n; bool stopped; int ox, oy; uint16_t* big; };
 
 size_t jdIn(JDEC* jd, uint8_t* buf, size_t len) {
     File* f = ((DecodeCtx*)jd->device)->f;
@@ -58,8 +60,7 @@ int jdOut(JDEC* jd, void* bitmap, JRECT* r) {
     DecodeCtx* c = (DecodeCtx*)jd->device;
     int left = r->left + c->ox, top = r->top + c->oy, bw = r->right - r->left + 1, bh = r->bottom - r->top + 1;
     const uint16_t* px = (const uint16_t*)bitmap;
-    uint16_t big[Wallpaper::kStretchMax * Wallpaper::kStretchMax];   // P-2026-11-29.43: the block stretched (≤ 968 B)
-    if (c->stretch) {
+    if (uint16_t* big = c->big) {   // P-2026-11-29.43: the block stretched (≤ 968 B)
         int dw, dh;
         Wallpaper::stretchBlock(px, bw, bh, r->left, r->top, Photos::kSide, Wallpaper::kW, Wallpaper::kStretchCrop, big,
                                 left, top, dw, dh);
@@ -88,14 +89,17 @@ constexpr size_t kWork = TJPGD_WORKSPACE_SIZE;   // 3500 B (JD_FASTDECODE 1)
 // [path] (w × h) with its top-left at (ox, oy); [markBroken]: a failed decode latches the wallpaper broken.
 bool paintJpegAt(const char* path, int ox, int oy, int w, int h, const Rect& clip, Wallpaper::Cap* caps, int n,
                  bool markBroken, bool stretch = false) {
+    // One block: the decoder's workspace, then (stretched) the stretched block.
+    constexpr size_t kBig = Wallpaper::kStretchMax * Wallpaper::kStretchMax * sizeof(uint16_t);
     // The VLW font's glyph metrics are the only big thing we can drop.
-    if (ESP.getMaxFreeBlockSize() < kWork + 1024) Display::releaseFont();
-    void* work = malloc(kWork);
+    if (ESP.getMaxFreeBlockSize() < kWork + (stretch ? kBig : 0) + 1024) Display::releaseFont();
+    uint8_t* work = (uint8_t*)malloc(kWork + (stretch ? kBig : 0));
     if (!work) { Serial.println(F("[wallpaper] no heap for decoder")); return false; }
+    uint16_t* big = stretch ? (uint16_t*)(work + kWork) : nullptr;
     File f = LittleFS.open(path, "r");
     bool ok = false;
     if (f) {
-        DecodeCtx c{&f, clip, caps, n, false, ox, oy, stretch};
+        DecodeCtx c{&f, clip, caps, n, false, ox, oy, big};
         JDEC jd;
         jd.swap = 0;
         JRESULT r = jd_prepare(&jd, jdIn, work, kWork, &c);

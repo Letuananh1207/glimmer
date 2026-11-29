@@ -9,7 +9,8 @@ extern "C" uint16_t jd_skip_above;
 
 namespace {
 
-struct Ctx { File* f; int x, y, x1, y1; bool stopped; int side, to, crop; };   // screen box (inclusive); to > 0 = stretch
+// Screen box (inclusive); to > 0 = stretch, into [big] (heap, with the workspace: never on the 4 KB stack, as wallpaper.cpp).
+struct Ctx { File* f; int x, y, x1, y1; bool stopped; int side, to, crop; uint16_t* big; };
 
 size_t in(JDEC* jd, uint8_t* buf, size_t len) {
     File* f = ((Ctx*)jd->device)->f;
@@ -21,11 +22,10 @@ int out(JDEC* jd, void* bitmap, JRECT* r) {
     Ctx* c = (Ctx*)jd->device;
     const uint16_t* px = (const uint16_t*)bitmap;
     int left = r->left, tp = r->top, bw = r->right - r->left + 1, bh = r->bottom - r->top + 1;
-    uint16_t big[Wallpaper::kStretchMax * Wallpaper::kStretchMax];
     if (c->to) {   // P-2026-11-29.43: stretched as it decodes
         int dw, dh;
-        Wallpaper::stretchBlock(px, bw, bh, r->left, r->top, c->side, c->to, c->crop, big, left, tp, dw, dh);
-        px = big; bw = dw; bh = dh;
+        Wallpaper::stretchBlock(px, bw, bh, r->left, r->top, c->side, c->to, c->crop, c->big, left, tp, dw, dh);
+        px = c->big; bw = dw; bh = dh;
         if (bw <= 0 || bh <= 0) return 1;
     }
     int top = c->y + tp;
@@ -47,8 +47,9 @@ namespace JpegThumb {
 bool draw(const char* path, int expectW, int expectH, uint8_t scale, int x, int y, int w, int h, int to, int crop) {
     if (!Display::clipHits(x, y, w, h)) return true;
     constexpr size_t kWork = TJPGD_WORKSPACE_SIZE;
-    if (ESP.getMaxFreeBlockSize() < kWork + 1024) Display::releaseFont();
-    void* work = malloc(kWork);
+    const size_t big = to ? Wallpaper::kStretchMax * Wallpaper::kStretchMax * sizeof(uint16_t) : 0;
+    if (ESP.getMaxFreeBlockSize() < kWork + big + 1024) Display::releaseFont();
+    uint8_t* work = (uint8_t*)malloc(kWork + big);
     if (!work) return false;
     File f = LittleFS.open(path, "r");
     bool ok = false;
@@ -56,7 +57,8 @@ bool draw(const char* path, int expectW, int expectH, uint8_t scale, int x, int 
         int cx, cy, cw, ch;
         Display::clipRect(cx, cy, cw, ch);
         const int bottom = y + h - 1, clipBottom = cy + ch - 1;
-        Ctx c{&f, x, y, x + w - 1, bottom < clipBottom ? bottom : clipBottom, false, expectW >> scale, to, crop};
+        Ctx c{&f, x, y, x + w - 1, bottom < clipBottom ? bottom : clipBottom, false, expectW >> scale, to, crop,
+              to ? (uint16_t*)(work + kWork) : nullptr};
         JDEC jd;
         jd.swap = 0;
         JRESULT r = jd_prepare(&jd, in, work, kWork, &c);
