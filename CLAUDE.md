@@ -124,7 +124,7 @@ secrets.
   px, right meta ≈ 72 px) — Vietnamese runs longer than the English did.
 6. **In flash too**: JBMono-11 and JBMono-12B (`src/ui/font_flash.h`, `tools/fontflash.py` — rerun after
    regenerating them): `useFont` loads them with `loadFont(array)` — a switch ~1 ms instead of ~13 ms, glyphs read
-   without file seeks (+36 KB flash). **Library speed patches** (`tools/lib_patch.py`, pre-script, idempotent):
+   without file seeks (+36 KB flash). **Flash** (2026-11-29, 94.9 → 90.4 %): no TFT_eSPI bitmap fonts 2/4/6/7 / GFXFF (every string is VLW; GLCD stays as the silent fallback) and `-D NO_GLOBAL_SPIFFS` — `tools/lib_patch.py` points TFT_eSPI's / TJpg_Decoder's default file system at LittleFS, so ~29 KB of SPIFFS code is no longer linked. **Library speed patches** (`tools/lib_patch.py`, pre-script, idempotent):
    TFT_eSPI skips a smooth-font glyph wholly outside the viewport before reading it; TJpgDec decodes MCUs above
    `jd_skip_above` (set around `jd_decomp` by photos / jpeg_thumb / wallpaper) without IDCT / output. Cursor repaint
    cost per window: `-D GLIMMER_PROF` adds `/api/state` `prof` (µs: tick, begin, draw, taskbar, menu, push, fonts,
