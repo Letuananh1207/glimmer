@@ -39,6 +39,7 @@ enum Label : uint8_t {
     L_BEGINNER, L_INTER, L_EXPERT, L_CUSTOM, L_MARKS,                        // Dò mìn
     L_SORT_NAME, L_SORT_SIZE, L_SORT_TYPE, L_SORT_DATE, L_AUTO, L_GRID, L_SHOW_ICONS,   // P-.40 Sắp xếp biểu tượng ▸
     L_ADDRESS, L_LINKS, L_DESKBAR, L_QUICK,                                  //   Thanh công cụ ▸
+    L_PICKGAME, L_REPLAY, L_STATS,                                           // P-.41 FreeCell › Trò chơi
     L_COUNT,
     L_SEP = 0xFF,
 };
@@ -53,6 +54,7 @@ enum Menu : int8_t {
     M_SOL_GAME, M_SOL_HELP,
     M_MINES_GAME, M_MINES_HELP,
     M_DESK_ARRANGE, M_BAR_TOOLBARS,   // P-2026-11-29.40: sub-menus of the desktop / taskbar context menus
+    M_FC_GAME, M_FC_HELP,             // P-2026-11-29.41: FreeCell
     M_COUNT
 };
 
@@ -116,6 +118,11 @@ const uint8_t kRows[][2] DROP_PROGMEM = {
     {L_GRID, DIM | CHECK}, {L_SEP, 0}, {L_SHOW_ICONS, 0},
     // M_BAR_TOOLBARS (130)
     {L_ADDRESS, DIM}, {L_LINKS, DIM}, {L_DESKBAR, DIM}, {L_QUICK, 0},
+    // M_FC_GAME (109): Chọn ván... needs typing a number; Thống kê / Tùy chọn not kept; Hoàn tác one step
+    {L_NEWGAME, 0}, {L_PICKGAME, DIM}, {L_REPLAY, 0}, {L_SEP, 0}, {L_STATS, DIM}, {L_OPTIONS, DIM}, {L_SEP, 0},
+    {L_UNDO, 0}, {L_SEP, 0}, {L_EXIT, 0},
+    // M_FC_HELP (151)
+    {L_HELPTOPICS, DIM}, {L_SEP, 0}, {L_ABOUT, 0},
 };
 // Per menu: first row, row count, width, owner program, its menu-bar item (−1 = not a bar menu).
 struct Spec { uint8_t first, count, w; int8_t prog, bar; };
@@ -135,6 +142,7 @@ const Spec kSpecs[M_COUNT] DROP_PROGMEM = {
     {83, 6, 112, XPCore::PROG_SOL, 0},      {89, 3, 151, XPCore::PROG_SOL, 1},
     {92, 10, 109, XPCore::PROG_MINES, 0},   {102, 3, 144, XPCore::PROG_MINES, 1},
     {105, 9, 130, XPCore::PROG_NONE, -1},   {114, 4, 130, XPCore::PROG_NONE, -1},
+    {118, 10, 109, XPCore::PROG_FREECELL, 0}, {128, 3, 151, XPCore::PROG_FREECELL, 1},
 };
 inline Spec spec(int m) {
     Spec s;
@@ -152,14 +160,16 @@ const char kBarNote[] DROP_PROGMEM = "Tệp|Sửa|Định dạng|Xem|Trợ giúp
 const char kBarGame[] DROP_PROGMEM = "Trò chơi|Trợ giúp";
 // One bar per program (in flash; [barOf] copies it out — no RAM tables, ESP8266).
 struct Bar { const char* labels; uint8_t chars[5]; int8_t n; int8_t first; };   // first = its first Menu
-const Bar kBars[6] DROP_PROGMEM = {
+const Bar kBars[7] DROP_PROGMEM = {
     {kBarEx, {3, 3, 3, 7, 8}, 5, M_EX_FILE},     {kBarCalc, {3, 3, 8, 0, 0}, 3, M_CALC_EDIT},
     {kBarTm, {3, 8, 3, 6, 8}, 5, M_TM_FILE},     {kBarNote, {3, 3, 9, 3, 8}, 5, M_NOTE_FILE},
     {kBarGame, {8, 8, 0, 0, 0}, 2, M_SOL_GAME},  {kBarGame, {8, 8, 0, 0, 0}, 2, M_MINES_GAME},
+    {kBarGame, {8, 8, 0, 0, 0}, 2, M_FC_GAME},
 };
 inline Bar barOf(int prog) {
     const int i = prog == XPCore::PROG_EXPLORER ? 0 : prog == XPCore::PROG_CALC ? 1 : prog == XPCore::PROG_TASKMGR ? 2
-                : prog == XPCore::PROG_NOTE ? 3 : prog == XPCore::PROG_SOL ? 4 : prog == XPCore::PROG_MINES ? 5 : -1;
+                : prog == XPCore::PROG_NOTE ? 3 : prog == XPCore::PROG_SOL ? 4 : prog == XPCore::PROG_MINES ? 5
+                : prog == XPCore::PROG_FREECELL ? 6 : -1;
     Bar b;
     if (i < 0) { b.labels = nullptr; b.n = 0; b.first = M_NONE; return b; }
     const uint8_t* p = (const uint8_t*)&kBars[i];
@@ -189,6 +199,7 @@ struct Ctx {
     bool tmMinOnUse, tmTask;      // Trình quản lý tác vụ: Ứng dụng with a task chosen
     uint8_t tmSpeed;              // 0 Cao, 1 Thường, 2 Thấp, 3 Tạm dừng
     bool deskIcons, quickLaunch;  // P-2026-11-29.40: ✓ Hiện biểu tượng, ✓ Khởi chạy nhanh
+    bool fcUndo;                  // P-2026-11-29.41: FreeCell has a move to take back
 };
 
 constexpr int kMaxRows = 10;
@@ -274,6 +285,8 @@ inline Built build(int m, const Ctx& c, const Built* parent = nullptr) {
             setFlag(f, DIM, !c.tmTask);
         } else if (l >= L_HIGH && l <= L_PAUSED) {
             setFlag(f, DOT, l - L_HIGH == c.tmSpeed);
+        } else if (l == L_UNDO && m == M_FC_GAME) {
+            setFlag(f, DIM, !c.fcUndo);
         } else if (l == L_SHOW_ICONS) {
             setFlag(f, CHECK, c.deskIcons);
         } else if (l == L_QUICK) {

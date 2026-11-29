@@ -28,6 +28,7 @@
 #include "calc_core.h"
 #include "explorer_core.h"
 #include "props_core.h"
+#include "freecell_core.h"
 #include "cpl_core.h"
 #include "sol_core.h"
 #include "note_core.h"
@@ -1644,7 +1645,9 @@ void test_start_recent_and_full_sub_menu() {
     TEST_ASSERT_EQUAL(F_GAMES, folderOfSub(L.sub[1]));
     // P-2026-11-29.35: 2 programs each, A–Z — Trò chơi = Dò mìn, Xếp bài; Phụ kiện = Ghi chú, Máy tính bỏ túi.
     TEST_ASSERT_EQUAL(PROG_MINES, folderProg(F_GAMES, 0));
-    TEST_ASSERT_EQUAL(PROG_SOL, folderProg(F_GAMES, 1));
+    TEST_ASSERT_EQUAL(PROG_FREECELL, folderProg(F_GAMES, 1));    // P-2026-11-29.41: Dò mìn · FreeCell · Xếp bài
+    TEST_ASSERT_EQUAL(PROG_SOL, folderProg(F_GAMES, 2));
+    TEST_ASSERT_EQUAL(3, folderItems(F_GAMES));
     TEST_ASSERT_EQUAL(PROG_NOTE, folderProg(F_ACCESSORIES, 0));
     TEST_ASSERT_EQUAL(PROG_CALC, folderProg(F_ACCESSORIES, 1));
     // Its menu opens to the left, level with the folder: (5, 22, 140 × 44), rows (6, 24 / 44, 138 × 20).
@@ -1652,13 +1655,14 @@ void test_start_recent_and_full_sub_menu() {
     TEST_ASSERT_EQUAL(5, b.x);
     TEST_ASSERT_EQUAL(22, b.y);
     TEST_ASSERT_EQUAL(140, b.w);
-    TEST_ASSERT_EQUAL(44, b.h);
+    TEST_ASSERT_EQUAL(64, b.h);                                     // P-2026-11-29.41: 3 games
     TEST_ASSERT_EQUAL(0, folderHit(L, true, F_GAMES, 20, 30));
     TEST_ASSERT_EQUAL(1, folderHit(L, true, F_GAMES, 20, 50));
-    TEST_ASSERT_EQUAL(-1, folderHit(L, true, F_GAMES, 20, 65));    // its bottom border
+    TEST_ASSERT_EQUAL(2, folderHit(L, true, F_GAMES, 20, 70));
+    TEST_ASSERT_EQUAL(-1, folderHit(L, true, F_GAMES, 20, 85));    // its bottom border
     TEST_ASSERT_EQUAL(-1, folderHit(L, true, F_NONE, 20, 30));
     TEST_ASSERT_EQUAL(-1, startHit(L, true, 60, 40, F_GAMES));     // Claude's row under the folder menu
-    TEST_ASSERT_EQUAL(1, startHit(L, true, 60, 70, F_GAMES));      // below it: Codex
+    TEST_ASSERT_EQUAL(1, startHit(L, true, 60, 88, F_GAMES));      // below it (3 games, to y 86): Codex
     TEST_ASSERT_EQUAL(0, startHit(L, true, 60, 40));
     // Giải trí off: no folders.
     startLayout(startIn("agent,photo,weather,clock", true), L);
@@ -1695,6 +1699,62 @@ void test_menu_bar() {
 }
 
 static InputCore::Scene deskScene(const char* skills);
+
+// P-2026-11-29.41 XP-FreeCell: Microsoft's deals, the moves, the cards going up, win / no move, Hoàn tác.
+void test_freecell() {
+    using namespace FreeCell;
+    Game g{};
+    deal(g, 1);
+    // Game #1, first row: J♦ 2♦ 9♥ J♣ 5♦ 7♥ 7♣ 5♥ (ours: suit 0 ♠, 1 ♥, 2 ♣, 3 ♦; card = suit × 13 + rank − 1).
+    const uint8_t row[8] = {3 * 13 + 10, 3 * 13 + 1, 1 * 13 + 8, 2 * 13 + 10, 3 * 13 + 4, 1 * 13 + 6, 2 * 13 + 6, 1 * 13 + 4};
+    for (int k = 0; k < 8; k++) TEST_ASSERT_EQUAL(row[k], at(g.t, P_COL0 + k, 0));
+    for (int k = 0; k < 8; k++) TEST_ASSERT_EQUAL(k < 4 ? 7 : 6, size(g, P_COL0 + k));
+    bool seen[52] = {};
+    for (int i = 0; i < 52; i++) seen[g.t.cards[i]] = true;
+    for (int i = 0; i < 52; i++) TEST_ASSERT_TRUE(seen[i]);
+    TEST_ASSERT_EQUAL(52, left(g));
+    // Geometry: cells / foundations y 44, columns x 4 + 29k from y 90.
+    TEST_ASSERT_EQUAL(0, pileAt(10, 50));
+    TEST_ASSERT_EQUAL(P_FOUND0, pileAt(4 + 29 * 4 + 5, 50));
+    TEST_ASSERT_EQUAL(P_COL0 + 2, pileAt(4 + 58 + 5, 150));
+    TEST_ASSERT_EQUAL(-1, pileAt(4 + 28, 150));                  // the 1-px gap between columns
+    TEST_ASSERT_EQUAL(12, stepOf(7));
+    TEST_ASSERT_EQUAL(83 / 19, stepOf(20));
+    // A move to a free cell, then Hoàn tác puts it back.
+    Table before = g.t;
+    TEST_ASSERT_EQUAL(R_SELECT, click(g, 4 + 5, 150, false));      // column 0's bottom card
+    TEST_ASSERT_EQUAL(R_MOVED, click(g, 10, 50, false));           // → cell 0
+    TEST_ASSERT_EQUAL(1, size(g, P_CELL0));
+    TEST_ASSERT_TRUE(g.canUndo);
+    undo(g);
+    TEST_ASSERT_EQUAL(0, memcmp(&before, &g.t, sizeof(Table)));
+    // Double click → the first free cell.
+    TEST_ASSERT_EQUAL(R_MOVED, click(g, 4 + 29 + 5, 150, true));
+    TEST_ASSERT_EQUAL(1, size(g, P_CELL0));
+    // Stacking: one lower, the other colour; foundations: ace first, same suit up.
+    TEST_ASSERT_TRUE(stacks(1 * 13 + 4, 2 * 13 + 5));             // 5♥ on 6♣
+    TEST_ASSERT_FALSE(stacks(1 * 13 + 4, 3 * 13 + 5));            // 5♥ on 6♦: same colour
+    Game f{};
+    f.t.start[P_COUNT] = 0;
+    // A won table: everything on the foundations except the four kings in the columns → they go up, win.
+    for (int p = 0; p <= P_COUNT; p++) f.t.start[p] = 0;
+    int n = 0;
+    for (int s = 0; s < 4; s++) {
+        f.t.start[P_FOUND0 + s] = (uint8_t)n;
+        for (int r = 0; r < 12; r++) f.t.cards[n++] = (uint8_t)(s * 13 + r);
+    }
+    for (int p = P_COL0; p <= P_COUNT; p++) f.t.start[p] = (uint8_t)n;
+    for (int s = 0; s < 4; s++) { f.t.cards[n++] = (uint8_t)(s * 13 + 12); f.t.start[P_COL0 + s + 1] = (uint8_t)n; }
+    for (int p = P_COL0 + 5; p <= P_COUNT; p++) f.t.start[p] = (uint8_t)n;
+    TEST_ASSERT_EQUAL(4, left(f));
+    settle(f);
+    TEST_ASSERT_EQUAL(0, left(f));
+    TEST_ASSERT_EQUAL(BOX_WIN, f.box);
+    // Runs: (free + 1) × 2^empty, the target not counted.
+    Game e{};
+    deal(e, 1);
+    TEST_ASSERT_EQUAL(5, maxRun(e, false));
+}
 
 // P-2026-11-29.39 XP-Prop: the Thuộc tính window, Hiện đồng hồ (the tray), Đặt làm hình nền in Display Properties.
 void test_props() {
@@ -2437,7 +2497,7 @@ void test_start_folders_click() {
     TEST_ASSERT_EQUAL(XPCore::PROG_NOTE, a.prog);
     TEST_ASSERT_EQUAL(XPCore::PROG_CALC, leftClick(s, 40, 30, false).prog);
     s.folder = PointerCore::F_GAMES;
-    TEST_ASSERT_EQUAL(XPCore::PROG_SOL, leftClick(s, 40, 50, false).prog);
+    TEST_ASSERT_EQUAL(XPCore::PROG_FREECELL, leftClick(s, 40, 50, false).prog);   // P-2026-11-29.41: the middle one
     // A program row of the sub-menu opens it, as before.
     a = leftClick(s, 180, s.start.subRow[2].y + 5, false);
     TEST_ASSERT_EQUAL(ACT_OPEN, a.kind);
@@ -3449,6 +3509,7 @@ int main(int, char**) {
     RUN_TEST(test_explorer_core);
     RUN_TEST(test_drop_menus);
     RUN_TEST(test_props);
+    RUN_TEST(test_freecell);
     RUN_TEST(test_input_mouse_packets);
     RUN_TEST(test_input_double_click);
     RUN_TEST(test_input_desktop_and_taskbar);

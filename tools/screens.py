@@ -1319,7 +1319,7 @@ COLOR_ICON = {"taskmgr": ("xp", "TaskMgr"), "calc": ("xp", "Calc"), "computer": 
               "trash": ("xp", "TrashSmall"), "trash_full": ("xp", "TrashSmallFull"),
               "display": ("start", "Desktop"), "pictures": ("start", "Photo"),
               "addremove": ("start", "AddRemove"), "control": ("start", "Settings"), "globe": ("xp", "Globe"),
-              "sol": ("xp", "Sol"), "note": ("xp", "Note")}
+              "sol": ("xp", "Sol"), "note": ("xp", "Note"), "freecell": ("xp", "FreeCell")}
 
 
 def color_icon(sc, icon, x, y, scale=1):
@@ -3467,6 +3467,102 @@ SCREENS_P40 = [
                                                  quick=True)), "XPTaskbarQuickLaunch"),
 ]
 
+# ── P-2026-11-29.41 XP-FreeCell (ch_freecell.cpp, freecell_core.h) ──
+def fc_deal(number):
+    """Microsoft's deal → 8 columns of (rank, suit) in our suit order (0 ♠, 1 ♥, 2 ♣, 3 ♦)."""
+    deck = list(range(52))
+    cols = [[] for _ in range(8)]
+    seed = number
+    for i in range(52):
+        seed = (seed * 214013 + 2531011) & 0x7FFFFFFF
+        j = (seed >> 16) % len(deck)
+        deck[j], deck[-1] = deck[-1], deck[j]
+        m = deck.pop()
+        cols[i % 8].append((m // 4 + 1, [2, 3, 1, 0][m % 4]))
+    return cols
+
+
+def _fc_face(sc, x, y, card, sel=False, h=38):
+    rk, st = card
+    red = st in (1, 3)
+    paper = X["BLACK"] if sel else X["WHITE"]
+    ink = (hx("00E0E0") if sel else hx("C1272D")) if red else (X["WHITE"] if sel else X["BLACK"])
+    sc.rect(x + 1, y, 26, 1, X["BLACK"]); sc.rect(x, y + 1, 1, h - 1, X["BLACK"]); sc.rect(x + 27, y + 1, 1, h - 1, X["BLACK"])
+    if h >= 38:
+        sc.rect(x + 1, y + 37, 26, 1, X["BLACK"])
+    sc.rect(x + 1, y + 1, 26, 36 if h >= 38 else h - 1, paper)
+    sc.text("JBMono-12B", RANKS.get(rk, str(rk)), x + 2, y + 1, ink)
+    _mono(sc, SUITS[st] + "7", x + 20, y + 3, ink)
+    if h >= 38:
+        _mono(sc, SUITS[st] + "14", x + 7, y + 19, ink)
+
+
+def freecell(sc, number=2026, cells=(None,) * 4, founds=(None,) * 4, cols=None, sel=None, box=None, drop=None,
+             drop_hover=None, left=None):
+    cols = cols if cols is not None else fc_deal(number)
+    window(sc, f"FreeCell #{number}", "freecell")
+    menu_bar(sc, ["Trò chơi", "Trợ giúp"])
+    if left is None:
+        left = 52 - sum(f[0] for f in founds if f)
+    sc.text("JBMono-11", f"Còn lại: {left}", 232, 24, X["BLACK"], "TR")
+    sc.rect(2, 40, 236, 174, hx("008000"))
+    for k, c in enumerate(list(cells) + list(founds)):
+        x = 4 + 29 * k
+        if c:
+            _fc_face(sc, x, 44, c, sel == ("top", k))
+        else:
+            sc.rect(x, 44, 28, 38, hx("008000")); sc.outline(x, 44, 28, 38, hx("004000"))
+    for k, col in enumerate(cols):
+        x = 4 + 29 * k
+        n = len(col)
+        if not n:
+            sc.outline(x, 90, 28, 38, hx("004000"))
+            continue
+        step = min(12, (211 - 38 - 90) // (n - 1)) if n > 1 else 12
+        for i, c in enumerate(col):
+            h = 38 if i == n - 1 else step
+            _fc_face(sc, x, 90 + step * i, c, sel == ("col", k) and i == n - 1, h)
+    if box:
+        sc.rect(18, 60, 204, 110, X["FRAME"])
+        for i, c in enumerate(("3D95FF", "2B80F5", "1C6BE8", "0F5BDC")):
+            sc.rect(18, 60 + 5 * i, 204, 5, hx(c))
+        sc.rect(20, 80, 200, 88, X["BODY"])
+        title, l1, l2, b1, b2 = {"empty": ("Chuyển tới cột trống", "Chuyển cả dãy", "hay chỉ một lá?", "Cả dãy", "Một lá"),
+                                 "win": ("FreeCell", "Chúc mừng, bạn thắng!", "Chơi ván khác?", "Có", "Không"),
+                                 "lost": ("FreeCell", "Hết nước đi.", "Chơi lại ván này?", "Có", "Không")}[box]
+        sc.text("JBMono-12B", title, 24, 63, X["WHITE"])
+        sc.rect(204, 63, 14, 14, X["CLOSE"])
+        for i in range(8):
+            sc.pixel(207 + i, 66 + i, X["WHITE"]); sc.pixel(214 - i, 66 + i, X["WHITE"])
+        run_icon(sc, _xp_icon("FreeCell"), 28, 90, 2)
+        sc.text("JBMono-11", l1, 68, 89, X["BLACK"]); sc.text("JBMono-11", l2, 68, 103, X["BLACK"])
+        push_button(sc, 58, 140, 56, 21, b1, "hot")
+        push_button(sc, 126, 140, 56, 21, b2, "up")
+    taskbar(sc, windows=["Claude", "FreeCell"], top=None, tray_weather=True, badge=0)
+    if drop:
+        menu_bar(sc, ["Trò chơi", "Trợ giúp"], 0)
+        drop_menu(sc, drop, 2, 39, drop_hover)
+
+
+PROG_ICON["FreeCell"] = "freecell"
+DROP["fc_game"] = (109, [("Ván mới", ""), ("Chọn ván...", "d"), ("Chơi lại ván", ""), None, ("Thống kê...", "d"),
+                         ("Tùy chọn...", "d"), None, ("Hoàn tác", "d"), None, ("Thoát", "")])
+
+
+def _fc_win(sc):
+    ks = [(13, s) for s in (0, 1, 2, 3)]
+    freecell(sc, cols=[[] for _ in range(8)], founds=ks, box="win", left=0)
+
+
+SCREENS_P41 = [
+    ("FreeCell · ván mới", "XP-FC-New", lambda s: freecell(s), "XPFCNew"),
+    ("FreeCell · cột trống", "XP-FC-EmptyCol", lambda s: freecell(s, box="empty"), "XPFCEmptyCol"),
+    ("FreeCell · thắng", "XP-FC-Win", _fc_win, "XPFCWin"),
+    ("FreeCell · hết nước", "XP-FC-Lost", lambda s: freecell(s, box="lost"), "XPFCLost"),
+    ("FreeCell › Trò chơi", "XP-FC-Menu", lambda s: (freecell(s, drop="fc_game", drop_hover=0),
+                                                     cursor(s, "arrow", 40, 47)), "XPFCMenu"),
+]
+
 SCREENS_P37 = [   # P-2026-11-29.37 XP-Drop (Explorer)
     ("Explorer › Tệp", "XP-Ex-MenuFile", lambda s: (explorer(s, "photos", sel=2, back=True, drop="ex_file", drop_hover=0),
                                                     cursor(s, "arrow", 40, 47)), "XPExMenuFile"),
@@ -3558,6 +3654,7 @@ SCREENS = [
     *SCREENS_P38,                                                        # P-2026-11-29.38
     *SCREENS_P39,                                                        # P-2026-11-29.39
     *SCREENS_P40,                                                        # P-2026-11-29.40
+    *SCREENS_P41,                                                        # P-2026-11-29.41
 ]
 
 

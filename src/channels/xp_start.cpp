@@ -50,6 +50,7 @@ const char kCalc[] PROGMEM = "Máy tính bỏ túi";     // P-2026-11-29.33
 const char kAccessories[] PROGMEM = "Phụ kiện";
 const char kGames[] PROGMEM = "Trò chơi";
 const char kSol[] PROGMEM = "Xếp bài";         // P-2026-11-29.35
+const char kFreeCell[] PROGMEM = "FreeCell";   // P-2026-11-29.41
 const char kNote[] PROGMEM = "Ghi chú";
 const char kAll[] PROGMEM = "Tất cả chương trình";
 const char kSettings[] PROGMEM = "Cài đặt";
@@ -150,6 +151,7 @@ void paintItem(const StartLayout& L, int i, bool lit) {
         case S_CALC:
         case S_SOL:
         case S_NOTE:
+        case S_FREECELL:
         case S_ALL: {
             const uint16_t bg = lit ? SELECT : WHITE;
             tft.fillRect(r.x, r.y, r.w, r.h, bg);
@@ -175,6 +177,7 @@ void paintItem(const StartLayout& L, int i, bool lit) {
                 case S_CALC:    XP::drawColorIcon(XPCore::ICON_CALC, 4, y - 1, 2); text(kCalc, "JBMono-11", 42, y + 8, fg, bg); break;
                 case S_SOL:     XP::drawColorIcon(XPCore::ICON_SOL, 4, y - 1, 2);  text(kSol, "JBMono-11", 42, y + 8, fg, bg);  break;
                 case S_NOTE:    XP::drawColorIcon(XPCore::ICON_NOTE, 4, y - 1, 2); text(kNote, "JBMono-11", 42, y + 8, fg, bg); break;
+                case S_FREECELL: XP::drawColorIcon(XPCore::ICON_FREECELL, 4, y - 1, 2); text(kFreeCell, "JBMono-11", 42, y + 8, fg, bg); break;
                 default:
                     text(kAll, "JBMono-12B", 4, 170, fg, bg);
                     ICON(StartIcons, AllArrow, 138, 171);
@@ -240,6 +243,7 @@ void paintFolderItem(const StartLayout& L, int f, int i, bool lit) {
     switch (folderProg(f, i)) {
         case XPCore::PROG_MINES: ICON(MinesIcons, StartMines, 8, r.y + 2); text(kMines, "JBMono-11", 27, r.y + 4, fg, bg); break;
         case XPCore::PROG_SOL:  XP::drawColorIcon(XPCore::ICON_SOL, 9, r.y + 2); text(kSol, "JBMono-11", 27, r.y + 4, fg, bg); break;
+        case XPCore::PROG_FREECELL: XP::drawColorIcon(XPCore::ICON_FREECELL, 9, r.y + 2); text(kFreeCell, "JBMono-11", 27, r.y + 4, fg, bg); break;
         case XPCore::PROG_NOTE: XP::drawColorIcon(XPCore::ICON_NOTE, 9, r.y + 2); text(kNote, "JBMono-11", 27, r.y + 4, fg, bg); break;
         default:                XP::drawColorIcon(XPCore::ICON_CALC, 9, r.y + 2); text(kCalc, "JBMono-11", 27, r.y + 4, fg, bg); break;
     }
@@ -251,7 +255,7 @@ void folderMenu(const StartLayout& L, const Control::Menu& m) {
     if (!b.w || !Display::clipHits(b.x, b.y, b.w, b.h)) return;
     tft.fillRect(b.x, b.y, b.w, b.h, MENU_BORDER);
     tft.fillRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, WHITE);
-    for (int i = 0; i < kFolderItems; i++) paintFolderItem(L, m.folder, i, m.fitem == i);
+    for (int i = 0; i < folderItems(m.folder); i++) paintFolderItem(L, m.folder, i, m.fitem == i);
 }
 
 bool litItem(const StartLayout& L, const Control::Menu& m, int i) {

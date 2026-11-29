@@ -246,12 +246,15 @@ const char kD70[] PROGMEM = "Địa chỉ";                // XP-Menu-Toolbars
 const char kD71[] PROGMEM = "Liên kết";
 const char kD72[] PROGMEM = "Màn nền";
 const char kD73[] PROGMEM = "Khởi chạy nhanh";
+const char kD74[] PROGMEM = "Chọn ván...";            // P-2026-11-29.41 XP-FC-Menu
+const char kD75[] PROGMEM = "Chơi lại ván";
+const char kD76[] PROGMEM = "Thống kê...";
 const char* const kDropLabels[Drop::L_COUNT] PROGMEM = {
     kD00, kD01, kD02, kD03, kD04, kD05, kD06, kD07, kD08, kD09, kD10, kD11, kD12, kD13, kD14, kD15,
     kD16, kD17, kD18, kD19, kD20, kD21, kD22, kD23, kD24, kD25, kD26, kD27, kD28, kD29, kD30, kD31,
     kD32, kD33, kD34, kD35, kD36, kD37, kD38, kD39, kD40, kD41, kD42, kD43, kD44, kD45, kD46, kD47,
     kD48, kD49, kD50, kD51, kD52, kD53, kD54, kD55, kD56, kD57, kD58, kD59, kD60, kD61, kD62, kD63,
-    kD64, kD65, kD66, kD67, kD68, kD69, kD70, kD71, kD72, kD73,
+    kD64, kD65, kD66, kD67, kD68, kD69, kD70, kD71, kD72, kD73, kD74, kD75, kD76,
 };
 static_assert(sizeof(kDropLabels) / sizeof(kDropLabels[0]) == Drop::L_COUNT, "a label per Drop::Label");
 // "Giới thiệu <tên>" (XP-Drop: Trình quản lý tác vụ's is "Quản lý tác vụ", the whole name is wider than 236).
@@ -261,6 +264,7 @@ const char kAbTm[] PROGMEM = "Quản lý tác vụ";
 const char kAbNote[] PROGMEM = "Ghi chú";
 const char kAbSol[] PROGMEM = "Xếp bài";
 const char kAbMines[] PROGMEM = "Dò mìn";
+const char kAbFreeCell[] PROGMEM = "FreeCell";
 
 // • 5×5 at (x + 6, item + 6) (one of a group).
 void dot(int x, int y, uint16_t c) {
@@ -323,6 +327,7 @@ const char* aboutName(int prog) {   // if-chain: a switch would be a lookup tabl
     if (prog == PROG_NOTE) return kAbNote;
     if (prog == PROG_SOL) return kAbSol;
     if (prog == PROG_MINES) return kAbMines;
+    if (prog == PROG_FREECELL) return kAbFreeCell;
     return kAbEx;
 }
 

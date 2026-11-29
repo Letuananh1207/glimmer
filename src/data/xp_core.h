@@ -33,13 +33,15 @@ enum Icon : uint8_t { ICON_NONE, ICON_CLAWD, ICON_PHOTO, ICON_WEATHER, ICON_CLOC
                      ICON_TASKMGR, ICON_DISPLAY, ICON_CALC, ICON_COMPUTER, ICON_PICTURES, ICON_TRASH, ICON_TRASH_FULL,
                      // P-2026-11-29.34: Thêm / gỡ (Start's CD box), Cài đặt (Start's Settings), Vùng (globe).
                      ICON_ADDREMOVE, ICON_CONTROL, ICON_GLOBE,
-                     ICON_SOL, ICON_NOTE };   // P-2026-11-29.35: Xếp bài (2 cards), Ghi chú (notebook)
+                     ICON_SOL, ICON_NOTE,     // P-2026-11-29.35: Xếp bài (2 cards), Ghi chú (notebook)
+                     ICON_FREECELL };         // P-2026-11-29.41: FreeCell (3 cards, the heart red)
 inline bool colorIcon(Icon i) { return i >= ICON_TASKMGR; }
 // The Explorer window's icon follows the place it shows (Máy tính / Ảnh của tôi / Thùng rác); its channel sets it.
 inline Icon& explorerIcon() { static Icon i = ICON_COMPUTER; return i; }
 // P-2026-11-29.39: the Thuộc tính window shows one object — its icon and title follow it (its channel sets them).
 inline Icon& propsIcon() { static Icon i = ICON_PICTURES; return i; }
 inline char* propsTitle() { static char t[40] = "Thuộc tính"; return t; }
+inline char* freecellTitle() { static char t[20] = "FreeCell"; return t; }   // P-2026-11-29.41: "FreeCell #<ván>" 
 // P-2026-11-29.39 (XP-Prop-Taskbar): Hiện đồng hồ — the tray clock shows (setting showClock; main.cpp keeps it).
 inline bool& trayClock() { static bool on = true; return on; }
 // P-2026-11-29.40 (XP-CtxMore): Khởi chạy nhanh on the taskbar (setting quickLaunch), the desktop's icons shown
@@ -61,7 +63,7 @@ inline Btn buttonFor(const char* name) {
     // P-2026-11-28.28–.32: system / Giải trí windows — their own taskbar button (no legacy Btn).
     if (!strcmp(name, "TaskMgr") || !strcmp(name, "Display") || !strcmp(name, "Calc") || !strcmp(name, "Explorer")
         || !strcmp(name, "AddRemove") || !strcmp(name, "Control") || !strcmp(name, "Region")
-        || !strcmp(name, "Sol") || !strcmp(name, "Note") || !strcmp(name, "Props"))
+        || !strcmp(name, "Sol") || !strcmp(name, "Note") || !strcmp(name, "Props") || !strcmp(name, "FreeCell"))
         return BTN_NONE;
     return BTN_CLAUDE;   // Attention, Agents, Claude, Codex, AI, Trend, Setup
 }
@@ -78,6 +80,7 @@ inline Icon iconFor(const char* name) {
     if (name && !strcmp(name, "Sol")) return ICON_SOL;    // P-2026-11-29.35
     if (name && !strcmp(name, "Note")) return ICON_NOTE;
     if (name && !strcmp(name, "Props")) return propsIcon();   // P-2026-11-29.39
+    if (name && !strcmp(name, "FreeCell")) return ICON_FREECELL;   // P-2026-11-29.41
     if (name && (!strcmp(name, "TaskMgr") || !strcmp(name, "Display") || !strcmp(name, "Calc")
                  || !strcmp(name, "Explorer"))) {
         if (!strcmp(name, "TaskMgr")) return ICON_TASKMGR;
@@ -124,6 +127,7 @@ enum Prog : int8_t {
     PROG_SOL,                                     // Xếp bài, skill Giải trí `fun` (P-2026-11-29.35)
     PROG_NOTE,                                    // Ghi chú, skill Giải trí `fun`
     PROG_PROPS,                                   // Thuộc tính <tên>, system (P-2026-11-29.39)
+    PROG_FREECELL,                                // FreeCell, skill Giải trí `fun` (P-2026-11-29.41)
     PROG_COUNT
 };
 static_assert(PROG_COUNT <= 32, "Control::Windows::minMask holds one bit per program");
@@ -132,7 +136,7 @@ inline const char* progName(int p) {
                                                   "Photo", "Weather", "Forecast", "Clock", "Info", "Mines",
                                                   "TaskMgr", "Display", "Calc", "Explorer",
                                                   "AddRemove", "Control", "Region", "AgentCards", "Sol", "Note",
-                                                  "Props"};
+                                                  "Props", "FreeCell"};
     return p >= 0 && p < PROG_COUNT ? kName[p] : nullptr;
 }
 // kChannels[] name → program (case-insensitive like /api/channel); PROG_NONE
@@ -165,6 +169,7 @@ inline Icon progIcon(int p) {
         case PROG_SOL:                      return ICON_SOL;
         case PROG_NOTE:                     return ICON_NOTE;
         case PROG_PROPS:                    return propsIcon();
+        case PROG_FREECELL:                 return ICON_FREECELL;
         case PROG_NONE:                     return ICON_NONE;
         default:                            return ICON_CLAWD;
     }
@@ -293,6 +298,7 @@ inline WinFrame frameOf(const char* name) {
     };
     for (const Row& r : kRows) if (name && !strcmp(r.name, name)) return r.f;
     if (name && !strcmp(name, "Props")) return {propsTitle(), propsIcon(), false};   // P-2026-11-29.39
+    if (name && !strcmp(name, "FreeCell")) return {freecellTitle(), ICON_FREECELL, false};   // P-2026-11-29.41
     if (name && !strcmp(name, "Explorer")) {                         // the place it shows
         const Icon i = explorerIcon();
         return {i == ICON_PICTURES ? "Ảnh của tôi" : i == ICON_COMPUTER ? "Máy tính" : "Thùng rác", i, true};
@@ -405,7 +411,7 @@ inline bool installed(const Installed& i, int p) {
         case PROG_PHOTO:   return i.photo;
         case PROG_WEATHER: case PROG_FORECAST: return i.weather;
         case PROG_CLOCK:   return i.clock;
-        case PROG_MINES: case PROG_CALC: case PROG_SOL: case PROG_NOTE: return i.fun;
+        case PROG_MINES: case PROG_CALC: case PROG_SOL: case PROG_NOTE: case PROG_FREECELL: return i.fun;
         default:           return false;
     }
 }

@@ -1,6 +1,6 @@
 # Phiếu màn thiết bị: Trò chơi / phụ kiện XP mới
 
-- Trạng thái: đã vẽ (P-2026-11-29.41, FreeCell) — chờ áp
+- Trạng thái: đã áp (P-2026-11-29.41, FreeCell)
 - Đã vẽ: P-2026-11-29.41
 - Ngày: 2026-11-29 · Nguồn: yêu cầu người dùng "làm tiếp chương trình XP còn thiếu"; người dùng 2026-11-28: tính năng mới
   phải dùng trọn, giống hệt Windows XP

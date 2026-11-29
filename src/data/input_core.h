@@ -377,7 +377,8 @@ inline bool deviceWindow(int p) {
         || p == XPCore::PROG_ADDREMOVE || p == XPCore::PROG_CONTROL || p == XPCore::PROG_REGION
         || p == XPCore::PROG_AGENTCARDS || p == XPCore::PROG_SOL || p == XPCore::PROG_NOTE
         || p == XPCore::PROG_PHOTO    // P-2026-11-29.36: the Picture Viewer's buttons
-        || p == XPCore::PROG_PROPS;   // P-2026-11-29.39
+        || p == XPCore::PROG_PROPS    // P-2026-11-29.39
+        || p == XPCore::PROG_FREECELL;   // P-2026-11-29.41
 }
 inline Action inside(const Scene& s, int x, int y, bool right, bool dbl = false) {
     if (y < 22 || y >= kBarY) return Action();
@@ -676,9 +677,9 @@ inline Action keyAction(const Scene& s, uint8_t k, uint8_t mods, bool altTabUp) 
             const int sub = folderRowOf(s.start, s.folder);
             switch (k) {
                 case KEY_DOWN: case KEY_TAB:
-                    return nav(true, sub, s.folder, s.fitem < 0 ? 0 : (s.fitem + 1) % kFolderItems, allRow);
+                    return nav(true, sub, s.folder, s.fitem < 0 ? 0 : (s.fitem + 1) % folderItems(s.folder), allRow);
                 case KEY_UP:
-                    return nav(true, sub, s.folder, s.fitem <= 0 ? kFolderItems - 1 : s.fitem - 1, allRow);
+                    return nav(true, sub, s.folder, s.fitem <= 0 ? folderItems(s.folder) - 1 : s.fitem - 1, allRow);
                 case KEY_ENTER: case KEY_RIGHT: return act(ACT_OPEN, folderProg(s.folder, s.fitem < 0 ? 0 : s.fitem));
                 case KEY_LEFT: case KEY_ESC: return nav(true, sub, F_NONE, -1, allRow);
                 default: return Action();

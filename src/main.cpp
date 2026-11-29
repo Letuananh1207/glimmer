@@ -40,6 +40,7 @@
 #include "xp_menu.h"
 #include "xp_about.h"
 #include "props_core.h"
+#include "freecell_core.h"
 #include "xp_start.h"
 #include "xp_turnoff.h"
 #include "pointer_core.h"
@@ -114,6 +115,9 @@ extern bool chCalcEnabled    (const ChannelCtx&); extern void chCalcDraw    (con
 extern void chCalcSet        (const CalcCore::View& v);
 extern bool chCalcPointer    (int x, int y);
 // Máy tính / Ảnh của tôi / Thùng rác (P-2026-11-28.32).
+extern bool chFreeCellEnabled(const ChannelCtx&); extern void chFreeCellDraw(const ChannelCtx&);   // P-.41
+extern bool chFreeCellSet();
+extern bool chFreeCellPointer(int x, int y);
 extern bool chPropsEnabled(const ChannelCtx&); extern void chPropsDraw(const ChannelCtx&);   // P-2026-11-29.39
 extern bool chPropsPointer(int x, int y);
 extern bool chExplorerEnabled(const ChannelCtx&); extern void chExplorerDraw(const ChannelCtx&);
@@ -174,6 +178,7 @@ static const Channel kChannels[] = {
     { "Sol",      chSolEnabled,      chSolDraw,      chSolTick,      "fun" },     // Xếp bài (P-2026-11-29.35)
     { "Note",     chNoteEnabled,     chNoteDraw,     nullptr,        "fun" },     // Ghi chú
     { "Props",    chPropsEnabled,    chPropsDraw,    nullptr        },     // Thuộc tính (P-2026-11-29.39, system)
+    { "FreeCell", chFreeCellEnabled, chFreeCellDraw, nullptr,        "fun" },     // FreeCell (P-2026-11-29.41)
     { "LogOn",    chLogOnEnabled,    chLogOnDraw,    nullptr        },     // P-2026-11-29.36 (system)
     { "Slideshow",chSlideEnabled,    chSlideDraw,    nullptr,        "photo" },   // P-2026-11-29.36
 };
@@ -224,6 +229,7 @@ static uint32_t         g_perfSeq = 0, g_heapTotal = 0, g_idleUs = 0;
 static bool             g_tmMinOnUse = true, g_perfNow = false;
 static XPAbout::Info    g_about;          // P-2026-11-29.38: the About box (prog −1 = none), its numbers from opening
 static Props::View      g_props{};        // P-2026-11-29.39: what the Thuộc tính window shows
+static FreeCell::Game   g_fc{};           // P-2026-11-29.41: FreeCell's game (~150 B with its Hoàn tác)
 static uint8_t          g_tmSpeed = 1;
 static volatile uint32_t g_ntpLast = 0;
 static bool        g_wantHome    = true;  // boot: the desktop as soon as it can show
@@ -504,6 +510,11 @@ static void relightMenu(const Control::Menu& was) {
 // P-2026-11-29.38: the About box is up over the window on screen (it stays with its window; a closed window drops it).
 int mainAboutProg() { return g_about.prog; }
 const Props::View& mainProps() { return g_props; }
+FreeCell::Game& mainFreeCell() { return g_fc; }
+// A new FreeCell deal: [number] 1..32000, 0 = a random one (Ván mới).
+static void fcDeal(uint16_t number) {
+    FreeCell::deal(g_fc, number ? number : (uint16_t)(RANDOM_REG32 % 32000u + 1));
+}
 bool mainTrayClock() { return g_settings.trayClock; }
 
 static bool aboutShown() {
@@ -658,6 +669,8 @@ bool mainShowChannel(const char* name) {
                 g_displayView = DisplayCore::View();  // Display Properties opens on the saved values, as XP
             // P-2026-11-29.35: a program not running starts fresh (XP) — a new deal, the newest note.
             if (!strcasecmp(name, "Sol") && !Control::isOpen(g_windows, XPCore::PROG_SOL)) solDeal();
+            if (!strcasecmp(name, "FreeCell") && !Control::isOpen(g_windows, XPCore::PROG_FREECELL)
+                && (!g_fc.number || g_fc.box == FreeCell::BOX_WIN)) fcDeal(0);   // P-.41: a new deal unless one runs
             if (!strcasecmp(name, "Note") && !Control::isOpen(g_windows, XPCore::PROG_NOTE)) noteFresh();
             if (strcasecmp(kChannels[g_activeIdx[g_activePtr]].name, name)) {   // P-2026-11-29.34: fresh, as XP
                 if (!strcasecmp(name, "AddRemove")) g_cpl.ar = Cpl::AddRemove();
@@ -871,6 +884,7 @@ static InputCore::Scene inputScene() {
         s.dropSub = g_menu.folder;
     }
     s.modal = s.about || (s.shown == XPCore::PROG_SOL && g_sol.box) || (s.shown == XPCore::PROG_NOTE && g_note.open)
+           || (s.shown == XPCore::PROG_FREECELL && g_fc.box)
            || (s.shown == XPCore::PROG_EXPLORER && g_explorerView.confirm != ExplorerCore::CONFIRM_NONE);
     if (s.menu == XPCore::MENU_DROP) {   // P-2026-11-29.37
         s.dropCtx = mainDropCtx();
@@ -1027,6 +1041,25 @@ static void solChanged() {
     if (!chSolSet()) drawActive();
     Cursor::overlay();
 }
+// P-2026-11-29.41: FreeCell changed — on screen only what changed repaints (a box: the window).
+static void fcChanged() {
+    if (!onScreen(XPCore::PROG_FREECELL)) return;
+    if (!chFreeCellSet()) drawActive();
+    Cursor::overlay();
+}
+// The box's buttons (58, 140) / (126, 140): Cả dãy / Một lá, or Có / Không.
+static void fcAnswer(bool first) {
+    using namespace FreeCell;
+    if (g_fc.box == BOX_EMPTY_COL) answerEmpty(g_fc, first);
+    else if (g_fc.box == BOX_WIN) { if (first) fcDeal(0); else g_fc.box = BOX_NONE; }
+    else if (g_fc.box == BOX_LOST) {
+        if (first) fcDeal(g_fc.number);   // XP: Có = the same deal again
+        else { g_fc.box = BOX_NONE; g_fc.stuckSeen = true; }
+    }
+    drawActive();
+    Cursor::overlay();
+}
+
 static void noteChanged() {
     if (!onScreen(XPCore::PROG_NOTE)) return;
     chNoteSet();
@@ -1113,6 +1146,16 @@ static bool photoKey(const InputCore::Action& a) {
 }
 
 static bool solNoteClick(const InputCore::Action& a) {
+    if (a.prog == XPCore::PROG_FREECELL) {   // P-2026-11-29.41
+        if (a.arg == 1) return true;
+        if (g_fc.box) {
+            if (a.y >= 140 && a.y < 161 && a.x >= 58 && a.x < 114) fcAnswer(true);
+            else if (a.y >= 140 && a.y < 161 && a.x >= 126 && a.x < 182) fcAnswer(false);
+            return true;
+        }
+        if (FreeCell::click(g_fc, a.x, a.y, a.dbl) != FreeCell::R_NONE) fcChanged();
+        return true;
+    }
     if (a.prog == XPCore::PROG_SOL) {
         if (g_sol.box) {
             if (a.x >= 58 && a.x < 114 && a.y >= 140 && a.y < 161) { solDeal(); drawActive(); Cursor::overlay(); }
@@ -1153,6 +1196,11 @@ static bool solNoteClick(const InputCore::Action& a) {
 static bool solNoteKey(const InputCore::Action& a) {
     using namespace InputCore;
     const int k = a.arg;
+    if (a.prog == XPCore::PROG_FREECELL) {   // P-2026-11-29.41: the box Enter / Esc; Esc lets the card go
+        if (g_fc.box) { if (k == KEY_ENTER) fcAnswer(true); else if (k == KEY_ESC) fcAnswer(false); }
+        else if (k == KEY_ESC && g_fc.sel >= 0) { g_fc.sel = -1; fcChanged(); }
+        return true;
+    }
     if (a.prog == XPCore::PROG_SOL) {
         if (g_sol.box) {
             if (k == KEY_ENTER) { solDeal(); drawActive(); Cursor::overlay(); }
@@ -1276,6 +1324,7 @@ Drop::Ctx mainDropCtx() {
     for (int i = 0; i < v.nBack && i < 4; i++) c.exBack[i] = v.back[i];
     c.about = true;   // P-2026-11-29.38
     c.deskIcons = g_settings.deskIcons;       // P-2026-11-29.40
+    c.fcUndo = g_fc.canUndo;                  // P-2026-11-29.41
     c.quickLaunch = g_settings.quickLaunch;
     c.props = true;   // P-2026-11-29.39
     c.calcClip = g_calc.hasClip;
@@ -1419,6 +1468,13 @@ static bool dropDo(int prog, uint8_t label, int index) {
     }
     if (prog == XPCore::PROG_SOL && label == L_NEWGAME) { solDeal(); drawActive(); Cursor::overlay(); return true; }
     if (prog == XPCore::PROG_MINES && label == L_NEWGAME) { minesNewGame(); return false; }
+    if (prog == XPCore::PROG_FREECELL && (label == L_NEWGAME || label == L_REPLAY || label == L_UNDO)) {   // P-.41
+        if (label == L_UNDO) FreeCell::undo(g_fc);
+        else fcDeal(label == L_REPLAY ? g_fc.number : 0);
+        drawActive();
+        Cursor::overlay();
+        return true;
+    }
     if (prog == XPCore::PROG_CALC) {   // P-2026-11-29.37 XP-Calc-MenuEdit / -MenuView
         if (label == L_COPY) CalcCore::copy(g_calc);
         else if (label == L_PASTE) CalcCore::paste(g_calc);
@@ -2138,6 +2194,7 @@ static void pointerTick() {
         if ((cp == XPCore::PROG_ADDREMOVE || cp == XPCore::PROG_REGION || cp == XPCore::PROG_AGENTCARDS)
             && chCplPointer(cp, px, py)) Cursor::overlay();
         if (cp == XPCore::PROG_SOL && chSolPointer(px, py)) Cursor::overlay();
+        if (cp == XPCore::PROG_FREECELL && chFreeCellPointer(px, py)) Cursor::overlay();   // P-2026-11-29.41
     }
     if (hot != XP::hot()) {
         const PointerCore::Rect was = PointerCore::hotRect(XP::hot()), now = PointerCore::hotRect(hot);

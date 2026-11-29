@@ -223,7 +223,11 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   no F2) and **Ghi chú** (`ch_note.cpp`, `note_core.h`, view only: `/hook` Stop with a message → `Notes::add` writes
   `/notes/<project>.txt` (newest first, ≤ 4 KB, ≤ 8 files; the hook sends ≤ 400 chars since P-.35 — reinstall the hooks);
   streamed + wrapped at 30 chars on every paint, never whole in RAM; Tệp menu = `MENU_NOTE_FILE` (Mở... → the Mở box,
-  Thoát), scroll ▲ ▼ / track / ↑ ↓).
+  Thoát), scroll ▲ ▼ / track / ↑ ↓). **FreeCell** (P-2026-11-29.41, skill `fun`, `ch_freecell.cpp`, pure
+  `freecell_core.h`, `g_fc` ~146 B with one Hoàn tác snapshot): Microsoft's deals #1–32000 (LCG 214013 / 2531011 — #2026
+  matches the design card for card), click to pick / click to place, double click → a free cell, runs of
+  (free cells + 1) × 2^(empty columns), cards go up by themselves when nothing needs them, Chuyển tới cột trống box,
+  win / no move boxes; Start › Trò chơi ▸ Dò mìn · FreeCell · Xếp bài (`PointerCore::folderItems`).
 - `draw(ctx)` — full repaint on activation, may `Display::clear()`.
 - `tick(ctx)` — 5 Hz while active. **Never** `Display::clear()` /
   `tft.fillScreen()`. File-static caches with sentinels (`-1`, `-2.f`) +

@@ -33,6 +33,7 @@ enum StartItem : uint8_t {
     S_CLAUDE, S_CODEX,                                                     // left column: pinned
     S_PHOTO, S_WEATHER, S_CLOCK, S_MINES, S_AI, S_TREND, S_AGENTS, S_CALC, //   most frequently used (3)
     S_SOL, S_NOTE,                                                         //   (P-2026-11-29.35)
+    S_FREECELL,                                                            //   (P-2026-11-29.41)
     S_ALL,
     S_PICTURES, S_COMPUTER, S_SETTINGS,                                    // right column (P-2026-11-29.36)
     S_LOGOFF, S_TURNOFF,                                                   // bottom band
@@ -76,6 +77,7 @@ inline StartItem startItemOf(int prog) {
         case XPCore::PROG_CALC:    return S_CALC;
         case XPCore::PROG_SOL:     return S_SOL;
         case XPCore::PROG_NOTE:    return S_NOTE;
+        case XPCore::PROG_FREECELL: return S_FREECELL;
         default:                   return S_AGENTS;
     }
 }
@@ -89,6 +91,7 @@ inline int progOfItem(int item) {
         case S_AI: return XPCore::PROG_AI;           case S_TREND: return XPCore::PROG_TREND;
         case S_AGENTS: return XPCore::PROG_AGENTS;   case S_CALC: return XPCore::PROG_CALC;
         case S_SOL: return XPCore::PROG_SOL;         case S_NOTE: return XPCore::PROG_NOTE;
+        case S_FREECELL: return XPCore::PROG_FREECELL;
         default: return XPCore::PROG_NONE;
     }
 }
@@ -103,10 +106,13 @@ inline int progOfSub(int sub) {
 inline int folderOfSub(int sub) {
     return sub == SUB_ACCESSORIES ? F_ACCESSORIES : sub == SUB_GAMES ? F_GAMES : F_NONE;
 }
-constexpr int kFolderItems = 2;
+// P-2026-11-29.41: Trò chơi has 3 (Dò mìn · FreeCell · Xếp bài, alphabetical), Phụ kiện 2.
+constexpr int kFolderItemsMax = 3;
+inline int folderItems(int f) { return f == F_GAMES ? 3 : f == F_ACCESSORIES ? 2 : 0; }
 inline int folderProg(int f, int i = 0) {
     if (f == F_ACCESSORIES) return i == 0 ? XPCore::PROG_NOTE : i == 1 ? XPCore::PROG_CALC : XPCore::PROG_NONE;
-    if (f == F_GAMES) return i == 0 ? XPCore::PROG_MINES : i == 1 ? XPCore::PROG_SOL : XPCore::PROG_NONE;
+    if (f == F_GAMES)
+        return i == 0 ? XPCore::PROG_MINES : i == 1 ? XPCore::PROG_FREECELL : i == 2 ? XPCore::PROG_SOL : XPCore::PROG_NONE;
     return XPCore::PROG_NONE;
 }
 
@@ -152,11 +158,11 @@ inline int folderRowOf(const StartLayout& L, int f) {
 // frame (5, 2 + 20k, 140 × 4 + 20n), row i (6, 4 + 20k + 20i, 138 × 20). Empty rect = not open.
 inline Rect folderBox(const StartLayout& L, int f) {
     const int k = folderRowOf(L, f);
-    return k < 0 ? Rect() : rect(5, 2 + 20 * k, 140, 4 + 20 * kFolderItems);
+    return k < 0 ? Rect() : rect(5, 2 + 20 * k, 140, 4 + 20 * folderItems(f));
 }
 inline Rect folderItem(const StartLayout& L, int f, int i = 0) {
     const int k = folderRowOf(L, f);
-    return k < 0 || i < 0 || i >= kFolderItems ? Rect() : rect(6, 4 + 20 * k + 20 * i, 138, 20);
+    return k < 0 || i < 0 || i >= folderItems(f) ? Rect() : rect(6, 4 + 20 * k + 20 * i, 138, 20);
 }
 
 // The item under (x, y): its index in hover order, -1 = none. With All Programs open the sub-menu lies
@@ -175,7 +181,7 @@ inline int subHit(const StartLayout& L, bool all, int x, int y) {
 }
 // The open folder's row under (x, y), else -1.
 inline int folderHit(const StartLayout& L, bool all, int folder, int x, int y) {
-    for (int i = 0; all && i < kFolderItems; i++) if (folderItem(L, folder, i).has(x, y)) return i;
+    for (int i = 0; all && i < folderItems(folder); i++) if (folderItem(L, folder, i).has(x, y)) return i;
     return -1;
 }
 
