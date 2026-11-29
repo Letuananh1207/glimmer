@@ -33,14 +33,13 @@ void paint(int x, int y, int w, int h, Cap* caps = nullptr, int nCaps = 0);
 // P-2026-11-28.30 (Display Properties › Màn nền): which wallpaper the desktop shows — setting
 // wallpaperMode. NONE = one colour (XP's (None): the desktop colour #004E98), HILLS = the fallback pixel
 // wallpaper even when /wallpaper.jpg is set, PHOTO = the JPEG (the fallback when there is none).
-// P-2026-11-29.39 (XP-Desk-PhotoCenter): CENTER = a photo of Ảnh của tôi (188 × 188) in the middle (26, 13) on #004E98
-// — XP's Đặt làm hình nền, position Center (the device does not scale).
-enum Mode : uint8_t { MODE_NONE = 0, MODE_HILLS = 1, MODE_PHOTO = 2, MODE_CENTER = 3 };
+// P-2026-11-29.39 → .43 (XP-WallStretch): STRETCH = a photo of Ảnh của tôi (188 × 188) stretched over the whole desktop
+// (240 × 214, 13 rows cut top and bottom) — XP's Đặt làm hình nền, position Stretch, scaled while it decodes.
+enum Mode : uint8_t { MODE_NONE = 0, MODE_HILLS = 1, MODE_PHOTO = 2, MODE_STRETCH = 3 };
 constexpr uint16_t kNoneColor = 0x0273;      // #004E98
-constexpr int kCenterX = 26, kCenterY = 13;
 void setMode(uint8_t mode);
 uint8_t mode();
-// MODE_CENTER's photo: its file name in /photos ("p3.jpg"); "" = none.
+// MODE_STRETCH's photo: its file name in /photos ("p3.jpg"); "" = none.
 void setCenter(const char* file);
 const char* center();
 // The desktop paints a JPEG now (the labels then blend against captured pixels, the font is dropped first).

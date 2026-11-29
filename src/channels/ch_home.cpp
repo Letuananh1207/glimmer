@@ -68,8 +68,7 @@ uint16_t bgAt(uint16_t x, uint16_t y) {
     const Wallpaper::Cap* c = s_bg;
     if (c && c->buf && x >= c->x && y >= c->y && x < c->x + c->w && y < c->y + c->h)
         return c->buf[(y - c->y) * c->w + (x - c->x)];
-    if (Wallpaper::mode() == Wallpaper::MODE_NONE || Wallpaper::mode() == Wallpaper::MODE_CENTER)
-        return Wallpaper::kNoneColor;
+    if (Wallpaper::mode() == Wallpaper::MODE_NONE) return Wallpaper::kNoneColor;
     return Wallpaper::jpeg() ? BLACK : Wallpaper::fallbackAt(x, y);
 }
 uint16_t shadowAt(uint16_t, uint16_t) { return BLACK; }

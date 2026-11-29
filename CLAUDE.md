@@ -346,9 +346,11 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   exactly 240×214 at `/wallpaper.jpg` (`/api/wallpaper`, field `wallpaper`);
   `JpegSniffer(Wallpaper::kW, kH)`. A file that fails to decode is latched
   broken → fallback until the next upload / delete. P-2026-11-29.39 (XP's Đặt làm hình nền, Explorer › a photo's menu):
-  `wallpaperMode` 3 = `MODE_CENTER` — the photo of Ảnh của tôi named by setting `wallpaperPhoto` (`wallpaper_photo`) at
-  (26, 13) on #004E98, decoded from `/photos/<name>` (no scaling); Display Properties shows it as "<tệp> (giữa)" in the
-  third row; sending that photo to Thùng rác puts the desktop back on Đồi xanh (`photoGone`).
+  `wallpaperMode` 3 = `MODE_STRETCH` (P-2026-11-29.43, was Center in .39) — the photo of Ảnh của tôi named by setting
+  `wallpaperPhoto` (`wallpaper_photo`) stretched 188 → 240 nearest while it decodes (`Wallpaper::stretchBlock`: a 16-px
+  MCU → ≤ 21 px, 13 rows cut top and bottom → 240 × 214); the Display Properties preview the same at 1/4 (47 → 60,
+  `JpegThumb::draw(..., to, crop)`), listed "<tệp> (kéo giãn)"; sending that photo to Thùng rác puts the desktop back on
+  Đồi xanh (`photoGone`).
 
 ## Fetch scheduler & heap gate
 

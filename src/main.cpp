@@ -1422,12 +1422,12 @@ static void propsApply() {
     mainSettingsChanged();
 }
 
-// Đặt làm hình nền (XP: no question): the photo in the middle on #004E98 (Wallpaper::MODE_CENTER).
+// Đặt làm hình nền (XP: no question): the photo stretched over the desktop (Wallpaper::MODE_STRETCH, P-.43).
 static void setWallpaperPhoto(int i) {
     char f[16];
     Photos::name(i, f, sizeof(f));
     if (!*f) return;
-    g_settings.wallpaperMode = Wallpaper::MODE_CENTER;
+    g_settings.wallpaperMode = Wallpaper::MODE_STRETCH;
     g_settings.wallpaperPhoto = f;
     Storage::save(g_settings);
     mainSettingsChanged();
@@ -1435,7 +1435,7 @@ static void setWallpaperPhoto(int i) {
 
 // A photo went to Thùng rác: when it was the wallpaper in the middle, the desktop goes back to Đồi xanh.
 static void photoGone(const char* f) {
-    if (g_settings.wallpaperMode != Wallpaper::MODE_CENTER || strcmp(g_settings.wallpaperPhoto.c_str(), f)) return;
+    if (g_settings.wallpaperMode != Wallpaper::MODE_STRETCH || strcmp(g_settings.wallpaperPhoto.c_str(), f)) return;
     g_settings.wallpaperMode = Wallpaper::MODE_HILLS;
     g_settings.wallpaperPhoto = "";
     Storage::save(g_settings);

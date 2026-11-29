@@ -1760,6 +1760,34 @@ void test_freecell() {
     TEST_ASSERT_EQUAL(5, maxRun(e, false));
 }
 
+// P-2026-11-29.43 XP-WallStretch: a photo stretched 188 → 240 (nearest), 13 rows cut top and bottom.
+void test_wall_stretch() {
+    using namespace Wallpaper;
+    TEST_ASSERT_EQUAL(240, stretchAt(188, 188, 240));
+    TEST_ASSERT_EQUAL(0, stretchAt(0, 188, 240));
+    TEST_ASSERT_EQUAL(1, stretchAt(1, 188, 240));
+    TEST_ASSERT_EQUAL(2, stretchAt(2, 188, 240));                 // pixel 1 covers 1 column, pixel 3 two
+    TEST_ASSERT_EQUAL(5, stretchAt(4, 188, 240));
+    uint16_t px[16 * 16], out[kStretchMax * kStretchMax];
+    for (int i = 0; i < 256; i++) px[i] = (uint16_t)i;
+    int dx, dy, dw, dh;
+    stretchBlock(px, 16, 16, 0, 0, 188, 240, kStretchCrop, out, dx, dy, dw, dh);
+    TEST_ASSERT_EQUAL(0, dx); TEST_ASSERT_EQUAL(-13, dy);
+    TEST_ASSERT_EQUAL(20, dw); TEST_ASSERT_EQUAL(20, dh);
+    TEST_ASSERT_EQUAL(0, out[0]);                                  // (0, 0) → (0, 0)
+    TEST_ASSERT_EQUAL(1, out[1]);
+    TEST_ASSERT_EQUAL(3, out[4]);                                  // source 3 → columns 3..4
+    TEST_ASSERT_EQUAL(15, out[19]);                                // the last column = source 15
+    TEST_ASSERT_EQUAL(16 * 15 + 15, out[19 * 20 + 19]);
+    // The last block (x 176..187, 12 wide) ends at column 240; the bottom row of the photo lands at 240 − 13 = 227 > 213.
+    stretchBlock(px, 12, 12, 176, 176, 188, 240, kStretchCrop, out, dx, dy, dw, dh);
+    TEST_ASSERT_EQUAL(224, dx); TEST_ASSERT_EQUAL(240 - 224, dw);
+    TEST_ASSERT_EQUAL(240 - 13, dy + dh);
+    // The 1/4 preview: 47 → 60, 3 rows cut.
+    stretchBlock(px, 4, 4, 0, 0, 47, 60, 3, out, dx, dy, dw, dh);
+    TEST_ASSERT_EQUAL(-3, dy); TEST_ASSERT_EQUAL(5, dw);
+}
+
 // P-2026-11-29.42 XP-Help: the pages' blob, lines and heights, links, history, the scroll.
 struct HelpRd { uint8_t operator()(uint16_t o) const { return Help::kHelpText[o]; } };
 void test_help() {
@@ -3569,6 +3597,7 @@ int main(int, char**) {
     RUN_TEST(test_props);
     RUN_TEST(test_freecell);
     RUN_TEST(test_help);
+    RUN_TEST(test_wall_stretch);
     RUN_TEST(test_input_mouse_packets);
     RUN_TEST(test_input_double_click);
     RUN_TEST(test_input_desktop_and_taskbar);

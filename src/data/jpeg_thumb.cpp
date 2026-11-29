@@ -3,10 +3,11 @@
 #include <LittleFS.h>
 #include "display.h"
 #include "tjpgd.h"
+#include "photos_core.h"
 
 namespace {
 
-struct Ctx { File* f; int x, y, x1, y1; bool stopped; };   // screen box (inclusive)
+struct Ctx { File* f; int x, y, x1, y1; bool stopped; int side, to, crop; };   // screen box (inclusive); to > 0 = stretch
 
 size_t in(JDEC* jd, uint8_t* buf, size_t len) {
     File* f = ((Ctx*)jd->device)->f;
@@ -16,11 +17,19 @@ size_t in(JDEC* jd, uint8_t* buf, size_t len) {
 
 int out(JDEC* jd, void* bitmap, JRECT* r) {
     Ctx* c = (Ctx*)jd->device;
-    const int top = c->y + r->top;
-    if (top > c->y1) { c->stopped = true; return 0; }        // below the box: done
     const uint16_t* px = (const uint16_t*)bitmap;
-    const int bw = r->right - r->left + 1;
-    const int sx = c->x + r->left, sx1 = c->x + r->right, sy1 = c->y + r->bottom;
+    int left = r->left, tp = r->top, bw = r->right - r->left + 1, bh = r->bottom - r->top + 1;
+    uint16_t big[Wallpaper::kStretchMax * Wallpaper::kStretchMax];
+    if (c->to) {   // P-2026-11-29.43: stretched as it decodes
+        int dw, dh;
+        Wallpaper::stretchBlock(px, bw, bh, r->left, r->top, c->side, c->to, c->crop, big, left, tp, dw, dh);
+        px = big; bw = dw; bh = dh;
+        if (bw <= 0 || bh <= 0) return 1;
+    }
+    int top = c->y + tp;
+    if (top > c->y1) { c->stopped = true; return 0; }        // below the box: done
+    const int sx = c->x + left, sx1 = c->x + left + bw - 1, sy1 = c->y + tp + bh - 1;
+    if (top < c->y) { px += (c->y - top) * bw; top = c->y; }   // rows cut above the box
     const int x0 = sx > c->x ? sx : c->x, x1 = sx1 < c->x1 ? sx1 : c->x1;
     const int y1 = sy1 < c->y1 ? sy1 : c->y1;
     if (x0 > x1) return 1;
@@ -33,7 +42,7 @@ int out(JDEC* jd, void* bitmap, JRECT* r) {
 
 namespace JpegThumb {
 
-bool draw(const char* path, int expectW, int expectH, uint8_t scale, int x, int y, int w, int h) {
+bool draw(const char* path, int expectW, int expectH, uint8_t scale, int x, int y, int w, int h, int to, int crop) {
     if (!Display::clipHits(x, y, w, h)) return true;
     constexpr size_t kWork = TJPGD_WORKSPACE_SIZE;
     if (ESP.getMaxFreeBlockSize() < kWork + 1024) Display::releaseFont();
@@ -45,7 +54,7 @@ bool draw(const char* path, int expectW, int expectH, uint8_t scale, int x, int 
         int cx, cy, cw, ch;
         Display::clipRect(cx, cy, cw, ch);
         const int bottom = y + h - 1, clipBottom = cy + ch - 1;
-        Ctx c{&f, x, y, x + w - 1, bottom < clipBottom ? bottom : clipBottom, false};
+        Ctx c{&f, x, y, x + w - 1, bottom < clipBottom ? bottom : clipBottom, false, expectW >> scale, to, crop};
         JDEC jd;
         jd.swap = 0;
         JRESULT r = jd_prepare(&jd, in, work, kWork, &c);

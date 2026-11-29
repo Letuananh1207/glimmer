@@ -1522,14 +1522,13 @@ def desktop(sc, *, cl="Claude", cx="Codex", line1=f"29° {DOT} Ít mây", line2=
     design images (before .15) are drawn with tray=False. center = a photo index in the middle (P-2026-11-29.39)."""
     if center is None:
         sc.img.paste(_desk_wallpaper(), (0, 0))
-    else:   # Đặt làm hình nền: #004E98, the 188 photo at (26, 13)
-        sc.rect(0, 0, 240, 214, hx("004E98"))
+    else:   # Đặt làm hình nền (P-2026-11-29.43): the photo stretched 188 → 240 (nearest), 13 rows cut top and bottom
         f = ROOT / "data" / "photos" / f"s{center % 8 + 1}.jpg"
         try:
             ph = Image.open(f).convert("RGB")
         except OSError:
             ph = sample_photo()
-        sc.img.paste(ph.resize((188, 188)), (26, 13))
+        sc.img.paste(ph.resize((240, 240), Image.NEAREST).crop((0, 13, 240, 227)), (0, 0))
     labels = {"Claude": cl, "Codex": cx, "Photo": "Ảnh", "Weather": "Thời tiết", "Clock": "Đồng hồ", None: "Thùng rác",
               "Mines": "Dò mìn"}
     for prog, x, y in desk_icons(skills, one_col):
@@ -3433,7 +3432,8 @@ SCREENS_P39 = [
     ("Thanh tác vụ", "XP-Prop-Taskbar · bỏ Hiện đồng hồ",
      lambda s: (props(s, "taskbar", clock=False, dirty=True, hot=2, windows=("Claude", "Display")),
                 cursor(s, "arrow", 200, 200)), "XPPropTaskbar"),
-    ("Đặt làm hình nền", "XP-Desk-PhotoCenter", lambda s: desktop(s, one_col=True, center=2), "XPDeskPhotoCenter"),
+    ("Đặt làm hình nền", "XP-Desk-PhotoStretch · P-.43 kéo giãn", lambda s: desktop(s, one_col=True, center=0),
+     "XPDeskPhotoStretch"),
 ]
 
 # ── P-2026-11-29.40 XP-CtxMore ──

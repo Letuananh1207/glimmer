@@ -8,5 +8,7 @@
 namespace JpegThumb {
 // [path] must be a baseline JPEG of exactly expectW × expectH (else false, nothing drawn). Rows below the
 // clip of a repaint under the cursor are not decoded.
-bool draw(const char* path, int expectW, int expectH, uint8_t scale, int x, int y, int w, int h);
+// P-2026-11-29.43: [to] > 0 = the decoded image (side expectW >> scale) stretched to [to] px a side, [crop] rows cut at
+// the top (Đặt làm hình nền's preview: 47 → 60, 3).
+bool draw(const char* path, int expectW, int expectH, uint8_t scale, int x, int y, int w, int h, int to = 0, int crop = 0);
 }

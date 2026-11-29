@@ -217,6 +217,32 @@ constexpr uint32_t kMaxBytes = Photos::kMaxBytes; // 40 KB
 inline Photos::Room room(uint32_t size, uint32_t fsFree, uint32_t blockSize) {
     return Photos::room(0, size, fsFree, blockSize);
 }
+
+// P-2026-11-29.43 (XP-WallStretch): a photo of Ảnh của tôi as the wallpaper, stretched 188 → 240 (nearest, ratio kept)
+// with 13 rows cut at the top and bottom → 240 × 214 (XP's Stretch). The preview at 1/4: 47 → 60, 3 rows cut.
+constexpr int kStretchCrop = 13, kStretchMax = 22;   // a 16 × 16 block → at most 21 × 21
+// Source pixel [s] of an image [side] wide covers destination [s·to/side, (s+1)·to/side).
+inline int stretchAt(int s, int side, int to) { return s * to / side; }
+// Decoded block (left, top, bw × bh) → its stretched block in [out] (dw × dh ≤ kStretchMax²), top-left (dx, dy) on the
+// desktop ([crop] rows already taken off: dy may be < 0 — the caller clips).
+inline void stretchBlock(const uint16_t* px, int bw, int bh, int left, int top, int side, int to, int crop,
+                         uint16_t* out, int& dx, int& dy, int& dw, int& dh) {
+    dx = stretchAt(left, side, to);
+    dy = stretchAt(top, side, to) - crop;
+    dw = stretchAt(left + bw, side, to) - dx;
+    dh = stretchAt(top + bh, side, to) - crop - dy;
+    if (dw > kStretchMax) dw = kStretchMax;
+    if (dh > kStretchMax) dh = kStretchMax;
+    for (int sy = 0; sy < bh; sy++) {
+        const int y0 = stretchAt(top + sy, side, to) - crop - dy, y1 = stretchAt(top + sy + 1, side, to) - crop - dy;
+        for (int sx = 0; sx < bw; sx++) {
+            const int x0 = stretchAt(left + sx, side, to) - dx, x1 = stretchAt(left + sx + 1, side, to) - dx;
+            const uint16_t c = px[sy * bw + sx];
+            for (int y = y0; y < y1 && y < dh; y++)
+                for (int x = x0; x < x1 && x < dw; x++) out[y * dw + x] = c;
+        }
+    }
+}
 }  // namespace Wallpaper
 
 // ── Picture Viewer / Slide Show (P-2026-11-29.36, screen_specs §17 XP-Fix) ──

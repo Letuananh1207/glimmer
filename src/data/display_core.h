@@ -12,7 +12,7 @@ enum Btn : int8_t { BTN_NONE = -1, BTN_OK, BTN_CANCEL, BTN_APPLY, BTN_BROWSE };
 
 struct View {
     uint8_t tab = TAB_DESKTOP;
-    int8_t  wall = -1;        // Wallpaper::Mode pending (0 (Không), 1 Đồi xanh, 2 Ảnh của bạn, 3 <tệp> (giữa))
+    int8_t  wall = -1;        // Wallpaper::Mode pending (0 (Không), 1 Đồi xanh, 2 Ảnh của bạn, 3 <tệp> (kéo giãn))
     int8_t  saver = -1;       // nightMode pending (0..3)
     bool    list = false;     // Bảo vệ màn hình: the mode list is open
     int8_t  bright = -1;      // brightness % pending (5..100)
@@ -43,7 +43,7 @@ inline bool dirty(const View& v, const Saved& s) {
 }
 
 // Màn nền list rows: (Không), Đồi xanh, and Ảnh của bạn only when a wallpaper photo is set. P-2026-11-29.39: with a
-// photo in the middle saved (mode 3), the third row is "<tệp> (giữa)" instead (the list keeps 3 rows).
+// photo stretched saved (mode 3, P-.43), the third row is "<tệp> (kéo giãn)" instead (the list keeps 3 rows).
 inline int wallRows(bool photo, bool center = false) { return photo || center ? 3 : 2; }
 inline uint8_t wallOfRow(int row, bool center) { return row < 2 ? (uint8_t)row : center ? 3 : 2; }
 inline int rowOfWall(uint8_t wall) { return wall > 2 ? 2 : wall; }
