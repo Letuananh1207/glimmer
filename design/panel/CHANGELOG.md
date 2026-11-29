@@ -5,6 +5,29 @@ màn và việc cần làm — không ghi đường dẫn file hay cách code. P
 
 ---
 
+## P-2026-11-29.46 — Windows Media Player: xem video lưu trên điện thoại
+
+- **Chương trình mới `Media`** (`source/XP-WMP-*.dc.html`; `screen_specs.md` §17 mục XP-WMP; token `themeXP.mediaPlayer`):
+  XP Windows Media Player 9 thu gọn. **Đang phát**: hình 160×120 tại (4, 42) trên nền đen, danh sách phát bên phải, dải điều
+  khiển y 164–213 (trạng thái + `01:23 / 04:56`, thanh tua, Phát / Tạm dừng tròn 24, Dừng · Trước · Sau, âm lượng).
+  **Thư viện** = Video của tôi (Tên | Thời lượng). Trạng thái: đệm (thanh 9 khối), tạm dừng, hết video, rỗng, không nối được
+  điện thoại (Thử lại / OK), lỗi phát. Menu Xem / Phát (Lặp lại, Âm lượng ▸). **Toàn màn** ×1,5 (240×180) + dải điều khiển
+  khi di chuột. **Thu nhỏ**: vẫn phát.
+- **Explorer**: Tài liệu của tôi thêm thư mục `Video của tôi` (`XP-Explorer-DocsVideo`, `XP-Explorer-Videos`).
+- **Start** › Phụ kiện ▸ `Media Player` (`XP-Start-AccWMP`); Chạy `wmplayer`.
+- Phiếu: `docs/phieu_panel/2026-11-29-windows-media-player.md`
+- Đổi luật: gói chương trình mới `video` (mặc định tắt, như `photo`) — phía code chốt R-SK; tên trong Start là `Media Player`
+  (Windows Media Player không vừa menu), nằm trong Phụ kiện.
+- Cần firmware: nguồn video của app (như nguồn ảnh: host / port / key), khung JPEG 160×120, danh sách video + thời lượng,
+  vị trí phát; lệnh phát / dừng / tua / âm lượng / lặp lại gửi app; `/api/state media {state, title, pos, dur}`; phóng ×1,5
+  lúc giải mã cho toàn màn; biểu tượng wmp16 / video16 / thư mục video 32.
+
+**Việc cần làm trong code:**
+- Cửa sổ `Media`: hai khung Đang phát / Thư viện, dải điều khiển, hộp lỗi / không nối được, menu Xem / Phát, phím; chỉ vẽ lại
+  ô hình, dải trạng thái, thanh tua; tạm dừng việc lấy số liệu Claude / Codex khi đang phát; trạng thái chỉ trên heap khi mở.
+- Toàn màn hình (dải điều khiển ẩn sau 3 s), thu nhỏ vẫn phát.
+- Explorer: place `Video của tôi` trong Tài liệu của tôi; Start › Phụ kiện thêm Media Player; lệnh Chạy `wmplayer`.
+
 ## P-2026-11-29.45 — Chạy... và Tìm kiếm
 
 - **Chạy** (`source/XP-Run|XP-Run-Typing|XP-Run-Error.dc.html`; `screen_specs.md` §17 mục XP-Run; token `themeXP.run`): hộp

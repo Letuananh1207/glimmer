@@ -1,6 +1,7 @@
 # Phiếu màn thiết bị: Windows Media Player (xem video lưu trên điện thoại)
 
-- Trạng thái: chờ thiết kế
+- Trạng thái: đã vẽ — chờ áp
+- Đã vẽ: P-2026-11-29.46
 - Ngày: 2026-11-29 · Nguồn: yêu cầu người dùng "tạo chức năng xem video, lưu trữ, loa... do bên điện thoại lưu trữ";
   bạn đồng ý mức 160×120, ~10 hình/giây trong cửa sổ
 - Cần kèm: phiếu app `app/docs/phieu_thiet_ke/2026-11-29-kho-video.md` (kho video, giải mã, loa trên điện thoại)

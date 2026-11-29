@@ -5166,6 +5166,140 @@
       },
       "packet": "'G' 'T' 1 seq len bytes (UTF-8 <= 32 B), input.stage >= 6",
       "since": "P-2026-11-29.45"
+    },
+    "mediaPlayer": {
+      "xp": "Windows Media Player 9, Full mode",
+      "title": "Windows Media Player",
+      "menu": [
+        "Tệp",
+        "Xem",
+        "Phát",
+        "Trợ giúp"
+      ],
+      "video": {
+        "pane": [
+          2,
+          40,
+          164,
+          124
+        ],
+        "frame": [
+          4,
+          42,
+          160,
+          120
+        ],
+        "fps": 10,
+        "fullScale": 1.5,
+        "full": [
+          0,
+          30,
+          240,
+          180
+        ]
+      },
+      "playlist": {
+        "box": [
+          166,
+          40,
+          72,
+          124
+        ],
+        "button": [
+          168,
+          42,
+          68
+        ],
+        "rowY": "66+16k",
+        "rowH": 16,
+        "chars": 9,
+        "current": "#0046D5"
+      },
+      "controls": {
+        "box": [
+          2,
+          164,
+          236,
+          50
+        ],
+        "status": [
+          6,
+          165
+        ],
+        "timeTR": [
+          234,
+          165
+        ],
+        "seek": [
+          6,
+          181,
+          228,
+          4
+        ],
+        "seekFill": "#3A79E0",
+        "thumb": [
+          7,
+          11
+        ],
+        "play": {
+          "xy": [
+            6,
+            189
+          ],
+          "d": 24,
+          "base": "#1F5BD8",
+          "hi": "#6FA8FF",
+          "edge": "#0A2A8A",
+          "hot": "#2F70F0"
+        },
+        "small": {
+          "x": [
+            36,
+            58,
+            80
+          ],
+          "y": 192,
+          "d": 18,
+          "base": "#D6D0C5",
+          "hi": "#F4F3EE"
+        },
+        "speaker": [
+          150,
+          197
+        ],
+        "volume": [
+          164,
+          199,
+          68,
+          3
+        ],
+        "volThumb": [
+          7,
+          13
+        ]
+      },
+      "library": {
+        "list": [
+          4,
+          64,
+          232,
+          132
+        ],
+        "rowY": "83+18k",
+        "colTime": 162
+      },
+      "fullBar": {
+        "box": [
+          0,
+          212,
+          240,
+          28
+        ],
+        "bg": "#0A246A",
+        "line": "#3A79E0",
+        "hideMs": 3000
+      },
+      "since": "P-2026-11-29.46"
     }
   }
 }

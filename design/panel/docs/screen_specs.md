@@ -1844,6 +1844,8 @@ Nguồn `source/Photo-Empty.dc.html` · ảnh `screens/@2x/PhotoEmpty.png`
 
 ## 17. Kiểu XP (Luna) — giao diện toàn máy
 
+> **P-2026-11-29.46 — Windows Media Player:** xem video trên điện thoại (khung 160×120), Thư viện, toàn màn, Video của tôi — xem mục XP-WMP.
+
 > **P-2026-11-29.45 — Chạy và Tìm kiếm:** hộp Chạy (gõ lệnh, lịch sử, lỗi), cửa sổ Kết quả tìm kiếm, Start có Tìm kiếm · Chạy... — xem mục XP-Run.
 
 > **P-2026-11-29.44 — desktop như XP thật:** Tài liệu của tôi · Máy tính · Nơi mạng · Thùng rác + lối tắt Claude / Codex có mũi tên; bỏ biểu tượng Ảnh; Kết nối mạng + Trạng thái kết nối — xem mục XP-DeskXP.
@@ -3360,6 +3362,68 @@ Explorer › Thùng rác chọn tệp đó; ghi chú → Ghi chú mở tệp đ�
 
 **Start** (`XPStartRunSearch`): cột phải dưới Cài đặt: vạch (157, 112, 78) · `Trợ giúp` (119) · `Tìm kiếm` (140) · `Chạy...`
 (161); hàng 21 cao (153, y, 86), biểu tượng (156, y+3), chữ `JBMono-11` `#0A246A` (175, y+4).
+
+### XP-WMP — Windows Media Player: xem video lưu trên điện thoại (P-2026-11-29.46)
+
+> **P-2026-11-29.46 — chương trình mới `Media` (XP Windows Media Player 9, giao diện Đầy đủ thu gọn).** Phiếu
+> `docs/phieu_panel/2026-11-29-windows-media-player.md` (kèm phiếu app `kho-video`). Nguồn / ảnh: `XP-WMP-Library`, `-Empty`,
+> `-NoPhone`, `-Buffer`, `-Playing`, `-Paused`, `-Stopped`, `-Error`, `-MenuPlay`, `-MenuView`, `-Full`, `-Min`,
+> `XP-Explorer-DocsVideo`, `XP-Explorer-Videos`, `XP-Start-AccWMP` (`source/<tên>.dc.html`, `screens/@2x/<tên bỏ gạch>.png`).
+> Token `themeXP.mediaPlayer`. Video nằm trên điện thoại; mỗi khung = JPEG baseline 160×120 xin từ app; tiếng ra loa điện thoại.
+
+**Cửa sổ** `XP::window("Windows Media Player", wmp16)` (biểu tượng: đĩa xanh `#1F5BD8` viền `#0A2A8A`, nửa trên `#5C9BFF`, tam
+giác phát white). Thanh menu XP (2, 22, 236×18): `Tệp` · `Xem` · `Phát` · `Trợ giúp`. Hai khung: **Đang phát** và **Thư viện**
+(nút đổi khung + Xem menu), mở ra ở Thư viện nếu chưa phát gì, ở Đang phát nếu đang phát.
+
+**Đang phát** (`XPWMPPlaying`):
+- Khung video: nền black (2, 40, 164×124); hình **160×120 tại (4, 42)**, giải từng MCU như Xem ảnh; `tick()` chỉ vẽ lại ô này
+  (~10 hình/giây khi app kịp). Chưa có khung (đệm) → đen.
+- Danh sách phát: field (166, 40, 72×124) nền white; nút `Thư viện` (168, 42, 68×21); dòng 16 px từ y 66 (≤ 6 dòng), chữ
+  JBMono-11 tại x 171, tên > 9 ký tự → 6 ký tự + `...`; bài đang phát JBMono-12B `#0046D5`; chọn = xpSelect chữ white.
+  Nhấp đúp một dòng → phát bài đó.
+- Dải điều khiển (2, 164, 236×50) nền `body`, vạch dim y 164:
+  - Trạng thái TL (6, 165) JBMono-11: `Đang phát` / `Tạm dừng` / `Đã dừng` / `Đang đệm: N%`; thời gian TR (234, 165)
+    `MM:SS / MM:SS` (91 px; ≥ 1 giờ `H:MM:SS`). Mỗi giây chỉ vẽ lại dải y 164–177.
+  - Thanh tua: rãnh (6, 181, 228×4) field / white, phần đã phát `#3A79E0`; núm 7×11 tại (7 + ⌊pos/dur × 219⌋, 178)
+    `#003C74` / `#F4F3EE`. Nhấp / kéo trên rãnh = tua (gửi app khi nhả).
+  - Nút `Phát` / `Tạm dừng` tròn 24 (6, 189), `#1F5BD8` / nửa trên `#6FA8FF` / viền `#0A2A8A`, hot `#2F70F0`; hình phát 5×9
+    hoặc tạm dừng 2 vạch (16, 197) white. `Dừng` · `Trước` · `Sau` tròn 18 tại x 36 / 58 / 80, y 192 (`#D6D0C5` / `#F4F3EE` /
+    viền field), hình black 5×5 / 5×7. Loa 6×7 (150, 197); âm lượng rãnh (164, 199, 68×3), núm 7×13 tại (164 + ⌊v × 61⌋, 194);
+    nhấp loa = tắt tiếng.
+- Hết video: về khung đầu, `Đã dừng`, `00:00 / <dài>`, nút Phát (`XPWMPStopped`); Lặp lại bật → phát lại từ đầu bài.
+  Tạm dừng: khung giữ nguyên (`XPWMPPaused`). Đang đệm (`XPWMPBuffer`): khung đen + thanh 9 khối XP::progress (24, 95,
+  120×14) theo pixelBar, trạng thái `Đang đệm: 45%`.
+
+**Thư viện** (`XPWMPLibrary`): video16 (6, 44) + `Video của tôi` JBMono-12B `#0A246A` (26, 45); nút `Đang phát` (160, 41, 76×21).
+Danh sách Details (4, 64, 232×132): đầu cột y 65–80 `Tên` (10) | `Thời lượng` (162), vạch x 156; dòng 18 px từ y 83, video16
+(8, y+1), tên (28, y+2), thời lượng TR (230, y+2); chọn xpSelect; nhấp đúp / Enter → phát → Đang phát. ↑ ↓ / cuộn `XP::vScroll`
+khi > 6. Thanh trạng thái 2 ô: `<N> video` · `Thư viện`. Rỗng (`XPWMPEmpty`): giữa danh sách TC xpLabel `Chưa có video.` /
+`Thêm video trên app` / `glimmer ở điện thoại.` (y 112 + 14k).
+
+**Hộp** (như hộp Chạy: hộp của cửa sổ, nút OK có vòng hot):
+- Không nối được điện thoại (`XPWMPNoPhone`; app không trả lời 3 s): (8, 44, 224×150) tiêu đề `Windows Media Player`, biểu
+  tượng cảnh báo vàng 32 (18, 74), chữ (56, 72 + 13k): `Không kết nối được thư` / `viện trên điện thoại.` / (trống) /
+  `Mở app glimmer trên` / `điện thoại, cùng Wi-Fi` / `với máy này.`; `Thử lại` (68, 162, 64) · `OK` (138, 162, 52).
+- Lỗi phát (`XPWMPError`; khung hỏng / app dừng giữa chừng): (8, 56, 224×120), X đỏ 32, chữ `Không phát được` /
+  `'<tên>'. Video hỏng` / `hoặc app đã dừng` / `giữa chừng.`; OK (94, 148, 52); sau OK: Đã dừng.
+
+**Menu** (drop_core, XP-Drop): `Tệp`: Mở thư viện · — · Đóng. `Xem` (`XPWMPMenuView`): • Đang phát · Thư viện · — · Toàn
+màn hình. `Phát` (`XPWMPMenuPlay`): **Tạm dừng** / **Phát** (đậm) · Dừng · — · Trước · Sau · — · ✓ Lặp lại · — · Âm lượng ▸
+(Tăng · Giảm · Tắt tiếng). `Trợ giúp`: Chủ đề trợ giúp · — · Giới thiệu Media Player (hộp Giới thiệu P-.38).
+Phím: Space = Phát / Tạm dừng, ← → = tua 10 s, ↑ ↓ = âm lượng, Alt+Enter = Toàn màn hình.
+
+**Toàn màn hình** (`XPWMPFull`; nhấp đúp vào hình, Xem › Toàn màn hình, Alt+Enter): 240×240 black, không thanh tác vụ; hình
+phóng **×1,5 → 240×180 tại (0, 30)** (gần nhất, ngay lúc giải mã như hình nền kéo giãn; ~4–6 hình/giây). Di chuột → dải
+(0, 212, 240×28) `#0A246A` vạch `#3A79E0`: Tạm dừng tròn 24 (6, 214), Dừng 18 (36, 217), tua (60, 224, 100×4), thời gian TR
+(234, 220) white; ẩn sau 3 s không di chuột (như Trình chiếu). Nhấp đúp / Esc → về cửa sổ.
+
+**Thu nhỏ** (`XPWMPMin`): nút thanh tác vụ như mọi cửa sổ; vẫn phát (tiếng ra điện thoại), không vẽ khung. Menu / Start / hộp
+mở → khung tạm không vẽ (như tick); thẻ agent chen ngang → quay lại vẫn phát.
+
+**Mở từ:** Start › Tất cả chương trình › Phụ kiện ▸ `Media Player` (hàng 3, menu 64 cao; `XPStartAccWMP` — tên đầy đủ không
+vừa 112 px); Start "hay dùng"; Chạy `wmplayer` / `media player`; **Tài liệu của tôi › Video của tôi** (`XPExplorerDocsVideo`:
+thư mục 3, sau Ảnh của tôi, `<N> tệp`; Ghi chú xuống y 148) → Explorer `Video của tôi` (`XPExplorerVideos`: Details Tên |
+Thời lượng như Thư viện, ô 2 thanh trạng thái `Điện thoại`; nhấp đúp → Media Player phát video đó).
 
 ### XP-Pointer — con trỏ, mục sáng, nút hot, tắt máy (app là chuột / bàn phím / nút nguồn)
 
