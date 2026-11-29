@@ -117,6 +117,7 @@ void clockText(bool h24, char* buf, size_t n) {
 }
 
 void paintClock() {
+    if (!trayClock()) return;   // P-2026-11-29.39: Hiện đồng hồ off
     tft.fillRect(197, 219, 43, 16, TRAY);
     Display::useFont("JBMono-11");
     tft.setTextDatum(TC_DATUM);
@@ -130,7 +131,7 @@ void paintTray(bool weather) {
     tft.fillRect(x, kY, 240 - x, Layout::TASKBAR_H, TRAY);
     tft.drawFastVLine(x, kY, Layout::TASKBAR_H, TRAY_EDGE);
     tft.drawFastHLine(x + 1, kY, 239 - x, TRAY_HI);
-    if (weather) XP::drawIcon(ICON_WEATHER, kTrayIconX, kTrayIconY, 1, ICON_WARN);
+    if (weather) XP::drawIcon(ICON_WEATHER, trayIconX(true), kTrayIconY, 1, ICON_WARN);
     paintClock();
 }
 
@@ -169,6 +170,32 @@ void repaint() {
     paintStart(s_state.startDown);
     for (int i = 0; i < slotsFor(s_state.trayWeather); i++) if (s_state.prog[i] >= 0) paintSlot(i, s_state);
     paintTray(s_state.trayWeather);
+}
+
+// P-2026-11-29.39 (XP-Prop-Taskbar): the real taskbar in the Thuộc tính window's previews — x 0–149 with its
+// top-left at (x, y), and the tray x 160–239 at (tx, ty) with the clock shown or not (the tray kept wide, as XP).
+void preview(int x, int y, int tx, int ty, bool clockOn) {
+    const BarState s = s_state;
+    Display::beginOffset(x, y - kY, 150, 240);
+    bands(0, trayX(s.trayWeather), 0, 25);
+    paintStart(false);
+    for (int i = 0; i < slotsFor(s.trayWeather); i++) if (s.prog[i] >= 0) paintSlot(i, s);
+    Display::endOffset();
+    // The tray x 160–239 as the full one (kept wide, as XP's preview): blank where the clock goes when it is off.
+    Display::beginOffset(tx - 160, ty - kY, 240, 240);
+    const int t0 = s.trayWeather ? kTrayXWeather : kTrayX;
+    bands(160, t0 - 160, 0, 25);
+    tft.fillRect(t0, kY, 240 - t0, Layout::TASKBAR_H, TRAY);
+    tft.drawFastVLine(t0, kY, Layout::TASKBAR_H, TRAY_EDGE);
+    tft.drawFastHLine(t0 + 1, kY, 239 - t0, TRAY_HI);
+    if (s.trayWeather) XP::drawIcon(ICON_WEATHER, t0 + 4, kTrayIconY, 1, ICON_WARN);
+    if (clockOn) {
+        Display::useFont("JBMono-11");
+        tft.setTextDatum(TC_DATUM);
+        tft.setTextColor(WHITE, TRAY);
+        tft.drawString(s_clock, 218, 221);
+    }
+    Display::endOffset();
 }
 
 void hide() { s_shown = false; }

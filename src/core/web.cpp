@@ -475,6 +475,8 @@ static void handleApiGetSettings() {
     d[F("clock24h")]      = s.clock24h;
     d[F("invertDisplay")] = s.invertDisplay;
     d[F("wallpaperMode")] = s.wallpaperMode;
+    d[F("wallpaperPhoto")] = s.wallpaperPhoto;   // P-2026-11-29.39
+    d[F("trayClock")]     = s.trayClock;
     d[F("nightMode")]     = s.nightMode;
     d[F("nightStartMin")] = s.nightStartMin;
     d[F("nightEndMin")]   = s.nightEndMin;
@@ -578,7 +580,11 @@ static void applyIfPresent(Settings& s, JsonDocument& d) {
     applyBool("codexWeeklyHero",  s.codexWeeklyHero);
     applyBool("clock24h",     s.clock24h);
     applyBool("invertDisplay",s.invertDisplay);
-    applyU8 ("wallpaperMode", s.wallpaperMode, 0, 2);   // P-2026-11-28.30: 0 (Không), 1 Đồi xanh, 2 your photo
+    applyU8 ("wallpaperMode", s.wallpaperMode, 0, 3);   // P-2026-11-28.30: 0 (Không), 1 Đồi xanh, 2 your photo,
+                                                        // P-.39: 3 a photo in the middle (wallpaperPhoto)
+    applyStr("wallpaperPhoto", s.wallpaperPhoto);
+    if (s.wallpaperMode == 3 && !s.wallpaperPhoto.length()) s.wallpaperMode = 1;
+    applyBool("trayClock",    s.trayClock);
     applyBool("useFahrenheit", s.useFahrenheit);
     applyFloat("weatherLat", s.weatherLat);
     applyFloat("weatherLon", s.weatherLon);

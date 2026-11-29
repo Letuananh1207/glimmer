@@ -31,7 +31,11 @@ namespace Display {
     bool drawSetupQr(int16_t x, int16_t y, uint8_t module, const char* ssid);
     void drawConnecting(const char* ssid, int attempt);   // welcome: painted once
     void drawLogOn();                                     // P-2026-11-29.36: after Đăng xuất (LogOn channel)
-    void drawLogo(int x, int y);   // P-2026-11-29.38: the log-on logo (flag ×2, Window xp) in its 88×44 box, on xpWelcome
+    void drawLogo(int x, int y);
+    // P-2026-11-29.39: draw with the origin at screen (ox, oy), clipped to its right ox + w and bottom oy + h (inside a
+    // repaint too); endOffset() restores. The taskbar preview of the Thuộc tính window.
+    void beginOffset(int ox, int oy, int w, int h);
+    void endOffset();   // P-2026-11-29.38: the log-on logo (flag ×2, Window xp) in its 88×44 box, on xpWelcome
     void drawError(const char* title, const char* msg);
     void drawOtaProgress(uint8_t pct);             // "đang cập nhật...": painted once
     void drawShutDown();                           // "đang tắt máy..." (P-2026-11-27.24): painted once

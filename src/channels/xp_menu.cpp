@@ -74,7 +74,7 @@ const Row kTaskbar[] PROGMEM = {
     {kTaskMgr, false, false, false, G_NONE},
     {nullptr, false, false, false, G_NONE},
     {kLockBar, true, false, false, G_CHECK},
-    {kProps, true, false, false, G_NONE},
+    {kProps, false, false, false, G_NONE},
 };
 
 // Glyph rects (dx, dy, w, h) from the item's top-left (source XP-Menu-Window.dc.html).
@@ -141,13 +141,13 @@ void rows(const Row* r, int n, int x, int y, int w, int hover) {
 // P-2026-11-29.33 (XP-Menu-File): a photo — Mở (default, bold) · Đặt làm hình nền (dim: a photo is 188 px, the
 // wallpaper 240×214) · — · Xoá · — · Thuộc tính (dim); a Thùng rác row — Khôi phục · — · Cắt (dim) · — · Xoá · — ·
 // Thuộc tính (default, dim).
-const Row kFilePhoto[] PROGMEM = {
+const Row kFilePhoto[] PROGMEM = {   // P-2026-11-29.39: Đặt làm hình nền and Thuộc tính work
     {kOpen, false, false, true, G_NONE},
-    {kSetWall, true, false, false, G_NONE},
+    {kSetWall, false, false, false, G_NONE},
     {nullptr, false, false, false, G_NONE},
     {kDelete, false, false, false, G_NONE},
     {nullptr, false, false, false, G_NONE},
-    {kProps, true, false, false, G_NONE},
+    {kProps, false, false, false, G_NONE},
 };
 const Row kFileTrash[] PROGMEM = {
     {kRestoreL, false, false, false, G_NONE},
@@ -156,7 +156,7 @@ const Row kFileTrash[] PROGMEM = {
     {nullptr, false, false, false, G_NONE},
     {kDelete, false, false, false, G_NONE},
     {nullptr, false, false, false, G_NONE},
-    {kProps, true, false, true, G_NONE},
+    {kProps, false, false, true, G_NONE},
 };
 // P-2026-11-29.34 (XP-Menu-Icon): a program icon — Mở (default) · — · Tạo lối tắt / Xoá / Đổi tên (dim: the device
 // builds the desktop) · — · Thuộc tính (dim).
@@ -167,7 +167,7 @@ const Row kIconProg[] PROGMEM = {
     {kDelete, true, false, false, G_NONE},
     {kRename, true, false, false, G_NONE},
     {nullptr, false, false, false, G_NONE},
-    {kProps, true, false, false, G_NONE},
+    {kProps, false, false, false, G_NONE},
 };
 
 // ── P-2026-11-29.37 (XP-Drop): the menu-bar drop-downs (drop_core.h) ──
@@ -378,7 +378,7 @@ void draw(const Control::Menu& m) {
             {kOpen, false, false, true, G_NONE},
             {kEmptyBin, m.minimized, false, false, G_NONE},
             {nullptr, false, false, false, G_NONE},
-            {kProps, true, false, false, G_NONE},
+            {kProps, false, false, false, G_NONE},
         };
         rows(bin, sizeof(bin) / sizeof(bin[0]), x, y, w, m.hover);
         return;

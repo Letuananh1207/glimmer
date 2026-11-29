@@ -32,7 +32,10 @@ struct Settings {
     bool     clock24h      = true;
     // Display polarity for this panel — keep true for SmallTV-Ultra ST7789.
     bool     invertDisplay = true;
-    uint8_t  wallpaperMode = 2;      // Wallpaper::Mode — 0 (Không) one colour, 1 Đồi xanh, 2 your photo (P-2026-11-28.30)
+    uint8_t  wallpaperMode = 2;      // Wallpaper::Mode — 0 (Không) one colour, 1 Đồi xanh, 2 your photo (P-2026-11-28.30),
+                                     // 3 a photo of Ảnh của tôi in the middle (P-2026-11-29.39, Đặt làm hình nền)
+    String   wallpaperPhoto;         // mode 3: its file in /photos ("p3.jpg", "s2.jpg")
+    bool     trayClock     = true;   // P-2026-11-29.39: Thuộc tính Thanh tác vụ › Hiện đồng hồ (the tray clock)
 
     // Night window (local minutes past midnight; start == end disables).
     uint8_t  nightMode     = 0;      // Night::Mode — 0 none, 1 dim, 2 clock, 3 dark

@@ -160,7 +160,11 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   Làm mới ngay, Cửa sổ › Thu nhỏ / Đưa lên trước (RAM only); Trợ giúp › Giới thiệu <tên> (P-2026-11-29.38) = XP's About box
   (`xp_about.cpp`, `g_about` in main.cpp: a dialog of its window — drawn after its draw() / in repaintRect, the window's
   tick() and hot rings wait, only OK / × / Enter / Esc / Alt+F4 work, the taskbar and Alt+Tab still do; numbers read
-  when it opens; `/api/state` `about`); Start › Đăng xuất → `MENU_LOGOFF` box → logged off = the `LogOn` channel (XP's
+  when it opens; `/api/state` `about`); **Thuộc tính** (P-2026-11-29.39, `ch_props.cpp`, pure `props_core.h`, system
+  program `PROG_PROPS` "Props": one window, one object — a photo, a Thùng rác file, a desktop program, Thùng rác, the
+  taskbar; title / icon via `XPCore::propsTitle()` / `propsIcon()`; opened from the file menus, Explorer › Tệp, the
+  icon menus, the taskbar menu; read-only except the taskbar's Hiện đồng hồ (OK / Áp dụng save `trayClock`); its
+  taskbar previews are the real taskbar drawn through `Display::beginOffset`); Start › Đăng xuất → `MENU_LOGOFF` box → logged off = the `LogOn` channel (XP's
   welcome, `Display::drawLogOn`; its user tile → the desktop, Tắt máy tính → the turn-off box).
 - **Skills** (`src/data/skill_core.h`; R-SK-1/2, design 2026-11-25.3): several
   on at once, at least one — `Settings::skillsOn` CSV in `Skill::kAll` order
@@ -329,7 +333,10 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
 - Wallpaper (`src/data/wallpaper.{h,cpp}`): same rules, one baseline JPEG of
   exactly 240×214 at `/wallpaper.jpg` (`/api/wallpaper`, field `wallpaper`);
   `JpegSniffer(Wallpaper::kW, kH)`. A file that fails to decode is latched
-  broken → fallback until the next upload / delete.
+  broken → fallback until the next upload / delete. P-2026-11-29.39 (XP's Đặt làm hình nền, Explorer › a photo's menu):
+  `wallpaperMode` 3 = `MODE_CENTER` — the photo of Ảnh của tôi named by setting `wallpaperPhoto` (`wallpaper_photo`) at
+  (26, 13) on #004E98, decoded from `/photos/<name>` (no scaling); Display Properties shows it as "<tệp> (giữa)" in the
+  third row; sending that photo to Thùng rác puts the desktop back on Đồi xanh (`photoGone`).
 
 ## Fetch scheduler & heap gate
 
@@ -504,6 +511,9 @@ glyph's w×h grayscale bytes. Runbook: `.claude/skills/regenerate-fonts/SKILL.md
   `attention_core.h` and the MCP schema in `web.cpp`.
 
 ## Settings round-trip — four files
+
+(`trayClock` / `tray_clock`, P-2026-11-29.39 = Thuộc tính Thanh tác vụ › Hiện đồng hồ — not the old `showClock`, which
+is the Clock window. `XPCore::trayClock()` follows it: off → `trayX` + 43, no tray clock to click, buttons keep their place.)
 
 1. `src/core/storage.h` — field + default in `Settings`.
 2. `src/core/storage.cpp` — `doc["snake_key"] | default` on load,

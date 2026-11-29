@@ -39,6 +39,7 @@
 #include "control_core.h"
 #include "xp_menu.h"
 #include "xp_about.h"
+#include "props_core.h"
 #include "xp_start.h"
 #include "xp_turnoff.h"
 #include "pointer_core.h"
@@ -113,6 +114,8 @@ extern bool chCalcEnabled    (const ChannelCtx&); extern void chCalcDraw    (con
 extern void chCalcSet        (const CalcCore::View& v);
 extern bool chCalcPointer    (int x, int y);
 // Máy tính / Ảnh của tôi / Thùng rác (P-2026-11-28.32).
+extern bool chPropsEnabled(const ChannelCtx&); extern void chPropsDraw(const ChannelCtx&);   // P-2026-11-29.39
+extern bool chPropsPointer(int x, int y);
 extern bool chExplorerEnabled(const ChannelCtx&); extern void chExplorerDraw(const ChannelCtx&);
 extern bool chExplorerSet    (const ExplorerCore::View& v);
 extern bool chExplorerPointer(int x, int y);
@@ -170,6 +173,7 @@ static const Channel kChannels[] = {
     { "AgentCards",chCplEnabled,     chCardsDraw,    nullptr        },
     { "Sol",      chSolEnabled,      chSolDraw,      chSolTick,      "fun" },     // Xếp bài (P-2026-11-29.35)
     { "Note",     chNoteEnabled,     chNoteDraw,     nullptr,        "fun" },     // Ghi chú
+    { "Props",    chPropsEnabled,    chPropsDraw,    nullptr        },     // Thuộc tính (P-2026-11-29.39, system)
     { "LogOn",    chLogOnEnabled,    chLogOnDraw,    nullptr        },     // P-2026-11-29.36 (system)
     { "Slideshow",chSlideEnabled,    chSlideDraw,    nullptr,        "photo" },   // P-2026-11-29.36
 };
@@ -219,6 +223,7 @@ static uint32_t         g_perfSeq = 0, g_heapTotal = 0, g_idleUs = 0;
 // 1 Thường 1 s, 2 Thấp 4 s, 3 Tạm dừng), Làm mới ngay (a sample now). RAM only, as XP's session.
 static bool             g_tmMinOnUse = true, g_perfNow = false;
 static XPAbout::Info    g_about;          // P-2026-11-29.38: the About box (prog −1 = none), its numbers from opening
+static Props::View      g_props{};        // P-2026-11-29.39: what the Thuộc tính window shows
 static uint8_t          g_tmSpeed = 1;
 static volatile uint32_t g_ntpLast = 0;
 static bool        g_wantHome    = true;  // boot: the desktop as soon as it can show
@@ -493,6 +498,8 @@ static void relightMenu(const Control::Menu& was) {
 
 // P-2026-11-29.38: the About box is up over the window on screen (it stays with its window; a closed window drops it).
 int mainAboutProg() { return g_about.prog; }
+const Props::View& mainProps() { return g_props; }
+bool mainTrayClock() { return g_settings.trayClock; }
 
 static bool aboutShown() {
     if (g_about.prog < 0 || !g_activeCount) return false;
@@ -1049,12 +1056,15 @@ static void slideEnd() {
     mainShowChannel("Photo");
     Cursor::overlay();
 }
+static void photoGone(const char* f);   // P-2026-11-29.39
 // The photo on screen to Thùng rác (XP: Delete → Xác nhận xoá tệp → Có).
 static void photoDelete() {
     char nm[16];
     Photos::name(Photos::current(), nm, sizeof(nm));
     chPhotoConfirm(false);
-    if (*nm && Trash::moveIn(nm) && Photos::current() < 0 && Photos::total()) Photos::setCurrent(0);
+    const bool gone = *nm && Trash::moveIn(nm);
+    if (gone) photoGone(nm);
+    if (gone && Photos::current() < 0 && Photos::total()) Photos::setCurrent(0);
     drawActive();
     Cursor::overlay();
 }
@@ -1256,6 +1266,7 @@ Drop::Ctx mainDropCtx() {
     c.exNBack = v.nBack;
     for (int i = 0; i < v.nBack && i < 4; i++) c.exBack[i] = v.back[i];
     c.about = true;   // P-2026-11-29.38
+    c.props = true;   // P-2026-11-29.39
     c.calcClip = g_calc.hasClip;
     c.calcGroup = g_calc.group;
     c.tmMinOnUse = g_tmMinOnUse;
@@ -1266,6 +1277,67 @@ Drop::Ctx mainDropCtx() {
 }
 
 static void minesNewGame();
+
+// ── P-2026-11-29.39: Thuộc tính (XP's Properties window) and Đặt làm hình nền ──
+// The window shows [v]: its title / icon follow the object (set before it comes up), then it comes up (or repaints).
+static void propsOpen(const Props::View& v) {
+    g_props = v;
+    char name[24] = "";
+    XPCore::Icon icon = XPCore::ICON_PICTURES;
+    if (v.kind == Props::K_PHOTO || v.kind == Props::K_TRASHED) {
+        char f[16] = "";
+        if (v.kind == Props::K_PHOTO) Photos::name(v.item, f, sizeof(f));
+        else { ExplorerCore::Entry e; if (Trash::at(v.item, e)) { strncpy(f, e.name, sizeof(f)); f[sizeof(f) - 1] = 0; } }
+        ExplorerCore::shownName(f, name, sizeof(name));
+    } else if (v.kind == Props::K_PROGRAM) {
+        strncpy_P(name, v.item == XPCore::PROG_CLAUDE ? PSTR("Claude") : v.item == XPCore::PROG_CODEX ? PSTR("Codex")
+                        : v.item == XPCore::PROG_MINES ? PSTR("Dò mìn") : PSTR("Ảnh"), sizeof(name));
+        icon = XPCore::progIcon(v.item);
+        if (v.item == XPCore::PROG_PHOTO) icon = XPCore::ICON_PICTURES;
+    } else if (v.kind == Props::K_BIN) {
+        strncpy_P(name, PSTR("Thùng rác"), sizeof(name));
+        icon = Trash::count() ? XPCore::ICON_TRASH_FULL : XPCore::ICON_TRASH;
+    }
+    if (v.kind == Props::K_TASKBAR) {   // XP's "Taskbar and Start Menu Properties" is too wide: "Thanh tác vụ"
+        strncpy_P(XPCore::propsTitle(), PSTR("Thanh tác vụ"), 40);
+        icon = XPCore::ICON_DISPLAY;
+    } else {
+        snprintf_P(XPCore::propsTitle(), 40, PSTR("Thuộc tính %s"), name);
+    }
+    XPCore::propsTitle()[39] = 0;
+    XPCore::propsIcon() = icon;
+    g_menu = Control::Menu();
+    if (!strcmp(mainActiveChannelName(), "Props")) { drawActive(); Cursor::overlay(); }
+    else mainShowChannel("Props");
+}
+
+// Áp dụng / OK: the taskbar's Hiện đồng hồ saved (the only thing the window changes).
+static void propsApply() {
+    if (!Props::dirty(g_props, g_settings.trayClock)) return;
+    g_settings.trayClock = g_props.clock;
+    Storage::save(g_settings);
+    mainSettingsChanged();
+}
+
+// Đặt làm hình nền (XP: no question): the photo in the middle on #004E98 (Wallpaper::MODE_CENTER).
+static void setWallpaperPhoto(int i) {
+    char f[16];
+    Photos::name(i, f, sizeof(f));
+    if (!*f) return;
+    g_settings.wallpaperMode = Wallpaper::MODE_CENTER;
+    g_settings.wallpaperPhoto = f;
+    Storage::save(g_settings);
+    mainSettingsChanged();
+}
+
+// A photo went to Thùng rác: when it was the wallpaper in the middle, the desktop goes back to Đồi xanh.
+static void photoGone(const char* f) {
+    if (g_settings.wallpaperMode != Wallpaper::MODE_CENTER || strcmp(g_settings.wallpaperPhoto.c_str(), f)) return;
+    g_settings.wallpaperMode = Wallpaper::MODE_HILLS;
+    g_settings.wallpaperPhoto = "";
+    Storage::save(g_settings);
+    mainSettingsChanged();
+}
 // Trình quản lý tác vụ: task [i] of Ứng dụng to the front (Chuyển tới / Cửa sổ › Đưa lên trước); Thu nhỏ khi dùng →
 // Trình quản lý tác vụ goes down to the taskbar (XP).
 static void taskToFront(int p) {
@@ -1308,6 +1380,10 @@ static bool dropDo(int prog, uint8_t label, int index) {
             return true;
         }
         if (label == L_REFRESH) { drawActive(); Cursor::overlay(); return true; }
+        if (label == L_PROPS && v.sel >= 0) {   // P-2026-11-29.39
+            propsOpen(v.place == ExplorerCore::PLACE_TRASH ? Props::trashed(v.sel) : Props::photo(v.sel));
+            return true;
+        }
         if (label >= L_PLACE0 && label <= L_PLACE2) {   // ▾ Quay lại: item [index] = [index] + 1 places back
             for (int i = 0; i <= index; i++) v = ExplorerCore::goBack(v);
             mainSetExplorer(v, "");
@@ -1419,6 +1495,17 @@ static void insideClick(const InputCore::Action& a) {
         const int k = CalcCore::keyAt(a.x, a.y);
         if (k >= 0) calcPress(k);
         return;
+    }
+    if (a.prog == XPCore::PROG_PROPS) {   // P-2026-11-29.39: OK / Hủy / Áp dụng / Thêm / gỡ... / ☐ Hiện đồng hồ
+        if (a.arg == 1) return;
+        switch (Props::hitAt(g_props, g_settings.trayClock, a.x, a.y)) {
+            case Props::HIT_OK: propsApply(); closeShown(XPCore::PROG_PROPS); return;
+            case Props::HIT_CANCEL: closeShown(XPCore::PROG_PROPS); return;
+            case Props::HIT_APPLY: propsApply(); drawActive(); Cursor::overlay(); return;
+            case Props::HIT_ADDREMOVE: mainShowChannel("AddRemove"); return;
+            case Props::HIT_CLOCK: g_props.clock = !g_props.clock; drawActive(); Cursor::overlay(); return;
+            default: return;
+        }
     }
     if (a.prog == XPCore::PROG_EXPLORER) {
         ExplorerCore::View v = g_explorerView;
@@ -1571,6 +1658,11 @@ static void applyClick(const InputCore::Action& a) {
             }
             break;
         }
+        case ACT_PROPS:         // P-2026-11-29.39: Thuộc tính of a desktop icon / Thùng rác / the taskbar
+            if (a.arg == Props::K_PROGRAM) propsOpen(Props::program(a.prog));
+            else if (a.arg == Props::K_BIN) propsOpen(Props::bin());
+            else propsOpen(Props::taskbar(g_settings.trayClock));
+            break;
         case ACT_ABOUT_CLOSE:   // P-2026-11-29.38: only the box's area repaints (the window under it, its menu bar)
             g_about.prog = -1;
             repaintRect(8, 26, 224, 184);
@@ -1644,6 +1736,10 @@ static void applyClick(const InputCore::Action& a) {
             if (v.sel < 0) break;
             if (a.arg == FILE_OPEN) {
                 explorerOpenPhoto(v);
+            } else if (a.arg == FILE_WALLPAPER) {   // P-2026-11-29.39
+                if (v.place == ExplorerCore::PLACE_PHOTOS) setWallpaperPhoto(v.sel);
+            } else if (a.arg == FILE_PROPS) {
+                propsOpen(v.place == ExplorerCore::PLACE_TRASH ? Props::trashed(v.sel) : Props::photo(v.sel));
             } else if (a.arg == FILE_RESTORE) {
                 v.sel = -1;
                 mainSetExplorer(v, "restore");
@@ -1779,6 +1875,11 @@ static void insideKey(const InputCore::Action& a) {
             Control::removeWindow(g_windows, p);
             drawActive();
         }
+        return;
+    }
+    if (a.prog == XPCore::PROG_PROPS) {   // P-2026-11-29.39: Enter = OK, Esc = Hủy (XP)
+        if (k == KEY_ENTER) { propsApply(); closeShown(XPCore::PROG_PROPS); }
+        else if (k == KEY_ESC) closeShown(XPCore::PROG_PROPS);
         return;
     }
     if (a.prog == XPCore::PROG_EXPLORER) {
@@ -1982,6 +2083,7 @@ static void pointerTick() {
         if (!strcmp(name, "TaskMgr") && chTaskMgrPointer(px, py)) Cursor::overlay();
         if (!strcmp(name, "Display") && chDisplayPointer(px, py)) Cursor::overlay();
         if (!strcmp(name, "Calc") && chCalcPointer(px, py)) Cursor::overlay();
+        if (!strcmp(name, "Props") && chPropsPointer(px, py)) Cursor::overlay();   // P-2026-11-29.39
         if (!strcmp(name, "Explorer") && chExplorerPointer(px, py)) Cursor::overlay();
         if (!strcmp(name, "Photo") && chPhotoPointer(px, py)) Cursor::overlay();
         if (!strcmp(name, "Slideshow") && chSlidePointer(px, py)) Cursor::overlay();
@@ -2056,6 +2158,7 @@ bool mainSetExplorer(const ExplorerCore::View& v, const char* what) {
             char nm[16];
             Photos::name(g_explorerView.sel, nm, sizeof(nm));
             ok = *nm && Trash::moveIn(nm);
+            if (ok) photoGone(nm);
         } else if (!strcmp(what, "restore")) {
             ok = Trash::restore(g_explorerView.sel);
         } else if (!strcmp(what, "empty")) {
@@ -2418,6 +2521,8 @@ void setup() {
     Photos::begin();
     Wallpaper::begin();
     Wallpaper::setMode(g_settings.wallpaperMode);   // P-2026-11-28.30
+    Wallpaper::setCenter(g_settings.wallpaperPhoto.c_str());   // P-2026-11-29.39
+    XPCore::trayClock() = g_settings.trayClock;
     Trash::begin();                                 // P-2026-11-28.32 (after Photos: it re-adopts nothing)
     Api::refreshCred(g_settings, g_claude, g_codex);
 
@@ -2634,6 +2739,11 @@ void mainSettingsChanged() {
     if (Api::refreshCred(g_settings, g_claude, g_codex)) mainTriggerRefresh();
     Display::setInvert(g_settings.invertDisplay);
     Wallpaper::setMode(g_settings.wallpaperMode);      // P-2026-11-28.30
+    Wallpaper::setCenter(g_settings.wallpaperPhoto.c_str());   // P-2026-11-29.39
+    if (XPCore::trayClock() != g_settings.trayClock) {          //   Hiện đồng hồ: the tray narrows / widens
+        XPCore::trayClock() = g_settings.trayClock;
+        if (Taskbar::shown()) { Taskbar::draw(barState(millis()), g_settings.clock24h); Cursor::overlay(); }
+    }
     Storage::applyTimezone(g_settings);
     applyBrightness();
     if (!g_apMode) refreshScreen(true);

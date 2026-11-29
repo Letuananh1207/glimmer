@@ -503,6 +503,16 @@ void Display::endRepaint() {
     s_clipX = 0; s_clipY = 0; s_clipW = 240; s_clipH = 240;
 }
 
+void Display::beginOffset(int ox, int oy, int w, int h) {
+    if (s_toSprite) s_spr->setViewport(ox - s_clipX, oy - s_clipY, w, h, true);
+    else s_panel.setViewport(ox, oy, w, h, true);
+}
+void Display::endOffset() {
+    if (s_toSprite) s_spr->setViewport(-s_clipX, -s_clipY, SCREEN_W, SCREEN_H, true);
+    else if (s_repaint) s_panel.setViewport(s_clipX, s_clipY, s_clipW, s_clipH, false);
+    else s_panel.resetViewport();
+}
+
 void Display::pushImage(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t* data) {
     if (s_toSprite) s_spr->pushImage(x, y, w, h, data);
     else s_panel.pushImage(x, y, w, h, data);

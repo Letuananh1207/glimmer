@@ -12,7 +12,7 @@ enum Btn : int8_t { BTN_NONE = -1, BTN_OK, BTN_CANCEL, BTN_APPLY, BTN_BROWSE };
 
 struct View {
     uint8_t tab = TAB_DESKTOP;
-    int8_t  wall = -1;        // Wallpaper::Mode pending (0 (Không), 1 Đồi xanh, 2 Ảnh của bạn)
+    int8_t  wall = -1;        // Wallpaper::Mode pending (0 (Không), 1 Đồi xanh, 2 Ảnh của bạn, 3 <tệp> (giữa))
     int8_t  saver = -1;       // nightMode pending (0..3)
     bool    list = false;     // Bảo vệ màn hình: the mode list is open
     int8_t  bright = -1;      // brightness % pending (5..100)
@@ -42,8 +42,11 @@ inline bool dirty(const View& v, const Saved& s) {
         || o.idle != s.idle;
 }
 
-// Màn nền list rows: (Không), Đồi xanh, and Ảnh của bạn only when a wallpaper photo is set.
-inline int wallRows(bool photo) { return photo ? 3 : 2; }
+// Màn nền list rows: (Không), Đồi xanh, and Ảnh của bạn only when a wallpaper photo is set. P-2026-11-29.39: with a
+// photo in the middle saved (mode 3), the third row is "<tệp> (giữa)" instead (the list keeps 3 rows).
+inline int wallRows(bool photo, bool center = false) { return photo || center ? 3 : 2; }
+inline uint8_t wallOfRow(int row, bool center) { return row < 2 ? (uint8_t)row : center ? 3 : 2; }
+inline int rowOfWall(uint8_t wall) { return wall > 2 ? 2 : wall; }
 
 // Brightness slider (Cài đặt): track x 20..127; the thumb's centre for [pct] and the 11 ticks.
 constexpr int kSlideX = 20, kSlideW = 107;
@@ -99,7 +102,8 @@ inline Hit hitAt(const View& v, const Saved& s, bool photo, int x, int y) {
     if (in(cancel.x, cancel.y, cancel.w, cancel.h)) return mk(HIT_CANCEL);
     if (in(apply.x, apply.y, apply.w, apply.h)) return dirty(v, s) ? mk(HIT_APPLY) : h;
     if (v.tab == TAB_DESKTOP) {
-        if (in(97, 63, 130, 16 * wallRows(photo))) return mk(HIT_WALL, (y - 63) / 16);
+        if (in(97, 63, 130, 16 * wallRows(photo, s.wall == 3)))
+            return mk(HIT_WALL, wallOfRow((y - 63) / 16, s.wall == 3));
     } else if (v.tab == TAB_SAVER) {
         if (in(96, 61, 132, 18)) return mk(HIT_TOGGLE_LIST);
         if (in(16, 152, 168, 14)) return mk(HIT_IDLE);

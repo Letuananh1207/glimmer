@@ -32,4 +32,7 @@ namespace Taskbar {
 
     // Last state painted (meaningful while shown()).
     const XPCore::BarState& state();
+    // P-2026-11-29.39: the Thuộc tính window's previews — x 0–149 of the taskbar with its top-left at (x, y), the tray
+    // x 160–239 at (tx, ty) with the clock or not (clockOn: the box as ticked).
+    void preview(int x, int y, int tx, int ty, bool clockOn);
 }

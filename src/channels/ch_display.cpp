@@ -138,12 +138,15 @@ static const char kS3[] PROGMEM = "Tắt màn";
 
 static void paintWallList() {
     if (!Display::clipHits(96, 62, 132, 52)) return;
-    char a[16], b[16], c[20];
-    strncpy_P(a, kW0, sizeof(a)); strncpy_P(b, kW1, sizeof(b)); strncpy_P(c, kW2, sizeof(c));
+    const bool center = Wallpaper::mode() == Wallpaper::MODE_CENTER;   // saved: Đặt làm hình nền (P-2026-11-29.39)
+    char a[16], b[16], c[28];
+    strncpy_P(a, kW0, sizeof(a)); strncpy_P(b, kW1, sizeof(b));
+    if (center) snprintf_P(c, sizeof(c), PSTR("%s (giữa)"), Wallpaper::center());
+    else strncpy_P(c, kW2, sizeof(c));
     const char* labels[3] = {a, b, c};
     tft.drawRect(96, 62, 132, 52, C::FIELD_BORDER);
     tft.fillRect(97, 63, 130, 50, C::WHITE);
-    listRows(97, 63, 130, wallRows(Wallpaper::present()), s_shown.wall, labels);
+    listRows(97, 63, 130, wallRows(Wallpaper::present(), center), rowOfWall(s_shown.wall), labels);
 }
 
 static void tabDesktop() {

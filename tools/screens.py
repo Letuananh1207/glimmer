@@ -727,17 +727,17 @@ MENU_GLYPH = {
 MENU_BAR = [("Thanh công cụ", True, True), None, ("Xếp chồng cửa sổ", True, False),
             ("Xếp ngang cửa sổ", True, False), ("Xếp dọc cửa sổ", True, False), ("Hiện màn nền", False, False), None,
             ("Trình quản lý tác vụ", False, False), None, ("Khoá thanh tác vụ", True, False, "check"),
-            ("Thuộc tính", True, False)]
-MENU_FILE_PHOTO = [("Mở", False, False, None, True), ("Đặt làm hình nền", True, False), None, ("Xoá", False, False),
-                   None, ("Thuộc tính", True, False)]
+            ("Thuộc tính", False, False)]
+MENU_FILE_PHOTO = [("Mở", False, False, None, True), ("Đặt làm hình nền", False, False), None, ("Xoá", False, False),
+                   None, ("Thuộc tính", False, False)]   # P-2026-11-29.39: all lit
 MENU_FILE_TRASH = [("Khôi phục", False, False), None, ("Cắt", True, False), None, ("Xoá", False, False), None,
-                   ("Thuộc tính", True, False, None, True)]
+                   ("Thuộc tính", False, False, None, True)]
 MENU_ICON_PROG = [("Mở", False, False, None, True), None, ("Tạo lối tắt", True, False), ("Xoá", True, False),
-                  ("Đổi tên", True, False), None, ("Thuộc tính", True, False)]   # P-2026-11-29.34
+                  ("Đổi tên", True, False), None, ("Thuộc tính", False, False)]   # P-2026-11-29.34
 
 
 def menu_icon_trash(empty):
-    return [("Mở", False, False, None, True), ("Dọn sạch Thùng rác", empty, False), None, ("Thuộc tính", True, False)]
+    return [("Mở", False, False, None, True), ("Dọn sạch Thùng rác", empty, False), None, ("Thuộc tính", False, False)]
 
 
 MENU_KIND = {   # kind → (w, h, rows, right limit, bottom limit)
@@ -1502,10 +1502,19 @@ def with_hot(hot, draw):
 
 def desktop(sc, *, cl="Claude", cx="Codex", line1=f"29° {DOT} Ít mây", line2="cảm giác 33°",
             balloon=False, badge=1, skills=("agent", "photo", "weather", "clock"), sel=None,
-            windows=(), top=None, tray=None, one_col=False, xp_icons=True, trash_full=False):
+            windows=(), top=None, tray=None, one_col=False, xp_icons=True, trash_full=False, center=None):
     """tray=None: the weather tray icon when the weather skill is on (P-2026-11-26.15); the older
-    design images (before .15) are drawn with tray=False."""
-    sc.img.paste(_desk_wallpaper(), (0, 0))
+    design images (before .15) are drawn with tray=False. center = a photo index in the middle (P-2026-11-29.39)."""
+    if center is None:
+        sc.img.paste(_desk_wallpaper(), (0, 0))
+    else:   # Đặt làm hình nền: #004E98, the 188 photo at (26, 13)
+        sc.rect(0, 0, 240, 214, hx("004E98"))
+        f = ROOT / "data" / "photos" / f"s{center % 8 + 1}.jpg"
+        try:
+            ph = Image.open(f).convert("RGB")
+        except OSError:
+            ph = sample_photo()
+        sc.img.paste(ph.resize((188, 188)), (26, 13))
     labels = {"Claude": cl, "Codex": cx, "Photo": "Ảnh", "Weather": "Thời tiết", "Clock": "Đồng hồ", None: "Thùng rác",
               "Mines": "Dò mìn"}
     for prog, x, y in desk_icons(skills, one_col):
@@ -3326,6 +3335,92 @@ SCREENS_P38 = [
      "XPAboutExplorer"),
 ]
 
+# ── P-2026-11-29.39 XP-Prop (ch_props.cpp) ──
+def _prop_rule(sc, y):
+    sc.hline(12, y, 216, X["MENU_BORDER"]); sc.hline(12, y + 1, 216, X["WHITE"])
+
+
+def _prop_box(sc, x, y, on, dim):
+    sc.outline(x, y, 13, 13, X["MENU_BORDER"] if dim else X["FIELD_BORDER"])
+    sc.rect(x + 1, y + 1, 11, 11, X["BODY"] if dim else X["WHITE"])
+    if on:
+        for i, t in enumerate((2, 3, 4, 3, 2, 1, 0)):
+            sc.rect(x + 3 + i, y + 3 + t, 1, 2, X["CHECK"])
+
+
+def props(sc, kind="photo", name="p3.jpg", clock=True, dirty=False, hot=None, windows=("Claude", "Pictures")):
+    title = {"taskbar": "Thanh tác vụ"}.get(kind, f"Thuộc tính {name}")
+    icon = {"photo": "pictures", "trashed": "pictures", "program": "clawd", "bin": "trash_full",
+            "taskbar": "display"}[kind]
+    window(sc, title, icon)
+    tabs(sc, ["Thanh tác vụ" if kind == "taskbar" else "Chung"], 0, 140, 8)
+    row = lambda lab, val, y: (sc.text("JBMono-11", lab, 14, y, X["BLACK"]),
+                               val and sc.text("JBMono-11", val, 96, y, X["BLACK"]))
+    if kind in ("photo", "trashed"):
+        run_icon(sc, _desk_icon("Photo"), 14, 48)
+        field(sc, 56, 54, 166, 18); sc.text("JBMono-11", name, 59, 56, X["BLACK"])
+        _prop_rule(sc, 80)
+        if kind == "photo":
+            row("Loại tệp:", "Ảnh JPEG", 84)
+            sc.text("JBMono-11", "Mở bằng:", 14, 98, X["BLACK"])
+            run_icon(sc, _start_icon("Photo"), 96, 97); sc.text("JBMono-11", "Xem ảnh", 114, 98, X["BLACK"])
+            _prop_rule(sc, 113)
+            row("Vị trí:", "Ảnh của tôi", 117); row("Cỡ:", "32 KB (32.768 byte)", 131); row("Kích thước:", "188 x 188", 145)
+            _prop_rule(sc, 160)
+            row("Thuộc tính:", None, 165); _prop_box(sc, 96, 164, False, True)
+            sc.text("JBMono-11", "Chỉ đọc", 114, 165, X["DIM"])
+        else:
+            row("Gốc:", "Ảnh của tôi", 85); row("Đã xoá:", "Hôm nay, 13:40", 99)
+            _prop_rule(sc, 115)
+            row("Loại tệp:", "Ảnh JPEG", 120); row("Cỡ:", "29 KB (29.401 byte)", 134); row("Kích thước:", "188 x 188", 148)
+    elif kind == "program":
+        draw_icon(sc, "clawd", 14, 50, 2, CLAWD_ORANGE)
+        field(sc, 56, 54, 166, 18); sc.text("JBMono-11", name, 59, 56, X["BLACK"])
+        _prop_rule(sc, 80)
+        row("Loại:", "Chương trình", 85); row("Gói:", "Agent", 99)
+        _prop_rule(sc, 115)
+        row("Vị trí:", "Màn nền, Start", 120); row("Phiên bản:", "0.23.0", 134)
+        push_button(sc, 118, 154, 104, 21, "Thêm / gỡ...", "hot" if hot == 3 else "up")
+    elif kind == "bin":
+        run_icon(sc, _xp_icon("TrashFull"), 14, 52)
+        sc.text("JBMono-12B", "Thùng rác", 56, 56, X["BLACK"])
+        _prop_rule(sc, 80)
+        row("Đang có:", "2 mục · 61 KB", 85); row("Tối đa:", "16 mục", 99)
+        _prop_rule(sc, 115)
+        _prop_box(sc, 14, 122, False, True)
+        sc.text("JBMono-11", "Xoá hẳn, không chuyển", 32, 122, X["DIM"]); sc.text("JBMono-11", "vào Thùng rác", 32, 135, X["DIM"])
+        _prop_box(sc, 14, 154, True, True); sc.text("JBMono-11", "Hỏi trước khi xoá", 32, 154, X["DIM"])
+    else:
+        group_box(sc, 12, 48, 216, 64, "Giao diện thanh tác vụ", X["WHITE"])
+        group_box(sc, 12, 118, 216, 58, "Vùng thông báo", X["WHITE"])
+        bar = Screen()
+        taskbar(bar, windows=["Claude"], top=None, tray_weather=True, badge=0)
+        sc.img.paste(bar.img.crop((0, 214, 150, 240)), (20, 60))
+        sc.img.paste(bar.img.crop((160, 214, 240, 240)), (20, 130))
+        if not clock:
+            sc.rect(58, 131, 42, 25, X["TRAY"])
+        _prop_box(sc, 20, 92, True, True); sc.text("JBMono-11", "Khoá thanh tác vụ", 38, 92, X["DIM"])
+        _prop_box(sc, 20, 160, clock, False); sc.text("JBMono-11", "Hiện đồng hồ", 38, 160, X["BLACK"])
+    push_button(sc, 53, 187, 49, 21, "OK", "hot" if hot == 0 else "up")
+    push_button(sc, 106, 187, 49, 21, "Hủy", "hot" if hot == 1 else "up")
+    push_button(sc, 159, 187, 70, 21, "Áp dụng", ("hot" if hot == 2 else "up") if dirty else "dim")
+    taskbar(sc, windows=list(windows), top=windows[-1], tray_weather=True, badge=0)
+
+
+SCREENS_P39 = [
+    ("Thuộc tính · ảnh", "XP-Prop-Photo", lambda s: props(s), "XPPropPhoto"),
+    ("Thuộc tính · Thùng rác", "XP-Prop-Trashed", lambda s: props(s, "trashed", "p5.jpg", windows=("Claude", "TrashFull")),
+     "XPPropTrashed"),
+    ("Thuộc tính · chương trình", "XP-Prop-Program", lambda s: props(s, "program", "Claude", windows=("Claude", "Claude")),
+     "XPPropProgram"),
+    ("Thuộc tính · Thùng rác (hộp)", "XP-Prop-Bin", lambda s: props(s, "bin", "Thùng rác", windows=("Claude", "TrashFull")),
+     "XPPropBin"),
+    ("Thanh tác vụ", "XP-Prop-Taskbar · bỏ Hiện đồng hồ",
+     lambda s: (props(s, "taskbar", clock=False, dirty=True, hot=2, windows=("Claude", "Display")),
+                cursor(s, "arrow", 200, 200)), "XPPropTaskbar"),
+    ("Đặt làm hình nền", "XP-Desk-PhotoCenter", lambda s: desktop(s, one_col=True, center=2), "XPDeskPhotoCenter"),
+]
+
 SCREENS_P37 = [   # P-2026-11-29.37 XP-Drop (Explorer)
     ("Explorer › Tệp", "XP-Ex-MenuFile", lambda s: (explorer(s, "photos", sel=2, back=True, drop="ex_file", drop_hover=0),
                                                     cursor(s, "arrow", 40, 47)), "XPExMenuFile"),
@@ -3415,6 +3510,7 @@ SCREENS = [
     *SCREENS_P36A,                                                       # P-2026-11-29.36 đợt A
     *SCREENS_P37,                                                        # P-2026-11-29.37
     *SCREENS_P38,                                                        # P-2026-11-29.38
+    *SCREENS_P39,                                                        # P-2026-11-29.39
 ]
 
 

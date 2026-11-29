@@ -13,6 +13,7 @@ const char* const kTmp  = "/wallpaper.tmp";
 bool s_set    = false;    // file present
 bool s_broken = false;    // present but failed to decode (until the next upload / delete)
 uint8_t s_mode = 2;       // Wallpaper::Mode (setting wallpaperMode)
+char s_center[16] = "";   // MODE_CENTER's photo (setting wallpaperPhoto)
 
 // ── Upload state ──
 File                 s_up;
@@ -43,7 +44,7 @@ void capture(const uint16_t* px, int bx, int by, int bw, int bh, Wallpaper::Cap*
 }
 
 // ── JPEG decode ──
-struct DecodeCtx { File* f; Rect clip; Wallpaper::Cap* caps; int n; bool stopped; };
+struct DecodeCtx { File* f; Rect clip; Wallpaper::Cap* caps; int n; bool stopped; int ox, oy; };
 
 size_t jdIn(JDEC* jd, uint8_t* buf, size_t len) {
     File* f = ((DecodeCtx*)jd->device)->f;
@@ -53,39 +54,42 @@ size_t jdIn(JDEC* jd, uint8_t* buf, size_t len) {
 
 int jdOut(JDEC* jd, void* bitmap, JRECT* r) {
     DecodeCtx* c = (DecodeCtx*)jd->device;
-    if (r->top > c->clip.y1) { c->stopped = true; return 0; }   // below the area: done
+    const int left = r->left + c->ox, right = r->right + c->ox, top = r->top + c->oy, bottom = r->bottom + c->oy;
+    if (top > c->clip.y1) { c->stopped = true; return 0; }   // below the area: done
     const uint16_t* px = (const uint16_t*)bitmap;
-    const int bw = r->right - r->left + 1, bh = r->bottom - r->top + 1;
-    capture(px, r->left, r->top, bw, bh, c->caps, c->n);
-    const int x0 = imax(r->left, c->clip.x0), x1 = imin(r->right, c->clip.x1);
-    const int y0 = imax(r->top, c->clip.y0), y1 = imin(r->bottom, c->clip.y1);
+    const int bw = right - left + 1, bh = bottom - top + 1;
+    capture(px, left, top, bw, bh, c->caps, c->n);
+    const int x0 = imax(left, c->clip.x0), x1 = imin(right, c->clip.x1);
+    const int y0 = imax(top, c->clip.y0), y1 = imin(bottom, c->clip.y1);
     if (x0 > x1 || y0 > y1) return 1;
-    if (x0 == r->left && x1 == r->right && y0 == r->top && y1 == r->bottom) {
-        Display::pushImage(r->left, r->top, bw, bh, (uint16_t*)px);
+    if (x0 == left && x1 == right && y0 == top && y1 == bottom) {
+        Display::pushImage(left, top, bw, bh, (uint16_t*)px);
     } else {
         // Only the inside: a block straddling the edge must not paint over
         // the icons / balloon next to the rectangle.
         for (int y = y0; y <= y1; y++)
-            Display::pushImage(x0, y, x1 - x0 + 1, 1, (uint16_t*)(px + (y - r->top) * bw + (x0 - r->left)));
+            Display::pushImage(x0, y, x1 - x0 + 1, 1, (uint16_t*)(px + (y - top) * bw + (x0 - left)));
     }
     return 1;
 }
 
 constexpr size_t kWork = TJPGD_WORKSPACE_SIZE;   // 3500 B (JD_FASTDECODE 1)
 
-bool paintJpeg(const Rect& clip, Wallpaper::Cap* caps, int n) {
+// [path] (w × h) with its top-left at (ox, oy); [markBroken]: a failed decode latches the wallpaper broken.
+bool paintJpegAt(const char* path, int ox, int oy, int w, int h, const Rect& clip, Wallpaper::Cap* caps, int n,
+                 bool markBroken) {
     // The VLW font's glyph metrics are the only big thing we can drop.
     if (ESP.getMaxFreeBlockSize() < kWork + 1024) Display::releaseFont();
     void* work = malloc(kWork);
     if (!work) { Serial.println(F("[wallpaper] no heap for decoder")); return false; }
-    File f = LittleFS.open(kPath, "r");
+    File f = LittleFS.open(path, "r");
     bool ok = false;
     if (f) {
-        DecodeCtx c{&f, clip, caps, n, false};
+        DecodeCtx c{&f, clip, caps, n, false, ox, oy};
         JDEC jd;
         jd.swap = 0;
         JRESULT r = jd_prepare(&jd, jdIn, work, kWork, &c);
-        if (r == JDR_OK && jd.width == Wallpaper::kW && jd.height == Wallpaper::kH) {
+        if (r == JDR_OK && jd.width == w && jd.height == h) {
             bool sw = tft.getSwapBytes();
             tft.setSwapBytes(true);                    // decoder emits native-order RGB565
             r = jd_decomp(&jd, jdOut, 0);
@@ -94,12 +98,16 @@ bool paintJpeg(const Rect& clip, Wallpaper::Cap* caps, int n) {
         }
         if (!ok) {
             Serial.printf_P(PSTR("[wallpaper] decode failed (%d, %ux%u)\n"), (int)r, jd.width, jd.height);
-            s_broken = true;                           // fallback from now on
+            if (markBroken) s_broken = true;           // fallback from now on
         }
         f.close();
     }
     free(work);
     return ok;
+}
+
+bool paintJpeg(const Rect& clip, Wallpaper::Cap* caps, int n) {
+    return paintJpegAt(kPath, 0, 0, Wallpaper::kW, Wallpaper::kH, clip, caps, n, true);
 }
 
 // ── One colour (Màn nền › (Không)) ──
@@ -151,12 +159,26 @@ void begin() {
 
 bool present() { return s_set && !s_broken; }
 
-void setMode(uint8_t m) { s_mode = m > MODE_PHOTO ? MODE_PHOTO : m; }
+void setMode(uint8_t m) { s_mode = m > MODE_CENTER ? MODE_PHOTO : m; }
 uint8_t mode() { return s_mode; }
+void setCenter(const char* file) {
+    strncpy(s_center, file ? file : "", sizeof(s_center));
+    s_center[sizeof(s_center) - 1] = 0;
+}
+const char* center() { return s_center; }
+bool jpeg() { return (s_mode == MODE_PHOTO && present()) || (s_mode == MODE_CENTER && s_center[0]); }
 
 void thumb(uint8_t m, int x, int y, int w, int h) {
     if (!Display::clipHits(x, y, w, h)) return;
     if (m == MODE_NONE) { tft.fillRect(x, y, w, h, kNoneColor); return; }
+    if (m == MODE_CENTER && s_center[0]) {   // P-2026-11-29.39: the photo at 1/4 (47 × 47) in the middle
+        tft.fillRect(x, y, w, h, kNoneColor);
+        char path[32];
+        snprintf_P(path, sizeof(path), PSTR("/photos/%s"), s_center);
+        const int px = x + kCenterX / 4, py = y + kCenterY / 4;
+        JpegThumb::draw(path, Photos::kSide, Photos::kSide, 2, px, py, imin(47, x + w - px), imin(47, y + h - py));
+        return;
+    }
     if (m == MODE_PHOTO && present() && JpegThumb::draw(kPath, kW, kH, 2, x, y, w, h)) return;
     // Fallback: every 4th pixel of every 4th row of the runs.
     int i = 0;
@@ -199,6 +221,16 @@ void paint(int x, int y, int w, int h, Cap* caps, int nCaps) {
     Rect clip{imax(x, 0), imax(y, 0), imin(x + w - 1, kW - 1), imin(y + h - 1, kH - 1)};
     if (clip.x0 > clip.x1 || clip.y0 > clip.y1) return;
     if (s_mode == MODE_NONE) { paintSolid(clip, caps, nCaps); return; }
+    if (s_mode == MODE_CENTER && s_center[0]) {   // P-2026-11-29.39: #004E98, the photo in the middle on it
+        paintSolid(clip, caps, nCaps);
+        const Rect in{imax(clip.x0, kCenterX), imax(clip.y0, kCenterY), imin(clip.x1, kCenterX + Photos::kSide - 1),
+                      imin(clip.y1, kCenterY + Photos::kSide - 1)};
+        if (in.x0 > in.x1 || in.y0 > in.y1) return;
+        char path[32];
+        snprintf_P(path, sizeof(path), PSTR("/photos/%s"), s_center);
+        paintJpegAt(path, kCenterX, kCenterY, Photos::kSide, Photos::kSide, in, caps, nCaps, false);
+        return;
+    }
     if (s_mode == MODE_PHOTO && present() && paintJpeg(clip, caps, nCaps)) return;
     paintFallback(clip, caps, nCaps);          // none, or the decode failed half-way
 }

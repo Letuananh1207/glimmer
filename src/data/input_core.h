@@ -108,8 +108,12 @@ struct Scene {
 };
 
 // Taskbar parts (y 214–239): start x 0–67; tray weather icon x 176–195 (weather skill); tray clock to the right.
-constexpr int kBarY = 214, kStartRight = 68, kTrayIconX0 = 176, kTrayIconX1 = 196;
-inline int trayClockX(bool weather) { return weather ? kTrayIconX1 : XPCore::kTrayX; }
+constexpr int kBarY = 214, kStartRight = 68;
+// The tray: weather icon x trayX..+20 (weather skill), the clock to its right (none when Hiện đồng hồ is off).
+inline int trayClockX(bool weather) {
+    if (!XPCore::trayClock()) return 240;
+    return weather ? XPCore::trayX(true) + 20 : XPCore::kTrayX;
+}
 // Desktop icon cell: 80 wide around its centre, 48 tall from its top (icon + label, as XP's selection box).
 constexpr int kIconHalfW = 40, kIconCell = 48;
 
@@ -160,8 +164,9 @@ enum Act : uint8_t {
     ACT_DROP_HOVER,    //   the open drop-down: item [arg] lit, [x] = its sub-menu open (−1), [y] = the sub's item lit
     ACT_DROP,          //   a drop-down item chosen: [arg] = Drop::Label, [x] = its index, [prog] = the window
     ACT_ABOUT_CLOSE,   // P-2026-11-29.38: the About box's OK / × / Enter / Esc
+    ACT_PROPS,         // P-2026-11-29.39: Thuộc tính of [arg] = Props::Kind; [prog] = the program (desktop icon)
 };
-enum FileCmd : int8_t { FILE_OPEN, FILE_DELETE, FILE_RESTORE };
+enum FileCmd : int8_t { FILE_OPEN, FILE_DELETE, FILE_RESTORE, FILE_WALLPAPER, FILE_PROPS };   // P-.39: the last two
 
 struct Action {
     Act kind = ACT_NONE;
@@ -233,6 +238,7 @@ inline bool menuEnabled(uint8_t id, bool minimized) {
     switch (id) {
         case MI_REFRESH: case MI_PROPS: case MI_CLOSE: case MI_SHOW_DESKTOP: case MI_TASKMGR: return true;
         case MI_FILE_OPEN: case MI_FILE_DELETE: case MI_FILE_RESTORE: case MI_ICON_OPEN: return true;
+        case MI_FILE_WALLPAPER: case MI_FILE_PROPS: case MI_ICON_PROPS: case MI_BAR_PROPS: return true;   // P-.39
         case MI_BIN_EMPTY: return !minimized;   // the Recycle Bin's menu: [minimized] = it is empty
         case MI_RESTORE: return minimized;
         case MI_MIN:     return !minimized;
@@ -272,6 +278,11 @@ inline Action menuChoose(const Scene& s, int i) {
         case MI_FILE_OPEN:    return act(ACT_FILE, XPCore::PROG_EXPLORER, FILE_OPEN);
         case MI_FILE_DELETE:  return act(ACT_FILE, XPCore::PROG_EXPLORER, FILE_DELETE);
         case MI_FILE_RESTORE: return act(ACT_FILE, XPCore::PROG_EXPLORER, FILE_RESTORE);
+        case MI_FILE_WALLPAPER: return act(ACT_FILE, XPCore::PROG_EXPLORER, FILE_WALLPAPER);   // P-2026-11-29.39
+        case MI_FILE_PROPS:   return act(ACT_FILE, XPCore::PROG_EXPLORER, FILE_PROPS);
+        case MI_ICON_PROPS:   // a program icon / the Recycle Bin (Props::K_PROGRAM 3 / K_BIN 4)
+            return s.menuProg == XPCore::kDeskTrash ? act(ACT_PROPS, XPCore::PROG_NONE, 4) : act(ACT_PROPS, s.menuProg, 3);
+        case MI_BAR_PROPS:    return act(ACT_PROPS, XPCore::PROG_NONE, 5);                     // Props::K_TASKBAR
         case MI_ICON_OPEN:    // = a double click on the icon
             return s.menuProg == XPCore::kDeskTrash ? act(ACT_OPEN, XPCore::PROG_EXPLORER, kPlaceTrash)
                                                     : act(ACT_OPEN, s.menuProg);
@@ -350,7 +361,8 @@ inline bool deviceWindow(int p) {
         || p == XPCore::PROG_DISPLAY || p == XPCore::PROG_CALC || p == XPCore::PROG_EXPLORER
         || p == XPCore::PROG_ADDREMOVE || p == XPCore::PROG_CONTROL || p == XPCore::PROG_REGION
         || p == XPCore::PROG_AGENTCARDS || p == XPCore::PROG_SOL || p == XPCore::PROG_NOTE
-        || p == XPCore::PROG_PHOTO;   // P-2026-11-29.36: the Picture Viewer's buttons
+        || p == XPCore::PROG_PHOTO    // P-2026-11-29.36: the Picture Viewer's buttons
+        || p == XPCore::PROG_PROPS;   // P-2026-11-29.39
 }
 inline Action inside(const Scene& s, int x, int y, bool right, bool dbl = false) {
     if (y < 22 || y >= kBarY) return Action();
@@ -442,7 +454,8 @@ inline Action leftClick(const Scene& s, int x, int y, bool dbl) {
         if (x < kStartRight) return act(ACT_START);
         for (int i = 0; i < XPCore::slotsFor(s.bar.trayWeather); i++)
             if (s.bar.prog[i] >= 0 && hotRect((int8_t)i).has(x, y)) return act(ACT_TASKBAR, s.bar.prog[i]);
-        if (s.bar.trayWeather && x >= kTrayIconX0 && x < kTrayIconX1) return act(ACT_OPEN, XPCore::PROG_WEATHER);
+        if (s.bar.trayWeather && x >= XPCore::trayX(true) && x < XPCore::trayX(true) + 20)
+            return act(ACT_OPEN, XPCore::PROG_WEATHER);
         if (x >= trayClockX(s.bar.trayWeather)) return act(ACT_OPEN, XPCore::PROG_CLOCK);
         return Action();
     }

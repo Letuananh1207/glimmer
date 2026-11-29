@@ -37,6 +37,11 @@ enum Icon : uint8_t { ICON_NONE, ICON_CLAWD, ICON_PHOTO, ICON_WEATHER, ICON_CLOC
 inline bool colorIcon(Icon i) { return i >= ICON_TASKMGR; }
 // The Explorer window's icon follows the place it shows (Máy tính / Ảnh của tôi / Thùng rác); its channel sets it.
 inline Icon& explorerIcon() { static Icon i = ICON_COMPUTER; return i; }
+// P-2026-11-29.39: the Thuộc tính window shows one object — its icon and title follow it (its channel sets them).
+inline Icon& propsIcon() { static Icon i = ICON_PICTURES; return i; }
+inline char* propsTitle() { static char t[40] = "Thuộc tính"; return t; }
+// P-2026-11-29.39 (XP-Prop-Taskbar): Hiện đồng hồ — the tray clock shows (setting showClock; main.cpp keeps it).
+inline bool& trayClock() { static bool on = true; return on; }
 
 // Which button a channel presses (by kChannels[] name). Attention cards are
 // Claude windows (their button lights orange instead when the card needs you).
@@ -51,7 +56,7 @@ inline Btn buttonFor(const char* name) {
     // P-2026-11-28.28–.32: system / Giải trí windows — their own taskbar button (no legacy Btn).
     if (!strcmp(name, "TaskMgr") || !strcmp(name, "Display") || !strcmp(name, "Calc") || !strcmp(name, "Explorer")
         || !strcmp(name, "AddRemove") || !strcmp(name, "Control") || !strcmp(name, "Region")
-        || !strcmp(name, "Sol") || !strcmp(name, "Note"))
+        || !strcmp(name, "Sol") || !strcmp(name, "Note") || !strcmp(name, "Props"))
         return BTN_NONE;
     return BTN_CLAUDE;   // Attention, Agents, Claude, Codex, AI, Trend, Setup
 }
@@ -67,6 +72,7 @@ inline Icon iconFor(const char* name) {
     if (name && !strcmp(name, "AgentCards")) return ICON_CLAWD;
     if (name && !strcmp(name, "Sol")) return ICON_SOL;    // P-2026-11-29.35
     if (name && !strcmp(name, "Note")) return ICON_NOTE;
+    if (name && !strcmp(name, "Props")) return propsIcon();   // P-2026-11-29.39
     if (name && (!strcmp(name, "TaskMgr") || !strcmp(name, "Display") || !strcmp(name, "Calc")
                  || !strcmp(name, "Explorer"))) {
         if (!strcmp(name, "TaskMgr")) return ICON_TASKMGR;
@@ -112,6 +118,7 @@ enum Prog : int8_t {
     PROG_AGENTCARDS,                              // Thẻ agent, system
     PROG_SOL,                                     // Xếp bài, skill Giải trí `fun` (P-2026-11-29.35)
     PROG_NOTE,                                    // Ghi chú, skill Giải trí `fun`
+    PROG_PROPS,                                   // Thuộc tính <tên>, system (P-2026-11-29.39)
     PROG_COUNT
 };
 static_assert(PROG_COUNT <= 32, "Control::Windows::minMask holds one bit per program");
@@ -119,7 +126,8 @@ inline const char* progName(int p) {
     static const char* const kName[PROG_COUNT] = {"Claude", "Codex", "AI", "Trend", "Agents",
                                                   "Photo", "Weather", "Forecast", "Clock", "Info", "Mines",
                                                   "TaskMgr", "Display", "Calc", "Explorer",
-                                                  "AddRemove", "Control", "Region", "AgentCards", "Sol", "Note"};
+                                                  "AddRemove", "Control", "Region", "AgentCards", "Sol", "Note",
+                                                  "Props"};
     return p >= 0 && p < PROG_COUNT ? kName[p] : nullptr;
 }
 // kChannels[] name → program (case-insensitive like /api/channel); PROG_NONE
@@ -151,6 +159,7 @@ inline Icon progIcon(int p) {
         case PROG_REGION:                   return ICON_GLOBE;
         case PROG_SOL:                      return ICON_SOL;
         case PROG_NOTE:                     return ICON_NOTE;
+        case PROG_PROPS:                    return propsIcon();
         case PROG_NONE:                     return ICON_NONE;
         default:                            return ICON_CLAWD;
     }
@@ -192,9 +201,15 @@ struct BarState {
 // ── Tray (P-2026-11-26.15, XP-Desk-Tray): x 196–239 with the clock; with the
 // weather skill on it grows 20 px left (x 176) for the weather icon 16×14 at
 // (180, 220), and the taskbar keeps only 3 window buttons (x 71 / 101 / 131).
-constexpr int kTrayX = 196, kTrayXWeather = 176;
-constexpr int kTrayIconX = 180, kTrayIconY = 220;
-inline int trayX(bool weather) { return weather ? kTrayXWeather : kTrayX; }
+// P-2026-11-29.39: Hiện đồng hồ off → the tray loses the clock's 43 px (the window buttons keep their place); with
+// nothing in it, a 4-px stub.
+constexpr int kTrayX = 196, kTrayXWeather = 176, kTrayClockW = 43;
+constexpr int kTrayIconY = 220;
+inline int trayX(bool weather) {
+    if (trayClock()) return weather ? kTrayXWeather : kTrayX;
+    return weather ? kTrayXWeather + kTrayClockW : 236;
+}
+inline int trayIconX(bool weather) { return trayX(weather) + 4; }   // the weather icon 16×14
 inline int slotsFor(bool weather) { return weather ? 3 : kSlots; }
 
 // Slots from the open windows [open] (opening order, [n] of them): the last
@@ -270,6 +285,7 @@ inline WinFrame frameOf(const char* name) {
         {"Note", {"Ghi chú", ICON_NOTE, false}},
     };
     for (const Row& r : kRows) if (name && !strcmp(r.name, name)) return r.f;
+    if (name && !strcmp(name, "Props")) return {propsTitle(), propsIcon(), false};   // P-2026-11-29.39
     if (name && !strcmp(name, "Explorer")) {                         // the place it shows
         const Icon i = explorerIcon();
         return {i == ICON_PICTURES ? "Ảnh của tôi" : i == ICON_COMPUTER ? "Máy tính" : "Thùng rác", i, true};
@@ -384,7 +400,7 @@ inline void noteRecent(int8_t recent[kRecentN], int p) {
     if (p == PROG_FORECAST) p = PROG_WEATHER;
     // System windows are not in Start's list; Máy tính bỏ túi is, as every program (P-2026-11-29.33).
     if (p < 0 || p == PROG_CLAUDE || p == PROG_CODEX || p == PROG_INFO || p == PROG_TASKMGR || p == PROG_DISPLAY
-        || (p >= PROG_EXPLORER && p <= PROG_AGENTCARDS)) return;
+        || (p >= PROG_EXPLORER && p <= PROG_AGENTCARDS) || p == PROG_PROPS) return;
     int k = kRecentN - 1;
     for (int i = 0; i < kRecentN; i++) if (recent[i] == p) { k = i; break; }
     for (; k > 0; k--) recent[k] = recent[k - 1];

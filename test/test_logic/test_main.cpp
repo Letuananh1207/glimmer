@@ -27,6 +27,7 @@
 #include "display_core.h"
 #include "calc_core.h"
 #include "explorer_core.h"
+#include "props_core.h"
 #include "cpl_core.h"
 #include "sol_core.h"
 #include "note_core.h"
@@ -1693,6 +1694,69 @@ void test_menu_bar() {
     TEST_ASSERT_EQUAL(Drop::L_EXIT, a.arg);
 }
 
+// P-2026-11-29.39 XP-Prop: the Thuộc tính window, Hiện đồng hồ (the tray), Đặt làm hình nền in Display Properties.
+void test_props() {
+    using namespace Props;
+    char b[40];
+    sizeLong(32768, b, sizeof(b));    TEST_ASSERT_EQUAL_STRING("32 KB (32.768 byte)", b);
+    sizeLong(1234567, b, sizeof(b));  TEST_ASSERT_EQUAL_STRING("1206 KB (1.234.567 byte)", b);
+    sizeLong(512, b, sizeof(b));      TEST_ASSERT_EQUAL_STRING("1 KB (512 byte)", b);
+    deletedLong(1, 5, 5, 13 * 60 + 40, 29, 11, b, sizeof(b));  TEST_ASSERT_EQUAL_STRING("Hôm nay, 13:40", b);
+    deletedLong(1, 4, 5, 9 * 60 + 5, 28, 11, b, sizeof(b));    TEST_ASSERT_EQUAL_STRING("28/11, 09:05", b);
+    deletedLong(0, 0, 0, 0, 1, 1, b, sizeof(b));                TEST_ASSERT_EQUAL_STRING("--", b);
+    binText(2, 61 * 1024, b, sizeof(b));                        TEST_ASSERT_EQUAL_STRING("2 mục · 61 KB", b);
+    // Buttons: OK / Hủy always, Áp dụng only with a change; Thêm / gỡ... on a program; ☐ Hiện đồng hồ on the taskbar.
+    View p = photo(2);
+    TEST_ASSERT_EQUAL(HIT_OK, hitAt(p, true, 60, 195));
+    TEST_ASSERT_EQUAL(HIT_CANCEL, hitAt(p, true, 120, 195));
+    TEST_ASSERT_EQUAL(HIT_NONE, hitAt(p, true, 180, 195));           // Áp dụng: nothing changed
+    TEST_ASSERT_EQUAL(HIT_NONE, hitAt(p, true, 150, 160));
+    TEST_ASSERT_EQUAL(HIT_ADDREMOVE, hitAt(program(XPCore::PROG_CLAUDE), true, 150, 160));
+    View t = taskbar(true);
+    TEST_ASSERT_FALSE(dirty(t, true));
+    TEST_ASSERT_EQUAL(HIT_CLOCK, hitAt(t, true, 60, 165));          // the box or its label
+    t.clock = false;
+    TEST_ASSERT_TRUE(dirty(t, true));
+    TEST_ASSERT_EQUAL(HIT_APPLY, hitAt(t, true, 180, 195));
+    TEST_ASSERT_FALSE(dirty(p, false));                              // only the taskbar changes anything
+    // Hiện đồng hồ off: the tray loses the clock (43 px), the window buttons keep their place.
+    TEST_ASSERT_EQUAL(196, XPCore::trayX(false));
+    XPCore::trayClock() = false;
+    TEST_ASSERT_EQUAL(219, XPCore::trayX(true));
+    TEST_ASSERT_EQUAL(223, XPCore::trayIconX(true));
+    TEST_ASSERT_EQUAL(236, XPCore::trayX(false));
+    TEST_ASSERT_EQUAL(3, XPCore::slotsFor(true));
+    InputCore::Scene s;
+    s.bar.trayWeather = true;
+    TEST_ASSERT_EQUAL(InputCore::ACT_OPEN, InputCore::leftClick(s, 225, 225, false).kind);   // the weather icon
+    TEST_ASSERT_EQUAL(XPCore::PROG_WEATHER, InputCore::leftClick(s, 225, 225, false).prog);
+    TEST_ASSERT_NOT_EQUAL(XPCore::PROG_CLOCK, InputCore::leftClick(s, 239, 225, false).prog);   // no clock to open
+    XPCore::trayClock() = true;
+    TEST_ASSERT_EQUAL(XPCore::PROG_CLOCK, InputCore::leftClick(s, 220, 225, false).prog);
+    // Menus: Thuộc tính of an icon / Thùng rác / the taskbar → the window with that object.
+    s.menu = XPCore::MENU_ICON_PROG;
+    s.menuProg = XPCore::PROG_CODEX;
+    s.menuX = 40; s.menuY = 40;
+    InputCore::Action a = InputCore::leftClick(s, 60, 40 + 2 + 4 * 17 + 2 * 7 + 8, false);
+    TEST_ASSERT_EQUAL(InputCore::ACT_PROPS, a.kind);
+    TEST_ASSERT_EQUAL(K_PROGRAM, a.arg);
+    TEST_ASSERT_EQUAL(XPCore::PROG_CODEX, a.prog);
+    s.menu = XPCore::MENU_TASKBAR;
+    s.menuX = 70; s.menuY = 40;
+    a = InputCore::leftClick(s, 100, 40 + 2 + 7 * 17 + 3 * 7 + 8, false);
+    TEST_ASSERT_EQUAL(InputCore::ACT_PROPS, a.kind);
+    TEST_ASSERT_EQUAL(K_TASKBAR, a.arg);
+    // Display Properties › Màn nền: with a photo in the middle saved, row 3 = "<tệp> (giữa)" (mode 3).
+    TEST_ASSERT_EQUAL(3, DisplayCore::wallRows(false, true));
+    TEST_ASSERT_EQUAL(3, DisplayCore::wallOfRow(2, true));
+    TEST_ASSERT_EQUAL(2, DisplayCore::wallOfRow(2, false));
+    TEST_ASSERT_EQUAL(2, DisplayCore::rowOfWall(3));
+    DisplayCore::View dv;
+    DisplayCore::Saved sv{3, 0, 80, true, true};
+    TEST_ASSERT_EQUAL(3, DisplayCore::hitAt(dv, sv, false, 120, 63 + 2 * 16 + 4).value);
+    TEST_ASSERT_EQUAL(1, DisplayCore::hitAt(dv, sv, false, 120, 63 + 16 + 4).value);
+}
+
 // P-2026-11-29.37 XP-Drop: every menu bar's drop-downs — place, rows, the window's state, mouse and keys.
 void test_drop_menus() {
     using namespace Drop;
@@ -2274,21 +2338,21 @@ void test_file_menus() {
     TEST_ASSERT_EQUAL(ACT_INSIDE, a.kind);
     TEST_ASSERT_EQUAL(1, a.arg);
     TEST_ASSERT_EQUAL(40, a.x);
-    // The photo menu: Mở · Đặt làm hình nền (dim) · — · Xoá · — · Thuộc tính (dim).
+    // The photo menu: Mở · Đặt làm hình nền · — · Xoá · — · Thuộc tính (P-2026-11-29.39: all lit).
     s.menu = XPCore::MENU_FILE_PHOTO;
     s.menuX = 97; s.menuY = 100;
     a = leftClick(s, 120, 100 + 2 + 8, false);
     TEST_ASSERT_EQUAL(ACT_FILE, a.kind);
     TEST_ASSERT_EQUAL(FILE_OPEN, a.arg);
-    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(s, 120, 100 + 2 + 17 + 8, false).kind);           // dim
+    TEST_ASSERT_EQUAL(FILE_WALLPAPER, leftClick(s, 120, 100 + 2 + 17 + 8, false).arg);
     a = leftClick(s, 120, 100 + 2 + 2 * 17 + 7 + 8, false);
     TEST_ASSERT_EQUAL(FILE_DELETE, a.arg);
-    TEST_ASSERT_EQUAL(ACT_NONE, leftClick(s, 120, 100 + 2 + 3 * 17 + 2 * 7 + 8, false).kind); // Thuộc tính: dim
+    TEST_ASSERT_EQUAL(FILE_PROPS, leftClick(s, 120, 100 + 2 + 3 * 17 + 2 * 7 + 8, false).arg);
     TEST_ASSERT_EQUAL(ACT_MENU_CLOSE, leftClick(s, 20, 60, false).kind);
-    // Keys: Mở → Xoá (dim skipped) → Mở.
+    // Keys: Mở → Đặt làm hình nền → … → Thuộc tính → Mở.
     s.hover = 0;
-    TEST_ASSERT_EQUAL(2, keyAction(s, KEY_DOWN, 0, false).arg);
-    s.hover = 2;
+    TEST_ASSERT_EQUAL(1, keyAction(s, KEY_DOWN, 0, false).arg);
+    s.hover = 3;
     TEST_ASSERT_EQUAL(0, keyAction(s, KEY_DOWN, 0, false).arg);
     // Thùng rác: Khôi phục · — · Cắt (dim) · — · Xoá · — · Thuộc tính (dim).
     s.menu = XPCore::MENU_FILE_TRASH;
@@ -3333,6 +3397,7 @@ int main(int, char**) {
     RUN_TEST(test_calc_core);
     RUN_TEST(test_explorer_core);
     RUN_TEST(test_drop_menus);
+    RUN_TEST(test_props);
     RUN_TEST(test_input_mouse_packets);
     RUN_TEST(test_input_double_click);
     RUN_TEST(test_input_desktop_and_taskbar);
