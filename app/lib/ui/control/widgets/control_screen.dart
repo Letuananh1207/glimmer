@@ -15,6 +15,7 @@ import 'hold_card_panel.dart';
 import 'key_pad.dart';
 import 'power_button.dart';
 import 'trackpad.dart';
+import 'typing_strip.dart';
 
 /// Điều khiển (tab 1, screen_specs §8, design 2026-11-27.10): the app is the computer's mouse, keyboard and power
 /// button, the device its screen (R-DK-17…22). Đầu màn + `PowerButton`; thanh báo (firmware chưa có chuột /
@@ -101,10 +102,29 @@ class ControlScreen extends StatelessWidget {
                 onLeft: () => unawaited(_click(context, vm)),
                 onRight: () => unawaited(vm.clickRight()),
               ),
-              KeyPad(enabled: pointer, programKeys: vm.programKeys, onKey: (k) => unawaited(vm.pressKey(k))),
+              KeyPad(
+                enabled: pointer,
+                programKeys: vm.programKeys,
+                onKey: (k) => unawaited(vm.pressKey(k)),
+                keyboard: vm.typing
+                    ? KeyboardKey.typing
+                    : (vm.textReady ? KeyboardKey.ready : KeyboardKey.locked),
+                onKeyboard: vm.toggleKeyboard,
+              ),
               _bottomRow(context, l, vm, enabled: rowOn && settled),
             ],
           ),
+          if (vm.typing)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: TypingStrip(
+                sent: vm.sentText,
+                onChanged: (before, after) => unawaited(vm.typed(before, after)),
+                onDone: vm.closeKeyboard,
+              ),
+            ),
           if (failed != null)
             Positioned(
               left: _snackSide,

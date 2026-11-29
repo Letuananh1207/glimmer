@@ -11,6 +11,7 @@ import '../../../domain/models/device_state.dart';
 import '../../../domain/rules/board_rules.dart';
 import '../../../domain/rules/control_rules.dart' as rules;
 import '../../../domain/rules/cursor_rules.dart';
+import '../../../domain/rules/typing_rules.dart';
 import '../../../domain/use_cases/control_device_use_case.dart';
 import '../../../utils/result.dart';
 import '../../../utils/safe_notifier.dart';
@@ -136,6 +137,18 @@ class ControlViewModel extends ChangeNotifier with SafeNotifier {
     return p != null && p.taskMgr && p.explorer;
   }
 
+  /// R-DK-34: the device understands text (`input.stage` ≥ 6); else the Bàn phím key is dim "cần cập nhật".
+  bool get textReady => _control.textInput;
+
+  bool _typing = false;
+  String _sent = '';
+
+  /// R-DK-34: the phone's keyboard is up (TypingStrip shown) — only while the pointer works.
+  bool get typing => _typing && pointerUsable && textReady;
+
+  /// The end of what was sent (the ĐÃ GỬI box).
+  String get sentText => _sent;
+
   // ── the device's state ──
 
   void _onDevice() {
@@ -209,6 +222,41 @@ class ControlViewModel extends ChangeNotifier with SafeNotifier {
   Future<void> pressKey(ControlKey key) async {
     if (!pointerUsable || (key.needsPrograms && !programKeys)) return;
     await _control.key(key);
+    _syncSoon();
+  }
+
+  /// R-DK-34: the Bàn phím key — opens the phone's keyboard, or closes it.
+  void toggleKeyboard() {
+    if (typing) return closeKeyboard();
+    if (!pointerUsable || !textReady) return;
+    _typing = true;
+    _sent = '';
+    notifyListeners();
+  }
+
+  /// R-DK-34: Xong, or the keyboard went down.
+  void closeKeyboard() {
+    if (!_typing) return;
+    _typing = false;
+    notifyListeners();
+  }
+
+  /// R-DK-34: the hidden field went from [before] to [after] — Backspace for what was taken back, the new letters as
+  /// text, a new line as Enter.
+  Future<void> typed(String before, String after) async {
+    if (!typing) return;
+    final e = diffTyping(before, after);
+    if (e.isEmpty) return;
+    _sent = sentTail(_sent, e);
+    notifyListeners();
+    for (var i = 0; i < e.erase; i++) {
+      await _control.key(ControlKey.backspace);
+    }
+    final lines = e.insert.split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      if (i > 0) await _control.key(ControlKey.enter);
+      if (lines[i].isNotEmpty) await _control.text(lines[i]);
+    }
     _syncSoon();
   }
 

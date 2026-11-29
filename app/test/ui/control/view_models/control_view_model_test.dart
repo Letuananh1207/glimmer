@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glimmer_app/domain/models/control.dart';
 import 'package:glimmer_app/domain/models/cursor.dart';
@@ -131,5 +133,41 @@ void main() {
     vm = await make(_state());
     expect(rig.api.calls.where((c) => c.method == 'GET' && c.path == '/api/state'), isNotEmpty);
     expect(rig.api.calls.where((c) => c.method == 'GET' && c.path == '/api/settings'), isNotEmpty);
+  });
+
+  test('R-DK-34 the Bàn phím key is locked before input.stage 6', () async {
+    vm = await make(_state());
+    expect(vm.textReady, isFalse);
+    vm.toggleKeyboard();
+    expect(vm.typing, isFalse);
+    await vm.typed('', 'a');
+    expect(sent(), isEmpty);
+  });
+
+  test('R-DK-34 typing: letters go as G T, a Telex change as Backspace + text, a new line as Enter', () async {
+    vm = await make(_state(stage: 6));
+    expect(vm.textReady, isTrue);
+    vm.toggleKeyboard();
+    expect(vm.typing, isTrue);
+    await vm.typed('', 'co');
+    await vm.typed('co', 'cô');
+    await vm.typed('cô', 'cô\n');
+    final d = sent();
+    expect(d.map((p) => String.fromCharCode(p[1])).join(), 'TTTKKKTTTKKK');
+    expect(utf8.decode(d[0].sublist(6)), 'co');
+    expect(d[3].sublist(5), [0, 10], reason: 'Backspace');
+    expect(utf8.decode(d[6].sublist(6)), 'ô');
+    expect(d[9].sublist(5), [0, 2], reason: 'Enter');
+    expect(vm.sentText, 'cô ');
+    vm.toggleKeyboard();
+    expect(vm.typing, isFalse);
+  });
+
+  test('R-DK-34 the keyboard closes when the pointer stops working', () async {
+    vm = await make(_state(stage: 6));
+    vm.toggleKeyboard();
+    expect(vm.typing, isTrue);
+    await rig.connect(_url, _state(stage: 6, power: 'off'));
+    expect(vm.typing, isFalse);
   });
 }

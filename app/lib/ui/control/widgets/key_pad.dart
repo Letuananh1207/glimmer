@@ -10,17 +10,30 @@ import 'trackpad.dart';
 /// `KeyPad` (§8, design 2026-11-27.10, R-DK-19): lề 12 16 0, 4 hàng cách 8. Phím cao 52 bo 10, mặt gradient
 /// `keyFaceTop` → `keyFaceBottom`, gờ dưới 3 `keyEdge` + viền sáng trên 1 px trắng 6 %, chữ 13/700 ink; đang bấm:
 /// `keyPressed` + bóng trong. Hàng 1: Windows (cờ 4 màu 16) · Alt+Tab · Alt+F4 (rộng 1.2) · Esc. Hàng 2: Tab · Enter
-/// (rộng 1.6) · Chữ (mờ 35 %, "sắp có"). Hàng 3: ← ↑ ↓ →. Hàng 4 (design 2026-11-29.15): Ctrl+Alt+Del (1.45) ·
+/// (rộng 1.6) · Bàn phím (design 2026-11-29.16, R-DK-34: [keyboard] mở / đang gõ / máy cần cập nhật). Hàng 3: ← ↑ ↓ →. Hàng 4 (design 2026-11-29.15): Ctrl+Alt+Del (1.45) ·
 /// Shift+Tab (1.2) · ⌫ Backspace (0.75, icon 22, không chữ) · Delete (1); [programKeys] false (firmware không có
 /// Trình quản lý tác vụ / Explorer) → Ctrl+Alt+Del, Backspace, Delete mờ 35 %, không bấm được. Tổ hợp là phím có sẵn,
 /// một chạm. [held] vẽ phím đó lõm.
+/// The Bàn phím key (R-DK-34): pressable, the phone's keyboard up, or the device too old for text.
+enum KeyboardKey { ready, typing, locked }
+
 class KeyPad extends StatelessWidget {
-  const KeyPad({super.key, required this.enabled, required this.onKey, this.held, this.programKeys = true});
+  const KeyPad({
+    super.key,
+    required this.enabled,
+    required this.onKey,
+    this.held,
+    this.programKeys = true,
+    this.keyboard = KeyboardKey.locked,
+    this.onKeyboard,
+  });
 
   final bool enabled;
   final ValueChanged<ControlKey> onKey;
   final ControlKey? held;
   final bool programKeys;
+  final KeyboardKey keyboard;
+  final VoidCallback? onKeyboard;
 
   static const _rowGap = AppSpace.s;
   static const _wide = 1.2, _enter = 1.6, _ctrlAltDel = 1.45, _backspace = 0.75;
@@ -77,7 +90,7 @@ class KeyPad extends StatelessWidget {
                   ),
                   Expanded(
                     flex: 100,
-                    child: _TextKeySoon(label: l.keyText, soon: l.keyTextSoon, iconSize: _textIcon),
+                    child: _KeyboardCap(state: keyboard, onTap: onKeyboard ?? () {}, iconSize: _textIcon),
                   ),
                 ]),
                 const SizedBox(height: _rowGap),
@@ -170,7 +183,7 @@ class _KeyFace extends StatelessWidget {
   }
 }
 
-const _keyLabel = 13.0, _soonLabel = 10.0;
+const _keyLabel = 13.0;
 
 const _keyText = TextStyle(
   fontFamily: AppFonts.family,
@@ -228,35 +241,60 @@ class _KeyCapState extends State<_KeyCap> {
   );
 }
 
-/// "Chữ" — typing comes later: dim 35 %, keyboard icon + "sắp có" 10 muted, not pressable.
-class _TextKeySoon extends StatelessWidget {
-  const _TextKeySoon({required this.label, required this.soon, required this.iconSize});
+/// Bàn phím (design 2026-11-29.16): keyboard icon 18 + "Bàn phím" 11/700 in a column; typing = pressed, icon
+/// `clawd`; locked = dim 35 %, "cần cập nhật" 11 muted, not pressable.
+class _KeyboardCap extends StatelessWidget {
+  const _KeyboardCap({required this.state, required this.onTap, required this.iconSize});
 
-  final String label, soon;
+  final KeyboardKey state;
+  final VoidCallback onTap;
   final double iconSize;
 
+  static const _label = 11.0;
+
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: '$label · $soon',
-    child: Opacity(
-      opacity: Trackpad.dimOpacity,
-      child: _KeyFace(
-        pressed: false,
-        child: ExcludeSemantics(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.keyboard_outlined, size: iconSize, color: AppColors.ink),
-              Text(
-                soon,
-                style: const TextStyle(fontFamily: AppFonts.family, fontSize: _soonLabel, color: AppColors.muted),
-              ),
-            ],
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final locked = state == KeyboardKey.locked, typing = state == KeyboardKey.typing;
+    final face = _KeyFace(
+      pressed: typing,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.keyboard_outlined, size: iconSize, color: typing ? AppColors.clawd : AppColors.ink),
+          Text(
+            locked ? l.keyKeyboardNeedUpdate : l.keyKeyboard,
+            overflow: TextOverflow.fade,
+            softWrap: false,
+            style: TextStyle(
+              fontFamily: AppFonts.family,
+              fontSize: _label,
+              fontWeight: locked ? FontWeight.w400 : FontWeight.w700,
+              color: locked ? AppColors.muted : AppColors.ink,
+            ),
           ),
-        ),
+        ],
       ),
-    ),
-  );
+    );
+    if (locked) {
+      return Semantics(
+        label: l.keyKeyboardNeedUpdateA11y,
+        child: Opacity(opacity: Trackpad.dimOpacity, child: ExcludeSemantics(child: face)),
+      );
+    }
+    return Semantics(
+      button: true,
+      label: typing ? l.keyKeyboardOpenA11y : l.keyKeyboardA11y,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.lightImpact();
+          onTap();
+        },
+        child: ExcludeSemantics(child: face),
+      ),
+    );
+  }
 }
 
 /// XP's flag, 4 colours in a 16 square (red, green, blue, yellow).

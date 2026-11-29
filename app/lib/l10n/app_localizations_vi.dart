@@ -1956,4 +1956,29 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get keyDeleteA11y => 'Delete — xoá';
+
+  @override
+  String get keyKeyboard => 'Bàn phím';
+
+  @override
+  String get keyKeyboardA11y => 'Bàn phím — gõ chữ vào ô đang mở trên máy';
+
+  @override
+  String get keyKeyboardOpenA11y => 'Bàn phím — đang mở, chạm để đóng';
+
+  @override
+  String get keyKeyboardHint => 'Gõ chữ vào ô đang mở trên máy';
+
+  @override
+  String get keyKeyboardSent => 'ĐÃ GỬI';
+
+  @override
+  String get keyKeyboardDone => 'Xong';
+
+  @override
+  String get keyKeyboardNeedUpdate => 'cần cập nhật';
+
+  @override
+  String get keyKeyboardNeedUpdateA11y =>
+      'Bàn phím — máy cần cập nhật để gõ chữ';
 }

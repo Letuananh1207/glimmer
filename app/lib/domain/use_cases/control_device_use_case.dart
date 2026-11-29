@@ -5,6 +5,7 @@ import '../models/control.dart';
 import '../models/cursor.dart';
 import '../rules/control_rules.dart';
 import '../rules/cursor_rules.dart';
+import '../rules/typing_rules.dart';
 
 /// The app remote (tab Điều khiển): the device is the computer (plan docs/tasks/2026-11-28-thiet-bi-la-may-tinh.md,
 /// R-DK-30…33) — this sends the mouse and keys over UDP, the power button, and the few settings the screen has
@@ -61,6 +62,25 @@ class ControlDeviceUseCase {
     var ok = false;
     for (var i = 0; i < mouseRepeats; i++) {
       ok = await _device.sendCursor(p) || ok;
+    }
+    return ok;
+  }
+
+  /// R-DK-34: the device understands text (`input.stage` ≥ [textStage]).
+  bool get textInput => deviceInput && (_device.state?.inputStage ?? 0) >= textStage;
+
+  /// R-DK-34: [text] to the device as text datagrams (≤ [textChunk] bytes each), [mouseRepeats] copies with one seq.
+  Future<bool> text(String text) async {
+    if (!textInput || text.isEmpty) return false;
+    var ok = true;
+    for (final chunk in textChunks(text)) {
+      _keySeq = (_keySeq + 1) & 0xFFFF;
+      final p = textPacket(_keySeq, chunk);
+      var sent = false;
+      for (var i = 0; i < mouseRepeats; i++) {
+        sent = await _device.sendCursor(p) || sent;
+      }
+      ok = ok && sent;
     }
     return ok;
   }

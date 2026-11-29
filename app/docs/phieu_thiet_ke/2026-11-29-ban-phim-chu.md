@@ -1,6 +1,6 @@
 # Phiếu thiết kế: Bàn phím chữ trong màn Điều khiển
 
-- Trạng thái: chờ thiết kế
+- Trạng thái: đã áp (2026-11-29.16) — app gửi chữ; firmware chưa có ô nhận (Run / Tìm kiếm chưa vẽ), máy giữ input.stage 5 nên phím hiện "cần cập nhật"
 - Đã vẽ: 2026-11-29.16
 - Ngày: 2026-11-29 · Nguồn: phiếu màn thiết bị `docs/phieu_panel/2026-11-29-chay-va-tim-kiem.md` (Chạy... và Tìm kiếm
   cần gõ chữ); yêu cầu người dùng "làm tiếp chương trình XP còn thiếu"

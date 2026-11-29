@@ -2968,13 +2968,13 @@ abstract class AppLocalizations {
   /// **'Phải'**
   String get keyRight;
 
-  /// Phím mở bàn phím chữ (chưa dùng, mờ)
+  /// Không còn dùng từ 2026-11-29.16 (thay bằng keyKeyboard)
   ///
   /// In vi, this message translates to:
   /// **'Chữ'**
   String get keyText;
 
-  /// Dòng phụ dưới phím Chữ
+  /// Không còn dùng từ 2026-11-29.16
   ///
   /// In vi, this message translates to:
   /// **'sắp có'**
@@ -3405,6 +3405,54 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Delete — xoá'**
   String get keyDeleteA11y;
+
+  /// Phím hàng 2 (thay "Chữ · sắp có"): icon bàn phím 18 + chữ 11/700; mở / đóng bàn phím của điện thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'Bàn phím'**
+  String get keyKeyboard;
+
+  /// Nhãn đọc màn hình khi đóng
+  ///
+  /// In vi, this message translates to:
+  /// **'Bàn phím — gõ chữ vào ô đang mở trên máy'**
+  String get keyKeyboardA11y;
+
+  /// Nhãn đọc màn hình khi đang gõ
+  ///
+  /// In vi, this message translates to:
+  /// **'Bàn phím — đang mở, chạm để đóng'**
+  String get keyKeyboardOpenA11y;
+
+  /// Dải trên bàn phím điện thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'Gõ chữ vào ô đang mở trên máy'**
+  String get keyKeyboardHint;
+
+  /// Nhãn ô chữ vừa gửi
+  ///
+  /// In vi, this message translates to:
+  /// **'ĐÃ GỬI'**
+  String get keyKeyboardSent;
+
+  /// Nút đóng bàn phím
+  ///
+  /// In vi, this message translates to:
+  /// **'Xong'**
+  String get keyKeyboardDone;
+
+  /// Chú thích phím mờ khi máy chưa hiểu chữ
+  ///
+  /// In vi, this message translates to:
+  /// **'cần cập nhật'**
+  String get keyKeyboardNeedUpdate;
+
+  /// Nhãn đọc màn hình khi khoá
+  ///
+  /// In vi, this message translates to:
+  /// **'Bàn phím — máy cần cập nhật để gõ chữ'**
+  String get keyKeyboardNeedUpdateA11y;
 }
 
 class _AppLocalizationsDelegate
