@@ -2118,11 +2118,11 @@
   },
   "keyText": "Chữ",
   "@keyText": {
-    "description": "Phím mở bàn phím chữ (chưa dùng, mờ)"
+    "description": "Không còn dùng từ 2026-11-29.16 (thay bằng keyKeyboard)"
   },
   "keyTextSoon": "sắp có",
   "@keyTextSoon": {
-    "description": "Dòng phụ dưới phím Chữ"
+    "description": "Không còn dùng từ 2026-11-29.16"
   },
   "powerOff": "Tắt máy",
   "@powerOff": {
@@ -2455,5 +2455,37 @@
   "keyDeleteA11y": "Delete — xoá",
   "@keyDeleteA11y": {
     "description": "Nhãn đọc màn hình"
+  },
+  "keyKeyboard": "Bàn phím",
+  "@keyKeyboard": {
+    "description": "Phím hàng 2 (thay \"Chữ · sắp có\"): icon bàn phím 18 + chữ 11/700; mở / đóng bàn phím của điện thoại"
+  },
+  "keyKeyboardA11y": "Bàn phím — gõ chữ vào ô đang mở trên máy",
+  "@keyKeyboardA11y": {
+    "description": "Nhãn đọc màn hình khi đóng"
+  },
+  "keyKeyboardOpenA11y": "Bàn phím — đang mở, chạm để đóng",
+  "@keyKeyboardOpenA11y": {
+    "description": "Nhãn đọc màn hình khi đang gõ"
+  },
+  "keyKeyboardHint": "Gõ chữ vào ô đang mở trên máy",
+  "@keyKeyboardHint": {
+    "description": "Dải trên bàn phím điện thoại"
+  },
+  "keyKeyboardSent": "ĐÃ GỬI",
+  "@keyKeyboardSent": {
+    "description": "Nhãn ô chữ vừa gửi"
+  },
+  "keyKeyboardDone": "Xong",
+  "@keyKeyboardDone": {
+    "description": "Nút đóng bàn phím"
+  },
+  "keyKeyboardNeedUpdate": "cần cập nhật",
+  "@keyKeyboardNeedUpdate": {
+    "description": "Chú thích phím mờ khi máy chưa hiểu chữ"
+  },
+  "keyKeyboardNeedUpdateA11y": "Bàn phím — máy cần cập nhật để gõ chữ",
+  "@keyKeyboardNeedUpdateA11y": {
+    "description": "Nhãn đọc màn hình khi khoá"
   }
 }

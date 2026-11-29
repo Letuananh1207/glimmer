@@ -315,7 +315,19 @@ Mỗi màn có một prop `state` trong `source/<Màn>.dc.html` để chọn tr�
 - Gửi: thu nhỏ vùng cắt về 188 × 188, JPEG **baseline**, ≤ 40 KB — quá thì giảm chất lượng dần, chỉ báo `tooBig` khi đã hết bậc.
   Gửi xong app giữ bản sao (làm hình thu nhỏ ở tab Ảnh).
 
-## 8. Điều khiển — `ControlScreen` (Control.png, ControlDragging.png, ControlKeyAlt.png, ControlClickRight.png, ControlPoweringOff.png, ControlOff.png, ControlPoweringOn.png, ControlCard.png, ControlNight.png, ControlBrightness.png, ControlFailed.png, ControlOldFw.png, ControlSetup.png, ControlOffline.png, ControlKeyCtrlAltDel.png, ControlKeysNoProgram.png)
+## 8. Điều khiển — `ControlScreen` (Control.png, ControlDragging.png, ControlKeyAlt.png, ControlClickRight.png, ControlPoweringOff.png, ControlOff.png, ControlPoweringOn.png, ControlCard.png, ControlNight.png, ControlBrightness.png, ControlFailed.png, ControlOldFw.png, ControlSetup.png, ControlOffline.png, ControlKeyCtrlAltDel.png, ControlKeysNoProgram.png, ControlTyping.png, ControlTextOldFw.png)
+
+> **2026-11-29.16 — Bàn phím chữ** (phiếu `app/docs/phieu_thiet_ke/2026-11-29-ban-phim-chu.md`; R-DK-17…21): phím thứ 3 hàng 2 của `KeyPad` (trước là `keyText` mờ "sắp có")
+> thành `keyKeyboard`: cột icon bàn phím 18 + chữ 11/700 ink, cùng kiểu phím. Chạm → mở bàn phím hệ thống của điện thoại
+> (ô nhập ẩn); chạm lại / `keyKeyboardDone` → đóng. Mỗi ký tự (UTF-8, có dấu) gửi xuống ngay; Enter / Backspace / Esc vẫn là
+> phím điều khiển. Prop `state` thêm `typing`, `textOldFw` (cả hai dựng trên `normal`).
+> - **`typing`** (`TypingStrip`, `components.md`): phím `keyKeyboard` kiểu đang bấm, icon `clawd`. Trên bàn phím điện thoại một dải
+>   nền `panel`, kẻ trên 1 `line`, đệm 10 16 12, cách 8: hàng icon bàn phím 16 `clawd` + `keyKeyboardHint` 12 muted + nút chữ
+>   `keyKeyboardDone` 14/700 `clawd` (cao 44); ô cao ≥ 44 bo 10 nền `bg`, đệm 0 12: `keyKeyboardSent` 10 muted + chữ đã gửi 16 ink
+>   (một dòng, dài thì giữ phần cuối) + con trỏ 2×20 `clawd`. Bàn phím trên canvas chỉ là hình minh hoạ bàn phím hệ thống.
+> - **`textOldFw`** (thiết bị chưa báo hiểu chữ): phím mờ 35 %, không bấm được, chú thích `keyKeyboardNeedUpdate` 11 muted, đọc
+>   màn hình `keyKeyboardNeedUpdateA11y`.
+> - Ảnh mọi trạng thái `Control*.png` chụp lại + `ControlTyping.png`, `ControlTextOldFw.png`.
 
 > **2026-11-29.15 — Hàng phím thứ 4: phím XP còn thiếu** (phiếu `app/docs/phieu_thiet_ke/2026-11-28-phim-xp-con-thieu.md`; R-DK-19, R-DK-24, R-DK-25, R-DK-28): `KeyPad` thêm hàng 4
 > ngay dưới hàng mũi tên, cách 8, cùng kiểu phím (cao 52 bo 10, gradient `keyFaceTop` → `keyFaceBottom`, gờ `keyEdge`, chữ 13/700):

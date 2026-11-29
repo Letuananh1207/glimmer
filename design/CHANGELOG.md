@@ -5,6 +5,24 @@ widget và việc cần làm — không ghi đường dẫn file hay cách code.
 
 ---
 
+## 2026-11-29.16 — Gõ chữ vào máy bằng bàn phím điện thoại
+
+- **Điều khiển · `KeyPad`** (`source/Control.dc.html`, `screen_specs.md` §8; ảnh `Control*.png`, 2 ảnh mới):
+  - Phím "Chữ · sắp có" thành phím **Bàn phím**: chạm mở bàn phím của điện thoại, gõ chữ (có dấu) gửi xuống ô đang mở trên
+    máy (Chạy..., Tìm kiếm…); chạm lại / Xong để đóng.
+  - Khi gõ: dải `TypingStrip` trên bàn phím điện thoại — "Gõ chữ vào ô đang mở trên máy", nút Xong, ô "ĐÃ GỬI" hiện chữ vừa gửi.
+  - Máy chưa hiểu chữ: phím mờ "cần cập nhật".
+  - Hiện app: phím mờ "sắp có".
+- **Chuỗi**: 8 khoá mới `keyKeyboard…`; `keyText`, `keyTextSoon` thôi dùng.
+- Phiếu: `app/docs/phieu_thiet_ke/2026-11-29-ban-phim-chu.md`
+- Cần firmware: gói tin chữ (UTF-8, gửi 3 lần cùng seq như phím, vd `'G' 'T' 1 seq len bytes`) và một mức `input.stage` mới
+  trong `/api/state` để app biết thiết bị hiểu chữ (phiếu màn thiết bị `docs/phieu_panel/2026-11-29-chay-va-tim-kiem.md`).
+
+**Việc cần làm trong code:**
+- `KeyPad`: phím Bàn phím mở / đóng bàn phím hệ thống (ô nhập ẩn); mỗi ký tự gửi ngay; Enter / Backspace / Esc vẫn đi như phím
+  điều khiển; khoá + "cần cập nhật" khi thiết bị chưa báo hiểu chữ.
+- `TypingStrip`: dải gợi ý + Xong + ô chữ đã gửi (giữ phần cuối) phía trên bàn phím điện thoại.
+
 ## 2026-11-29.15 — Bàn phím điều khiển thêm Ctrl+Alt+Del, Shift+Tab, Backspace, Delete
 
 - **Điều khiển · `KeyPad`** (`source/Control.dc.html`, `screen_specs.md` §8; ảnh `Control*.png`, 2 ảnh mới):

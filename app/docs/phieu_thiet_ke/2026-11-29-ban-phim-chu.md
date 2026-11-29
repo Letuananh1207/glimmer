@@ -1,6 +1,7 @@
 # Phiếu thiết kế: Bàn phím chữ trong màn Điều khiển
 
 - Trạng thái: chờ thiết kế
+- Đã vẽ: 2026-11-29.16
 - Ngày: 2026-11-29 · Nguồn: phiếu màn thiết bị `docs/phieu_panel/2026-11-29-chay-va-tim-kiem.md` (Chạy... và Tìm kiếm
   cần gõ chữ); yêu cầu người dùng "làm tiếp chương trình XP còn thiếu"
 

@@ -53,10 +53,11 @@
 | `LocationConfirmSheet` | **2026-11-26.9:** bảng dưới xác nhận vị trí: ô tên ≤ 16 ký tự có bộ đếm, khung xem trước dòng trên thiết bị, nút Hủy + nút chính `skillWeather`; kiểu đang gửi / thiết bị không nhận / firmware cũ / sửa tên. |
 | `Trackpad` | **2026-11-27.10:** bàn rê 358 × 280 bo 20 trên, gradient tối, icon chuột mờ giữa; rê = di con trỏ trên thiết bị, chạm nhẹ = click; đang rê viền + vệt mint. `screen_specs.md` §8. |
 | `MouseButtons` | **2026-11-27.10:** hai nút Trái / Phải cao 60 liền dưới bàn rê (bo dưới 20); đang bấm lõm. §8. |
-| `KeyPad` | **2026-11-27.10:** phím vật lý cao 52 bo 10 có gờ dưới: Windows · Alt+Tab · Alt+F4 · Esc / Tab · Enter · Chữ (mờ) / ← ↑ ↓ →. §8. **2026-11-29.15:** thêm hàng 4 Ctrl+Alt+Del · Shift+Tab · ⌫ Backspace · Delete (flex 1.45 / 1.2 / 0.75 / 1). |
+| `KeyPad` | **2026-11-27.10:** phím vật lý cao 52 bo 10 có gờ dưới: Windows · Alt+Tab · Alt+F4 · Esc / Tab · Enter · Chữ (mờ) / ← ↑ ↓ →. §8. **2026-11-29.15:** thêm hàng 4 Ctrl+Alt+Del · Shift+Tab · ⌫ Backspace · Delete (flex 1.45 / 1.2 / 0.75 / 1). **2026-11-29.16:** "Chữ (sắp có)" thành phím **Bàn phím** (mở bàn phím điện thoại). |
 | `PowerButton` | **2026-11-27.10:** nút nguồn tròn 48 góc phải đầu màn: viền mint (bật) / coral (tắt) / vòng quay (đang tắt, đang khởi động); máy tắt → nút "Bật máy" 120 giữa bàn rê. §8. |
 | `LibraryTile` | **2026-11-28.11:** ô ảnh của Kho ảnh — như `PhotoTile`, thêm dấu "trên máy" (ô 22 bo 6, icon tv 14 mint, góc phải dưới) cho 8 ảnh mới nhất, viền mint + nhãn ĐANG CHIẾU cho ảnh thiết bị đang chiếu, phủ vòng xoay khi đang thêm / xoá. Số đo `screen_specs.md` §2. |
 | `PhotoSourceStatus` | **2026-11-28.11:** dòng nguồn ảnh trong thẻ kho — nền `panel2` bo 10, chấm 8 mint (online) / muted (offline, none), chữ 12, bên phải "đang chiếu x/n", dòng phụ lý do khi offline. |
 | `WifiScanEntry` | **2026-11-28.12:** nút lớn "Quét mã trên màn thiết bị" — cao ≥ 64, bo 14, viền `clawd`, nền `clawd` 8 %, ô icon 40 + chữ 15/500 + phụ 12 + chevron. §5. |
 | `ScanViewfinder` | **2026-11-28.12:** khung ngắm 240 bo 12, góc 34 nét 4, phủ ngoài 50 %; màu góc theo trạng thái (ink / mint / coral), vạch quét `clawd`. §10. |
 | `SavedPasswordsSheet` | **2026-11-28.12:** bảng dưới liệt kê mạng có mật khẩu đã nhớ, mỗi dòng nút Quên (hỏi lại trước khi quên). §5. |
+| `TypingStrip` | **2026-11-29.16:** dải trên bàn phím điện thoại khi gõ chữ: gợi ý + nút Xong, ô "ĐÃ GỬI" chữ vừa gửi (giữ phần cuối) + con trỏ. §8. |
