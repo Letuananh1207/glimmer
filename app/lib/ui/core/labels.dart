@@ -59,6 +59,7 @@ extension Labels on AppLocalizations {
         AppErrorKind.cancelled => commonCancel,
         AppErrorKind.videoFormat => videoAddFormatTitle,
         AppErrorKind.videoFull => videoAddFullTitle,
+        AppErrorKind.videoBroken => videoSkipBroken,
         AppErrorKind.other => e.detail,
       };
 }

@@ -116,6 +116,7 @@ tiếp từ nhiệm vụ chưa đánh dấu.
 | Màu, font, giao diện chung       | `themes`, `app_text`, `status_colors`, `labels`      |
 | Skill, gói chức năng (Agent, Nhạc…), skill đang dùng | `skills`, `skill_rules`, `switch_skill_use_case`, `skill_style`, `skill_tile`, `home_shell`, firmware `src/data/skill_core.h` |
 | Ảnh (skill Ảnh): gửi / xoá ảnh, cắt ảnh, bản sao | `photo`, `device_photo`, `photo_rules`, `photo_repository`, `photo_store_service`, `photo_picker_service`, `send_photo_use_case`, firmware `src/data/photos.cpp` |
+| Tab Kho (Ảnh · Video), Kho video, thêm cả thư mục, trình phát | `library`, `library_screen`, `video_tab`, `video_rules`, `video_library_use_case`, `video_playback_use_case`, `video_extract_service` (+ Kotlin `VideoExtractor.kt`), `ui_prefs_repository`, firmware `src/data/media_core.h` |
 | Kho ảnh (app là bộ nhớ, thiết bị trỏ vào lấy): nguồn ảnh, máy chủ ảnh, bộ đệm | `library`, `library_rules`, `photo_library`, `photo_server_service`, `photo_source_use_case`, `photo_source_lifecycle`, firmware `src/data/photo_source_core.h`, `src/data/photos.cpp` |
 | Điều khiển: chuột (con trỏ), bàn phím, nút nguồn (app chỉ gửi chuột / phím; thiết bị tự hiểu) | `cursor`, `cursor_rules`, `trackpad`, `key_pad`, `power_button`, `control_view_model`, `cursor_service`, `control_device_use_case`, firmware `src/data/input_core.h`, `src/data/cursor_core.h`, `src/channels/cursor.cpp`, `src/main.cpp` (`inputTick`, `applyClick`) |
 | Dò mìn, skill Giải trí (`fun`)   | firmware `src/data/mines_core.h` (`Mines::Game`), `src/channels/ch_mines.cpp` |

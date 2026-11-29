@@ -17,14 +17,14 @@
 **App** (`app/`)
 - Bỏ Codex mọi nơi; bỏ tab Skill + luật R-SK-*; bỏ màn Số liệu (`detailsTitle`) và lối vào của nó; các tab Tổng quan
   không còn theo skill (Ảnh, Video luôn có).
-- Tab Kho (Ảnh + Video, "Thêm cả thư mục") — **chờ thiết kế**: phiếu `docs/phieu_thiet_ke/2026-11-29-tab-kho.md`.
+- Tab Kho (Ảnh + Video, "Thêm cả thư mục") — đã áp thiết kế 2026-11-29.19 (phiếu `docs/phieu_thiet_ke/2026-11-29-tab-kho.md`).
 
 ## Nhiệm vụ
 - [x] 1. Firmware: bỏ Codex — pio run + pio test
 - [x] 2. Firmware: Claude chỉ khi có khoá
 - [x] 3. Firmware: bỏ skill + Thêm / gỡ chương trình; CLAUDE.md
 - [x] 4. App: bỏ Codex, bỏ tab Skill + R-SK, bỏ màn Số liệu — check / analyze / test
-- [ ] 5. Phiếu thiết kế tab Kho (app) — phiếu đã soạn, chờ thiết kế; + "Thêm cả thư mục" tầng dữ liệu
+- [x] 5. Tab Kho (app) — thiết kế 2026-11-29.19 đã áp: `LibraryScreen` (Ảnh · Video, R-KHO-1), "Thêm cả thư mục" (R-VD-8), chưa nối máy (R-VD-9)
 - [ ] 6. Nạp máy, thử thật
 
 ## Kiểm tra cuối

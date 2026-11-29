@@ -180,3 +180,14 @@ Bạn chốt 2026-11-29 (kế hoạch `docs/tasks/2026-11-29-thiet-ke-2026-11-29
 | R-VD-5 | Lệnh từ máy (`/v/<key>/cmd?do=play / pause / resume / stop / seek / vol / mute / loop`) và từ app (thanh đang phát, trình phát, thông báo) cùng đổi một trạng thái phát; tua giới hạn trong 0…thời lượng; âm lượng 0…100; hết bài: Lặp lại bật → phát lại từ đầu, tắt → `end` rồi dừng. | Máy gửi `seek&pos=999999` cho video 30 s → 30 s, hết bài | ok |
 | R-VD-6 | Đang phát mà máy không xin khung (kể cả lần hỏi nhẹ `frame?peek=1` mỗi giây khi máy không vẽ: Thư viện, thu nhỏ, menu / thẻ che) quá 5 s → "Máy mất kết nối": tiếng tạm dừng, nút Thử lại (phát tiếp + bảo máy mở Media Player). | Máy tắt nguồn giữa chừng → 5 s sau tiếng dừng | ok |
 | R-VD-7 | Firmware không có `media` trong `/api/state` → nút ▶ mờ + thẻ "Máy cần cập nhật để xem video"; thêm / xoá vẫn dùng được. ▶ trên một dòng → app phát rồi gửi `POST /api/media {play: <mã>}` để máy mở Media Player. | Firmware 0.24 → ▶ mờ | ok |
+| R-VD-8 | **Thêm cả thư mục** (bạn chốt 2026-11-29, thiết kế 2026-11-29.19): lấy mọi video trong thư mục, theo **tên tự nhiên** (Tập 2 trước Tập 10), chép + tách khung **lần lượt**; Huỷ = dừng tập đang làm (bỏ phần dở), **giữ** các tập đã xong; tệp lỗi bỏ qua kèm lý do (định dạng / hỏng / không phải video / hết chỗ); hết chỗ giữa chừng → dừng, các tập còn lại vào danh sách bỏ với lý do hết chỗ. Tập xong hiện ngay đầu danh sách. | Thư mục Tập 1, Tập 10, Tập 2, ghi chú.txt → thêm Tập 1, Tập 2, Tập 10; bỏ "ghi chú.txt — không phải video"; hết chỗ ở Tập 2 → Tập 2, Tập 10 bỏ "hết chỗ" | ok |
+| R-VD-9 | **Chưa nối máy** (app không thấy thiết bị): thẻ coral "Chưa nối máy" + dòng trạng thái chấm coral + ▶ mờ; thêm / xoá vẫn dùng được; "Tìm thiết bị" → Kết nối. | Mất mạng nhà → ▶ mờ, "+ Thêm video" vẫn chạy | ok |
+
+## 12. Tab Kho (Ảnh · Video)
+
+Bạn chốt 2026-11-29 (kế hoạch `docs/tasks/2026-11-29-bo-codex-bo-skill-kho.md`, thiết kế 2026-11-29.19): tab 2 của thanh
+dưới, thay tab Skill; điện thoại là bộ nhớ của máy.
+
+| Mã | Quy tắc | Ví dụ | App |
+| --- | --- | --- | --- |
+| R-KHO-1 | Tab Kho **luôn có** hai mục Ảnh và Video (không theo gói nào); nhớ mục đang chọn giữa các lần mở (lưu trên điện thoại). Lần đầu → Ảnh. | Chọn Video, đóng app, mở lại tab Kho → Video | ok |

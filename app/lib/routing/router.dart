@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/repositories/device/device_repository.dart';
+import '../domain/models/device_photo.dart';
 import 'routes.dart';
 import 'screens.dart';
 
@@ -54,12 +55,12 @@ GoRouter buildRouter(DeviceRepository device) {
           onClose: () => context.pop(),
         ),
       ),
-      // Cắt ảnh: pushed above the tabs by the Ảnh tab (its host, tab Kho, waits for a design — 2026-11-29). Needs the
-      // picked image: opened any other way (restored, deep link) → Điều khiển.
+      // Cắt ảnh: pushed above the tabs by tab Kho's Ảnh. Needs the picked image: opened any other way (restored, deep
+      // link) → Kho.
       GoRoute(
         path: Routes.photoCrop,
         parentNavigatorKey: root,
-        redirect: (_, s) => s.extra is PhotoCropArgs ? null : Routes.control,
+        redirect: (_, s) => s.extra is PhotoCropArgs ? null : Routes.library,
         builder: (context, s) => photoCropScreen(
           s.extra! as PhotoCropArgs,
           onClose: () => context.pop(),
@@ -81,6 +82,16 @@ GoRouter buildRouter(DeviceRepository device) {
                 onUpdateFirmware: () => context.go(Routes.device),
                 onSetupWifi: () => _scanThenWifi(context, Routes.deviceWifi),
                 onOpenSettings: () => context.go(Routes.settings),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: Routes.library,
+            pageBuilder: (context, s) => _tab(
+              s,
+              libraryScreen(
+                onCropPhoto: (args) => context.push<PhotoPixels>(Routes.photoCrop, extra: args),
+                onUpdateFirmware: () => context.go(Routes.device),
               ),
             ),
           ),

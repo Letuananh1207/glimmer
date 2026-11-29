@@ -110,3 +110,50 @@ String clockText(int ms) {
 /// "12 MB" / "840 KB" (a row's size, the free space).
 String sizeText(int bytes) =>
     bytes >= 1024 * 1024 ? '${(bytes / (1024 * 1024)).toStringAsFixed(bytes >= 10 * 1024 * 1024 ? 0 : 1)} MB' : '${(bytes / 1024).ceil()} KB';
+
+/// R-VD-8: natural name order — runs of digits compare as numbers ("Tập 2" before "Tập 10"), the rest without case;
+/// equal → the plain text.
+int naturalCompare(String a, String b) {
+  final ta = _chunks.allMatches(a).map((m) => m[0]!).toList();
+  final tb = _chunks.allMatches(b).map((m) => m[0]!).toList();
+  for (var i = 0; i < ta.length && i < tb.length; i++) {
+    final x = ta[i], y = tb[i];
+    final dx = _digit.hasMatch(x), dy = _digit.hasMatch(y);
+    final int c;
+    if (dx && dy) {
+      final nx = x.replaceFirst(RegExp('^0+(?=.)'), ''), ny = y.replaceFirst(RegExp('^0+(?=.)'), '');
+      c = nx.length != ny.length ? nx.length.compareTo(ny.length) : nx.compareTo(ny);
+    } else {
+      c = x.toLowerCase().compareTo(y.toLowerCase());
+    }
+    if (c != 0) return c;
+  }
+  final c = ta.length.compareTo(tb.length);
+  return c != 0 ? c : a.compareTo(b);
+}
+
+final _chunks = RegExp(r'\d+|\D+');
+final _digit = RegExp(r'^\d');
+
+/// R-VD-8: [items] in natural order of [name].
+List<T> naturalSorted<T>(Iterable<T> items, String Function(T) name) =>
+    [...items]..sort((a, b) => naturalCompare(name(a), name(b)));
+
+/// Extensions taken as video when the folder does not say a MIME type.
+const _videoExt = {'mp4', 'm4v', 'mkv', 'mov', 'webm', '3gp', 'avi', 'ts', 'mpg', 'mpeg', 'wmv', 'flv'};
+
+/// R-VD-8: a file of the folder is a video by its MIME type (`video/…`), else by its extension when the type is
+/// unknown / generic.
+bool isVideoFile(String name, String? mime) {
+  final m = (mime ?? '').toLowerCase();
+  if (m.startsWith('video/')) return true;
+  if (m.isNotEmpty && m != 'application/octet-stream') return false;
+  final dot = name.lastIndexOf('.');
+  return dot > 0 && _videoExt.contains(name.substring(dot + 1).toLowerCase());
+}
+
+/// A file's title in the store: its name without the extension (as "+ Thêm video" names it).
+String videoTitleOf(String fileName) {
+  final dot = fileName.lastIndexOf('.');
+  return dot > 0 ? fileName.substring(0, dot) : fileName;
+}

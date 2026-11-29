@@ -1,11 +1,16 @@
 package io.github.letuananh1207.glimmer_app
 
+import android.app.Activity
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.media.MediaMetadataRetriever
+import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -30,12 +35,24 @@ import java.util.concurrent.ConcurrentHashMap
  *                                        invokeMethod("progress", {job, pct}) on the main thread
  *   cancel {job}
  *   space                             → bytes free where the app keeps its files
+ *   pickFolder                        → {name, files: [{uri, name, mime}]} | null (Thêm cả thư mục, R-VD-8: Android's
+ *                                        folder picker, ACTION_OPEN_DOCUMENT_TREE — no permission; files right in it)
+ *   copy {uri, dir, job}              → the copy's path (dir/src.<ext>) | error "full" / "broken" / "cancelled"
  * Files in [dir]: thumb.jpg (192×144, the frame at 1 s), frames.bin (the JPEGs one after another), frames.idx
  * (uint32 LE: each frame's start, then the file's length).
  */
-class VideoExtractor(private val channel: MethodChannel, private val store: File) : MethodChannel.MethodCallHandler {
+class VideoExtractor(
+    private val channel: MethodChannel,
+    private val store: File,
+    private val activity: Activity,
+) : MethodChannel.MethodCallHandler {
     private val main = Handler(Looper.getMainLooper())
     private val cancelled = ConcurrentHashMap<String, Boolean>()
+    private var pendingFolder: MethodChannel.Result? = null
+
+    companion object {
+        const val PICK_FOLDER = 0x6c69
+    }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
@@ -51,6 +68,8 @@ class VideoExtractor(private val channel: MethodChannel, private val store: File
                         Pair(true, extract(job, call.argument<String>("src")!!, File(call.argument<String>("dir")!!)))
                     } catch (e: Cancelled) {
                         Pair(false, "cancelled")
+                    } catch (e: Broken) {
+                        Pair(false, if (isNoSpace(e.cause)) "full" else "broken")
                     } catch (e: java.io.IOException) {
                         Pair(false, if ((e.message ?: "").contains("ENOSPC") || (e.message ?: "").contains("space")) "full" else "format")
                     } catch (e: Exception) {
@@ -63,11 +82,110 @@ class VideoExtractor(private val channel: MethodChannel, private val store: File
             "cancel" -> { cancelled[call.argument<String>("job")!!] = true; result.success(null) }
             // The phone's free space where the store is (Kho video's "Điện thoại còn trống …").
             "space" -> result.success(android.os.StatFs(store.path).availableBytes)
+            "pickFolder" -> {
+                if (pendingFolder != null) { result.error("busy", null, null); return }
+                pendingFolder = result
+                try {
+                    @Suppress("DEPRECATION")
+                    activity.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_FOLDER)
+                } catch (e: Exception) {
+                    pendingFolder = null
+                    result.success(null)
+                }
+            }
+            "copy" -> {
+                val job = call.argument<String>("job") ?: ""
+                Thread {
+                    val (ok, value) = try {
+                        Pair(true, copy(job, Uri.parse(call.argument<String>("uri")!!), File(call.argument<String>("dir")!!)))
+                    } catch (e: Cancelled) {
+                        Pair(false, "cancelled")
+                    } catch (e: Exception) {
+                        Pair(false, if (isNoSpace(e)) "full" else "broken")
+                    }
+                    main.post { if (ok) result.success(value) else result.error(value, null, null) }
+                }.start()
+            }
             else -> result.notImplemented()
         }
     }
 
+    /** MainActivity hands over its activity results: true = it was the folder picker's. */
+    fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+        if (requestCode != PICK_FOLDER) return false
+        val r = pendingFolder ?: return true
+        pendingFolder = null
+        val tree = data?.data
+        if (resultCode != Activity.RESULT_OK || tree == null) { r.success(null); return true }
+        Thread {
+            val out = try { listTree(tree) } catch (e: Exception) { null }
+            main.post { r.success(out) }
+        }.start()
+        return true
+    }
+
+    // The files right in the picked folder (sub-folders left out); Dart sorts them and tells videos from the rest.
+    private fun listTree(tree: Uri): Map<String, Any> {
+        val resolver = activity.contentResolver
+        val rootId = DocumentsContract.getTreeDocumentId(tree)
+        val name = resolver.query(
+            DocumentsContract.buildDocumentUriUsingTree(tree, rootId),
+            arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null,
+        )?.use { if (it.moveToFirst()) it.getString(0) else null } ?: ""
+        val files = mutableListOf<Map<String, String?>>()
+        resolver.query(
+            DocumentsContract.buildChildDocumentsUriUsingTree(tree, rootId),
+            arrayOf(
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE,
+            ), null, null, null,
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val mime = c.getString(2)
+                if (mime == DocumentsContract.Document.MIME_TYPE_DIR) continue
+                files.add(mapOf(
+                    "uri" to DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0)).toString(),
+                    "name" to (c.getString(1) ?: ""),
+                    "mime" to mime,
+                ))
+            }
+        }
+        return mapOf("name" to name, "files" to files)
+    }
+
+    // A folder's document copied into the store's folder as src.<its extension>; Huỷ ([job]) between chunks.
+    private fun copy(job: String, uri: Uri, dir: File): String {
+        val resolver = activity.contentResolver
+        val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: ""
+        val ext = name.substringAfterLast('.', "mp4").lowercase().let { if (it.isEmpty() || it.length > 5) "mp4" else it }
+        dir.mkdirs()
+        val to = File(dir, "src.$ext")
+        val input = resolver.openInputStream(uri) ?: throw java.io.IOException("cannot open")
+        input.use { inp ->
+            FileOutputStream(to).use { out ->
+                val buf = ByteArray(256 * 1024)
+                while (true) {
+                    val n = inp.read(buf)
+                    if (n < 0) break
+                    out.write(buf, 0, n)
+                    if (job.isNotEmpty() && cancelled[job] == true) { cancelled.remove(job); throw Cancelled() }
+                }
+            }
+        }
+        return to.path
+    }
+
+    private fun isNoSpace(e: Throwable?): Boolean {
+        val m = e?.message ?: return false
+        return m.contains("ENOSPC") || m.contains("No space")
+    }
+
     private class Cancelled : Exception()
+
+    /** Frames came out, then the decoder gave up: the file is broken part-way (R-VD-8 "tệp hỏng, không đọc hết"). */
+    private class Broken(cause: Throwable) : Exception(cause)
 
     private fun open(path: String): MediaMetadataRetriever {
         val r = MediaMetadataRetriever()
@@ -141,6 +259,7 @@ class VideoExtractor(private val channel: MethodChannel, private val store: File
             val idx = ByteBuffer.allocate(4 * (n + 1)).order(ByteOrder.LITTLE_ENDIAN)
             var at = 0L
             var lastPct = -1
+            var wrote = 0
             val total = if (Build.VERSION.SDK_INT >= 28)
                 r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)?.toIntOrNull() ?: 0 else 0
             fun put(f: Bitmap?, k: Int) {
@@ -150,6 +269,7 @@ class VideoExtractor(private val channel: MethodChannel, private val store: File
                 idx.putInt(at.toInt())
                 bin.write(data)
                 at += data.size
+                wrote++
                 val pct = (k + 1) * 100 / n
                 if (pct != lastPct) {
                     lastPct = pct
@@ -157,6 +277,7 @@ class VideoExtractor(private val channel: MethodChannel, private val store: File
                 }
                 if (cancelled[job] == true) throw Cancelled()
             }
+            try {
             if (Build.VERSION.SDK_INT >= 28 && total > 0) {
                 // Sequential decode: each source frame once (fast); output frame k = source frame at k × 100 ms.
                 val srcFps = total * 1000.0 / dur
@@ -190,6 +311,11 @@ class VideoExtractor(private val channel: MethodChannel, private val store: File
                     put(f, k)
                     f?.recycle()
                 }
+            }
+            } catch (e: Cancelled) {
+                throw e
+            } catch (e: Exception) {
+                if (wrote > 0) throw Broken(e) else throw e
             }
             bin.close()
             idx.putInt(at.toInt())

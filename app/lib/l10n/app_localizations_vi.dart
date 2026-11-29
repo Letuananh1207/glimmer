@@ -1927,9 +1927,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get skillVideoName => 'Video';
 
   @override
-  String get skillVideoDesc => 'Video từ điện thoại';
-
-  @override
   String get videoLibraryLabel => 'KHO VIDEO';
 
   @override
@@ -2085,5 +2082,96 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String videoOldFwPlayA11y(String name) {
     return 'Phát $name trên máy — máy cần cập nhật';
+  }
+
+  @override
+  String get navLibrary => 'Kho';
+
+  @override
+  String get libraryTitle => 'Kho';
+
+  @override
+  String get librarySubtitle => 'Ảnh, video trên điện thoại; máy lấy từ đây.';
+
+  @override
+  String get librarySegPhoto => 'Ảnh';
+
+  @override
+  String get librarySegVideo => 'Video';
+
+  @override
+  String librarySegA11y(String name, String count) {
+    return '$name, $count';
+  }
+
+  @override
+  String get videoAddFolder => 'Thêm cả thư mục';
+
+  @override
+  String videoFolderTitle(String name) {
+    return 'Thư mục „$name“';
+  }
+
+  @override
+  String videoFolderProgress(String index, String total, String percent) {
+    return 'Tập $index/$total · $percent% cả thư mục';
+  }
+
+  @override
+  String videoFolderFile(String file, String percent, String done) {
+    return '$file · tách khung $percent% · huỷ thì giữ $done tập đã xong';
+  }
+
+  @override
+  String get videoFolderCancelA11y => 'Huỷ thêm thư mục';
+
+  @override
+  String videoFolderDoneSkipped(String added, String skipped) {
+    return 'Đã thêm $added tập · bỏ qua $skipped tệp';
+  }
+
+  @override
+  String videoSkipLine(String file, String reason) {
+    return '$file — $reason';
+  }
+
+  @override
+  String get videoSkipFormat => 'điện thoại không giải mã được';
+
+  @override
+  String get videoSkipBroken => 'tệp hỏng, không đọc hết';
+
+  @override
+  String get videoSkipNotVideo => 'không phải video';
+
+  @override
+  String get videoSkipNoSpace => 'hết chỗ';
+
+  @override
+  String videoExtracting(String percent) {
+    return 'Đang tách khung · $percent%';
+  }
+
+  @override
+  String get videoStatusNoDevice => 'Chưa nối máy · ▶ sáng khi nối lại';
+
+  @override
+  String get videoNoDeviceTitle => 'Chưa nối máy';
+
+  @override
+  String get videoNoDeviceBody =>
+      'App chưa thấy thiết bị trong mạng. Kho vẫn thêm, xoá được; nút Phát sáng lại khi nối được.';
+
+  @override
+  String get videoNoDeviceAction => 'Tìm thiết bị';
+
+  @override
+  String videoNoDevicePlayA11y(String name) {
+    return 'Phát $name trên máy — chưa nối máy';
+  }
+
+  @override
+  String devVideoSkipMore(String count) {
+    return '+ $count tệp khác';
   }
 }

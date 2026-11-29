@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../../../domain/models/video_folder.dart';
 import '../../../domain/models/video_item.dart';
 import '../../../utils/result.dart';
 
@@ -8,11 +9,14 @@ abstract class VideoLibraryRepository {
   /// Android's video picker: the picked file's path and name (no extension); null = backed out.
   Future<({String path, String name})?> pick();
 
+  /// Thêm cả thư mục (R-VD-8): Android's folder picker — the folder's name and files; null = backed out.
+  Future<VideoFolder?> pickFolder();
+
   /// All videos, newest first.
   Future<List<VideoItem>> list();
 
-  /// Copy the video at [path] into the store and cut its frames; [onProgress] 0–100. Errors: `videoFormat`,
-  /// `videoFull`, `cancelled` (nothing left behind).
+  /// Copy the video at [path] (a file, or a folder's `content://` document) into the store and cut its frames;
+  /// [onProgress] 0–100. Errors: `videoFormat`, `videoFull`, `videoBroken`, `cancelled` (nothing left behind).
   Future<Result<VideoItem>> add({required String path, required String title, void Function(int pct)? onProgress});
 
   /// Stop the add in progress (it ends with `cancelled`).

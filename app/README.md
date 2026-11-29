@@ -10,7 +10,8 @@ linh vật Clawd như trên màn hình.
 | Màn | Làm gì |
 |---|---|
 | **Kết nối** | Tự tìm thiết bị: địa chỉ lần trước → NSD/mDNS (`_http._tcp` "glimmer") → `glimmer.local` → `192.168.4.1` (khi điện thoại đang ở glimmer-setup). Hoặc nhập IP + API token. |
-| **Điều khiển** | App là chuột, bàn phím và nút nguồn của thiết bị (thiết bị là máy tính XP); độ sáng, chế độ đêm; thẻ agent đang giữ màn. Tự làm mới mỗi 5 s khi app đang mở. Chỉ dùng Claude (bỏ Codex 2026-11-29); không còn bật / tắt skill — mọi chức năng luôn có; màn Số liệu và tab Skill bỏ 2026-11-29 (tab Kho — Ảnh + Video — chờ thiết kế). |
+| **Điều khiển** | App là chuột, bàn phím và nút nguồn của thiết bị (thiết bị là máy tính XP); độ sáng, chế độ đêm; thẻ agent đang giữ màn. Tự làm mới mỗi 5 s khi app đang mở. Chỉ dùng Claude (bỏ Codex 2026-11-29); không còn bật / tắt skill — mọi chức năng luôn có; màn Số liệu và tab Skill bỏ 2026-11-29. |
+| **Kho** | Điện thoại là bộ nhớ của máy (2026-11-29.19): **Ảnh** (Kho ảnh — thêm / xoá, 8 ảnh mới nhất giữ trên máy) và **Video** (Kho video cho Windows Media Player — thêm một video hoặc **cả thư mục**, phát trên máy, xoá). Nhớ mục đang chọn. |
 | **Cài đặt** | Độ sáng, tự giảm sáng, số lớn (tuần/phiên), ban đêm, khóa Claude, tần suất tải, tên, các tùy chọn agent, API token. Chỉ gửi những mục đã đổi. |
 | **Thiết bị** | Thông tin; **đổi Wi-Fi**; khởi động lại; **cập nhật firmware** (giữ cấu hình); **cập nhật đầy đủ** (firmware + font/giao diện web: tự sao lưu → nạp → khôi phục qua glimmer-setup); **sao lưu / khôi phục cấu hình**. |
 

@@ -18,4 +18,8 @@ class LocalStoreService {
   /// GitHub repo whose `latest` release holds the firmware builds.
   String get repo => _p.getString('repo') ?? 'Letuananh1207/glimmer';
   set repo(String v) => _p.setString('repo', v);
+
+  /// Tab Kho's section on screen ('photo' / 'video'; '' = never chosen), R-KHO-1.
+  String get librarySegment => _p.getString('library_segment') ?? '';
+  set librarySegment(String v) => _p.setString('library_segment', v);
 }

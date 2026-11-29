@@ -12,14 +12,13 @@ import 'package:glimmer_app/domain/use_cases/photo_library_use_case.dart';
 import 'package:glimmer_app/domain/use_cases/photo_source_use_case.dart';
 import 'package:glimmer_app/domain/use_cases/send_photo_use_case.dart';
 import 'package:glimmer_app/l10n/app_localizations.dart';
-import 'package:glimmer_app/ui/core/widgets/show_on_device_button.dart';
-import 'package:glimmer_app/ui/dashboard/view_models/library_tab_view_model.dart';
-import 'package:glimmer_app/ui/dashboard/widgets/library_tab.dart';
+import 'package:glimmer_app/ui/library/view_models/library_tab_view_model.dart';
+import 'package:glimmer_app/ui/library/widgets/library_tab.dart';
 import 'package:glimmer_app/routing/routes.dart';
 import 'package:glimmer_app/ui/core/themes/app_theme.dart';
-import 'package:glimmer_app/ui/dashboard/widgets/library_grid.dart';
-import 'package:glimmer_app/ui/dashboard/widgets/photo_dialogs.dart';
-import 'package:glimmer_app/ui/dashboard/widgets/photo_grid.dart';
+import 'package:glimmer_app/ui/library/widgets/library_grid.dart';
+import 'package:glimmer_app/ui/library/widgets/photo_dialogs.dart';
+import 'package:glimmer_app/ui/library/widgets/photo_grid.dart';
 
 import '../../../../testing/fakes/fake_repositories.dart';
 import '../../../../testing/fakes/fake_services.dart';
@@ -104,7 +103,6 @@ void main() {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      // Its host, tab Kho, waits for a design (Số liệu removed 2026-11-29).
       home: Scaffold(
         body: ListView(children: [
           LibraryTab(
@@ -114,7 +112,6 @@ void main() {
               cropped.add((image: image, info: const PhotoInfo(), library: true));
               return crop.future;
             },
-            showButton: ShowOnDeviceButton(label: _vi.homeShowOnDevice(_vi.skillPhotoName), onPressed: () {}),
           ),
         ]),
       ),
@@ -150,12 +147,11 @@ void main() {
     expect(find.text(_vi.photoLibraryShowingTag), findsNothing);
   });
 
-  testWidgets('empty: title, body, add button, no note, no show button', (t) async {
+  testWidgets('empty: title, body, add button, no note', (t) async {
     await open(t, n: 0, cached: 0);
     expect(find.text(_vi.photoLibraryCountEmpty), findsOneWidget);
     expect(find.text(_vi.photoLibraryEmptyTitle), findsOneWidget);
     expect(find.text(_vi.photoLibraryNote), findsNothing);
-    expect(find.text(_vi.homeShowOnDevice(_vi.skillPhotoName)), findsNothing);
     expect(find.text(_vi.photoSourceOnline), findsNothing);
   });
 

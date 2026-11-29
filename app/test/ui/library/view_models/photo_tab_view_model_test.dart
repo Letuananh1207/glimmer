@@ -8,7 +8,7 @@ import 'package:glimmer_app/data/services/device_api_service.dart';
 import 'package:glimmer_app/domain/models/app_error.dart';
 import 'package:glimmer_app/domain/use_cases/delete_photo_use_case.dart';
 import 'package:glimmer_app/domain/use_cases/load_photos_use_case.dart';
-import 'package:glimmer_app/ui/dashboard/view_models/photo_tab_view_model.dart';
+import 'package:glimmer_app/ui/library/view_models/photo_tab_view_model.dart';
 import 'package:glimmer_app/utils/result.dart';
 
 import '../../../../testing/fakes/fake_repositories.dart';

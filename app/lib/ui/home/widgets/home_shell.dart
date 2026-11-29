@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../core/widgets/count_badge.dart';
 
-/// Khung tab (components.md "Thanh điều hướng dưới", 2026-11-26.5): Điều khiển (huy hiệu agent chờ) · Cài đặt · Thiết bị
-/// (tab Skill bỏ 2026-11-29 — mọi chức năng luôn có; tab Kho chờ thiết kế).
+/// Khung tab (components.md "Thanh điều hướng dưới", 2026-11-26.5 / 2026-11-29.19): Điều khiển (huy hiệu agent chờ) ·
+/// Kho · Cài đặt · Thiết bị.
 class HomeShell extends StatelessWidget {
   const HomeShell({
     super.key,
@@ -47,6 +47,8 @@ class HomeShell extends StatelessWidget {
                 : Semantics(label: l.navHomeBadgeA11y('$waiting'), child: home),
             label: l.navControl,
           ),
+          // icons/nav-library.svg = Material perm_media.
+          NavigationDestination(icon: const Icon(Icons.perm_media), label: l.navLibrary),
           NavigationDestination(icon: const Icon(Icons.tune), label: l.navSettings),
           NavigationDestination(icon: const Icon(Icons.memory), label: l.navDevice),
         ],

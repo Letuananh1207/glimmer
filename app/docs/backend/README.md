@@ -14,6 +14,7 @@ thẳng từ thiết bị qua HTTP (`/api/*`, `/push` — hợp đồng do firmw
 | `token` | string | `''` | API token của thiết bị (gửi `Authorization: Bearer …`); rỗng khi thiết bị không đặt token. Bí mật. |
 | ~~`skills_on`~~ | string list | — | **Bỏ 2026-11-29** (không còn bật / tắt skill — mọi chức năng luôn có, `docs/tasks/2026-11-29-bo-codex-bo-skill-kho.md`). App không đọc / ghi nữa; khoá cũ (và `active_skill`) còn trên máy thì bị bỏ qua. |
 | `repo` | string | `Letuananh1207/glimmer` | Repo GitHub có bản phát hành `latest` chứa `firmware.bin` / `littlefs.bin`. |
+| `library_segment` | string | `''` | Mục đang chọn của tab Kho: `photo` / `video`; rỗng = chưa chọn (mở Ảnh). R-KHO-1, `UiPrefsRepository` (`lib/data/repositories/prefs/`). Chỉ trên máy, backend không đồng bộ. |
 
 ## Tệp sao lưu cấu hình
 
@@ -132,6 +133,11 @@ Lưu trên máy: `<app documents>/videos/<mã>/` — `src.<đuôi>` (bản chép
 từng khung, thêm một số cuối = độ dài file) — và `videos.json` `{lastId, videos: [{id, title, added (ms), durationMs,
 bytes, frames}]}` (`VideoItem`, `lib/domain/models/video_item.dart`). `id` tăng dần không dùng lại (`lastId`). Ghi qua thư
 mục tạm rồi đổi tên; huỷ giữa chừng xoá thư mục tạm. `Playback` (trạng thái phát) chỉ ở bộ nhớ. Không có dữ liệu cũ.
+
+**Thêm cả thư mục** (2026-11-29.19, R-VD-8): `VideoLibraryRepository.pickFolder()` → `VideoFolder {name, files: [FolderFile
+{uri, name, mime}]}` (`lib/domain/models/video_folder.dart`; bộ chọn thư mục của Android, kênh `glimmer/video` `pickFolder`,
+không cần quyền). `add(path:)` nhận cả `content://…` của tệp trong thư mục (Android chép, kênh `copy`). Lỗi mới
+`AppErrorKind.videoBroken` (tệp không đọc hết). Không lưu gì thêm: mỗi tập thành một `VideoItem` như video thêm lẻ.
 
 ## Mật khẩu Wi-Fi đã nhớ (2026-11-28, R-WF-5)
 

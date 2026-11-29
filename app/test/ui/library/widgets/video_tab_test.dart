@@ -1,14 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glimmer_app/domain/models/app_error.dart';
+import 'package:glimmer_app/domain/models/video_folder.dart';
 import 'package:glimmer_app/domain/use_cases/video_library_use_case.dart';
 import 'package:glimmer_app/domain/use_cases/video_playback_use_case.dart';
 import 'package:glimmer_app/l10n/app_localizations.dart';
 import 'package:glimmer_app/ui/core/themes/app_theme.dart';
-import 'package:glimmer_app/ui/dashboard/view_models/video_tab_view_model.dart';
-import 'package:glimmer_app/ui/dashboard/widgets/now_playing_bar.dart';
-import 'package:glimmer_app/ui/dashboard/widgets/video_tab.dart';
+import 'package:glimmer_app/ui/library/view_models/video_tab_view_model.dart';
+import 'package:glimmer_app/ui/library/widgets/now_playing_bar.dart';
+import 'package:glimmer_app/ui/library/widgets/video_tab.dart';
 import 'package:glimmer_app/ui/home/widgets/home_shell.dart';
 import 'package:glimmer_app/utils/result.dart';
 
@@ -32,6 +35,7 @@ void main() {
   late VideoPlaybackUseCase pb;
   late VideoTabViewModel vm;
   var updates = 0;
+  var finds = 0;
 
   setUp(() async {
     rig = await DeviceRig.create();
@@ -41,6 +45,7 @@ void main() {
     vm = VideoTabViewModel(videos: VideoLibraryUseCase(library: lib, playback: pb), playback: pb, device: rig.repo);
     rig.api.on(_url, 'POST', '/api/media', {'ok': true});
     updates = 0;
+    finds = 0;
   });
   tearDown(() async {
     vm.dispose();
@@ -62,7 +67,7 @@ void main() {
       ],
       home: Scaffold(
         body: Column(children: [
-          Expanded(child: ListView(children: [VideoTab(viewModel: vm, onUpdateFirmware: () => updates++)])),
+          Expanded(child: ListView(children: [VideoTab(viewModel: vm, onUpdateFirmware: () => updates++, onFindDevice: () => finds++)])),
           NowPlayingBar(viewModel: vm),
         ]),
       ),
@@ -153,5 +158,100 @@ void main() {
     await t.runAsync(vm.stop);
     await t.pump();
     expect(find.text(_vi.videoNowPlaying), findsNothing);
+  });
+
+  testWidgets('R-VD-8 Thêm cả thư mục: progress box, episodes at the top as they finish, Huỷ, then the skipped card',
+      (t) async {
+    await t.runAsync(() => lib.add(path: '/old', title: 'Chuyến đi'));
+    await pump(t);
+    expect(find.text(_vi.videoAdd), findsOneWidget);
+    expect(find.text(_vi.videoAddFolder), findsOneWidget);
+    lib.folder = const VideoFolder(name: 'Mèo Mun', files: [
+      FolderFile(uri: 'content://f/2', name: 'Tập 2.mp4', mime: 'video/mp4'),
+      FolderFile(uri: 'content://f/1', name: 'Tập 1.mp4', mime: 'video/mp4'),
+      FolderFile(uri: 'content://f/x', name: 'bìa.jpg', mime: 'image/jpeg'),
+      FolderFile(uri: 'content://f/3', name: 'Tập 3.mkv', mime: 'video/x-matroska'),
+    ]);
+    lib.answers['content://f/3'] = const Result.error(AppError(AppErrorKind.videoFormat));
+    final gate = Completer<void>();
+    lib.beforeAdd = (path) async {
+      if (path == 'content://f/2') await gate.future;
+    };
+    await t.runAsync(() async {
+      unawaited(vm.addFolder());
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+    });
+    await t.pump();
+    expect(find.text(_vi.videoFolderTitle('Mèo Mun')), findsOneWidget);
+    expect(find.text(_vi.videoFolderProgress('2', '3', '33')), findsOneWidget);
+    expect(find.text(_vi.videoFolderFile('Tập 2.mp4', '0', '1')), findsOneWidget);
+    // Tập 1 is done: at the top of the list, counted.
+    final names = find.textContaining(RegExp(r'^(Tập 1|Chuyến đi)$'));
+    expect(t.widgetList<Text>(names).map((w) => w.data), ['Tập 1', 'Chuyến đi']);
+    expect(find.text(_vi.videoLibraryMeta('2', '2 KB')), findsOneWidget);
+    gate.complete();
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await t.pump();
+    expect(find.text(_vi.videoFolderTitle('Mèo Mun')), findsNothing);
+    expect(find.text(_vi.videoFolderDoneSkipped('2', '2')), findsOneWidget);
+    expect(find.text('• ${_vi.videoSkipLine('bìa.jpg', _vi.videoSkipNotVideo)}'), findsOneWidget);
+    expect(find.text('• ${_vi.videoSkipLine('Tập 3.mkv', _vi.videoSkipFormat)}'), findsOneWidget);
+    await t.tap(find.text(_vi.commonClose));
+    await t.pump();
+    expect(find.text(_vi.videoFolderDoneSkipped('2', '2')), findsNothing);
+  });
+
+  testWidgets('R-VD-8 Huỷ of the folder box keeps the episodes done; no skipped card when nothing was left out',
+      (t) async {
+    await pump(t);
+    lib.folder = const VideoFolder(name: 'Phim', files: [
+      FolderFile(uri: 'content://f/1', name: 'Tập 1.mp4', mime: 'video/mp4'),
+      FolderFile(uri: 'content://f/2', name: 'Tập 2.mp4', mime: 'video/mp4'),
+    ]);
+    final gate = Completer<void>();
+    lib.beforeAdd = (path) async {
+      if (path == 'content://f/2') {
+        await gate.future;
+        lib.addAnswer = const Result.error(AppError(AppErrorKind.cancelled));
+      }
+    };
+    await t.runAsync(() async {
+      unawaited(vm.addFolder());
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+    });
+    await t.pump();
+    expect(find.text(_vi.videoFolderTitle('Phim')), findsOneWidget);
+    await t.tap(find.text(_vi.commonCancel));
+    gate.complete();
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await t.pump();
+    expect(lib.cancelled, isTrue);
+    expect(lib.videos.map((v) => v.title), ['Tập 1']);
+    expect(find.text('Tập 1'), findsOneWidget);
+    expect(find.text(_vi.videoFolderTitle('Phim')), findsNothing);
+    expect(find.textContaining(_vi.videoFolderDoneSkipped('1', '0')), findsNothing);
+  });
+
+  testWidgets('R-VD-9 no device: coral card + status, ▶ dim; adding still works; Tìm thiết bị → Kết nối', (t) async {
+    await t.runAsync(() => lib.add(path: '/a', title: 'Mèo con'));
+    await pump(t);
+    await t.runAsync(() async {
+      rig.api.gone(_url);
+      await rig.repo.refresh();
+    });
+    await t.pump();
+    expect(find.text(_vi.videoNoDeviceTitle), findsOneWidget);
+    expect(find.text(_vi.videoStatusNoDevice), findsOneWidget);
+    expect(find.text(_vi.videoOldFwTitle), findsNothing);
+    await t.tap(find.bySemanticsLabel(_vi.videoNoDevicePlayA11y('Mèo con')));
+    await t.pump();
+    expect(rig.posts('/api/media'), isEmpty);
+    lib.picked = (path: '/b.mp4', name: 'Biển');
+    await t.tap(find.text(_vi.videoAdd));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await t.pump();
+    expect(find.text('Biển'), findsOneWidget);
+    await t.tap(find.text(_vi.videoNoDeviceAction));
+    expect(finds, 1);
   });
 }

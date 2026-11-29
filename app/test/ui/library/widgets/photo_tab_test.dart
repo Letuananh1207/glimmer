@@ -8,11 +8,11 @@ import 'package:glimmer_app/data/repositories/photo/photo_repository_local.dart'
 import 'package:glimmer_app/domain/use_cases/delete_photo_use_case.dart';
 import 'package:glimmer_app/domain/use_cases/load_photos_use_case.dart';
 import 'package:glimmer_app/l10n/app_localizations.dart';
-import 'package:glimmer_app/ui/dashboard/view_models/photo_tab_view_model.dart';
-import 'package:glimmer_app/ui/dashboard/widgets/photo_tab.dart';
+import 'package:glimmer_app/ui/library/view_models/photo_tab_view_model.dart';
+import 'package:glimmer_app/ui/library/widgets/photo_tab.dart';
 import 'package:glimmer_app/routing/routes.dart';
 import 'package:glimmer_app/ui/core/themes/app_theme.dart';
-import 'package:glimmer_app/ui/dashboard/widgets/photo_dialogs.dart';
+import 'package:glimmer_app/ui/library/widgets/photo_dialogs.dart';
 
 import '../../../../testing/fakes/fake_repositories.dart';
 import '../../../../testing/fakes/fake_services.dart';

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import '../../../domain/models/app_error.dart';
+import '../../../domain/models/video_folder.dart';
 import '../../../domain/models/video_item.dart';
 import '../../../domain/rules/video_rules.dart';
 import '../../../utils/result.dart';
@@ -26,6 +27,16 @@ class VideoLibraryRepositoryLocal implements VideoLibraryRepository {
 
   @override
   Future<({String path, String name})?> pick() async => _picker?.pick();
+
+  @override
+  Future<VideoFolder?> pickFolder() async {
+    final f = await _extract.pickFolder();
+    if (f == null) return null;
+    return VideoFolder(
+      name: f.name,
+      files: [for (final x in f.files) FolderFile(uri: x.uri, name: x.name, mime: x.mime)],
+    );
+  }
   final VideoExtractService _extract;
   final DateTime Function() _now;
   String? _job;
@@ -57,9 +68,18 @@ class VideoLibraryRepositoryLocal implements VideoLibraryRepository {
     _job = job;
     try {
       await _read();   // the first read sweeps leftovers of earlier adds: before this add's folder exists
-      final probe = await _extract.probe(path);
       final dir = await _store.tmpDir(job);
-      final src = await _extract.copyIn(path, dir);
+      final VideoProbe probe;
+      final String src;
+      if (path.startsWith('content://')) {
+        // A folder's document (R-VD-8): Android reads it only through its resolver — copy first, then read the copy.
+        src = await _extract.copyIn(path, dir, job: job);
+        if (_job != job) throw const ExtractException(ExtractFailure.cancelled);
+        probe = await _extract.probe(src);
+      } else {
+        probe = await _extract.probe(path);
+        src = await _extract.copyIn(path, dir);
+      }
       if (_job != job) throw const ExtractException(ExtractFailure.cancelled);
       final cut = await _extract.extract(job: job, src: src, dir: dir, onProgress: onProgress);
       final bytes = await _store.bytesOf(dir);
@@ -82,6 +102,7 @@ class VideoLibraryRepositoryLocal implements VideoLibraryRepository {
         ExtractFailure.format => AppErrorKind.videoFormat,
         ExtractFailure.full => AppErrorKind.videoFull,
         ExtractFailure.cancelled => AppErrorKind.cancelled,
+        ExtractFailure.broken => AppErrorKind.videoBroken,
       }));
     } on FileSystemException catch (e) {
       await _store.discard(job);

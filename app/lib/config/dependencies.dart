@@ -11,6 +11,8 @@ import '../data/repositories/location/location_repository.dart';
 import '../data/repositories/location/location_repository_remote.dart';
 import '../data/repositories/photo/photo_repository.dart';
 import '../data/repositories/photo/photo_repository_local.dart';
+import '../data/repositories/prefs/ui_prefs_repository.dart';
+import '../data/repositories/prefs/ui_prefs_repository_local.dart';
 import '../data/repositories/release/release_repository.dart';
 import '../data/repositories/release/release_repository_local.dart';
 import '../data/repositories/wifi/wifi_password_repository.dart';
@@ -60,6 +62,7 @@ class Dependencies {
     required this.wifiPasswords,
     required this.videoPlayback,
     required this.videos,
+    required this.prefs,
   });
 
   final DeviceRepository device;
@@ -77,6 +80,9 @@ class Dependencies {
   /// Kho video (R-VD-*): the playback the device and the app share, the store.
   final VideoPlaybackUseCase videoPlayback;
   final VideoLibraryUseCase videos;
+
+  /// What the screens remember on the phone (R-KHO-1).
+  final UiPrefsRepository prefs;
 
   static Future<Dependencies> create() async {
     final store = await LocalStoreService.open();
@@ -113,6 +119,7 @@ class Dependencies {
       photoSource: photoSource,
       videoPlayback: playback,
       videos: VideoLibraryUseCase(library: videoLibrary, playback: playback),
+      prefs: UiPrefsRepositoryLocal(store: store),
 
       releases: ReleaseRepositoryLocal(releases: ReleasesService(), store: store),
       backups: BackupRepositoryLocal(files: FileService()),
@@ -135,6 +142,7 @@ class Dependencies {
     Provider<PhotoSourceUseCase>.value(value: photoSource),
     Provider<VideoPlaybackUseCase>.value(value: videoPlayback),
     Provider<VideoLibraryUseCase>.value(value: videos),
+    Provider<UiPrefsRepository>.value(value: prefs),
     Provider<SendPhotoUseCase>(
       create: (_) => SendPhotoUseCase(device: device, photos: photos, library: library, source: photoSource),
     ),

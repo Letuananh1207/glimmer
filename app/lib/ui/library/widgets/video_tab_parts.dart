@@ -8,14 +8,15 @@ import '../../core/themes/app_text.dart';
 import '../view_models/video_tab_view_model.dart';
 
 abstract final class _S {
-  static const addH = 52.0, addRadius = 12.0, plus = 22.0, dash = 5.0, gap = 4.0, stroke = 1.5;
+  static const addH = 52.0, addRadius = 12.0, plus = 22.0, dash = 5.0, gap = 4.0, stroke = 1.5, label = 13.0;
+  static const folder = 18.0, addGap = 6.0, addPadV = 6.0;
   static const dot = 8.0, status = 12.0, statusRadius = 10.0, statusV = 10.0;
   static const emptyIcon = 3.0, emptyTitle = 16.0, emptyBody = 13.0, emptyButtonH = 48.0, emptyRadius = 24.0;
   static const emptyTop = 28.0, emptyGap = 10.0, note = 12.0, noteTop = 6.0, noteIconTop = 2.0;
 }
 
 /// Dòng trạng thái (`panel2` bo 10, đệm 10 12): chấm 8 + chữ 12 ink — `videoFreeSpace` (muted), `videoStatusPlaying`
-/// (mint), `videoStatusPaused` (amber), `videoStatusOldFw` (amber).
+/// (mint), `videoStatusPaused` (amber), `videoStatusOldFw` (amber), `videoStatusNoDevice` (coral, R-VD-9).
 class VideoStatusLine extends StatelessWidget {
   const VideoStatusLine({super.key, required this.vm});
 
@@ -26,7 +27,9 @@ class VideoStatusLine extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final p = vm.playback;
     final free = vm.free;
-    final (Color dot, String text) = vm.oldFirmware
+    final (Color dot, String text) = vm.noDevice
+        ? (AppColors.coral, l.videoStatusNoDevice)
+        : vm.oldFirmware
         ? (AppColors.amber, l.videoStatusOldFw)
         : p.state == PlayState.play || p.state == PlayState.buffer
         ? (AppColors.mint, l.videoStatusPlaying)
@@ -47,28 +50,69 @@ class VideoStatusLine extends StatelessWidget {
   }
 }
 
-/// "+ Thêm video": rộng hết, cao ≥ 52, bo 12, viền đứt 1,5 `skillVideo`, nền `skillVideoWash`, "+" 22 + chữ 14/700.
-class VideoAddButton extends StatelessWidget {
-  const VideoAddButton({super.key, required this.onAdd});
+/// `AddVideoButtons` (§12): hàng hai nút chia đều, cách nhau 8 — "+ `videoAdd`" và icon thư mục 18 + `videoAddFolder`;
+/// mỗi nút cao ≥ 52, bo 12, viền đứt 1,5 `skillVideo`, nền `skillVideoWash`, chữ 13/700 `skillVideo`, 1 dòng. Null
+/// callbacks (an add running) = the buttons wait.
+class AddVideoButtons extends StatelessWidget {
+  const AddVideoButtons({super.key, required this.onAdd, required this.onAddFolder});
 
-  final VoidCallback? onAdd;
+  final VoidCallback? onAdd, onAddFolder;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Row(children: [
+      Expanded(
+        child: _DashedButton(
+          onTap: onAdd,
+          icon: const Text('+',
+              style: TextStyle(fontFamily: AppFonts.family, fontSize: _S.plus, height: 1, color: AppColors.skillVideo)),
+          label: l.videoAdd,
+        ),
+      ),
+      const SizedBox(width: AppSpace.s),
+      Expanded(
+        child: _DashedButton(
+          onTap: onAddFolder,
+          icon: const Icon(Icons.folder, size: _S.folder, color: AppColors.skillVideo),
+          label: l.videoAddFolder,
+        ),
+      ),
+    ]);
+  }
+}
+
+class _DashedButton extends StatelessWidget {
+  const _DashedButton({required this.onTap, required this.icon, required this.label});
+
+  final VoidCallback? onTap;
+  final Widget icon;
+  final String label;
 
   @override
   Widget build(BuildContext context) => InkWell(
-    onTap: onAdd,
+    onTap: onTap,
     borderRadius: BorderRadius.circular(_S.addRadius),
     child: CustomPaint(
       painter: _Dashed(),
       child: Container(
         constraints: const BoxConstraints(minHeight: _S.addH),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s, vertical: _S.addPadV),
         alignment: Alignment.center,
         decoration: BoxDecoration(color: AppColors.skillVideoWash, borderRadius: BorderRadius.circular(_S.addRadius)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Text('+',
-              style: TextStyle(fontFamily: AppFonts.family, fontSize: _S.plus, height: 1, color: AppColors.skillVideo)),
-          const SizedBox(width: AppSpace.s),
-          Text(AppLocalizations.of(context).videoAdd,
-              style: AppFonts.button.copyWith(fontWeight: FontWeight.w700, color: AppColors.skillVideo)),
+          icon,
+          const SizedBox(width: _S.addGap),
+          Flexible(
+            child: Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontFamily: AppFonts.family,
+                    fontSize: _S.label,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.skillVideo)),
+          ),
         ]),
       ),
     ),
@@ -94,12 +138,13 @@ class _Dashed extends CustomPainter {
   bool shouldRepaint(_Dashed old) => false;
 }
 
-/// `empty`: phim pixel 48 muted, `videoEmptyTitle` 16/700, `videoEmptyBody` 13 inkDim, nút chính cao 48 bo 24
-/// `skillVideo` chữ `bg`.
+/// `videosEmpty`: phim pixel 48 muted, `videoEmptyTitle` 16/700, `videoEmptyBody` 13 inkDim, nút chính cao 48 bo 24
+/// `skillVideo` chữ `bg`; dưới nó nút viền cao 48 bo 24 (viền 1 `line`, icon thư mục 18 + `videoAddFolder` 500
+/// `skillVideo`).
 class VideoEmpty extends StatelessWidget {
-  const VideoEmpty({super.key, required this.onAdd});
+  const VideoEmpty({super.key, required this.onAdd, required this.onAddFolder});
 
-  final VoidCallback onAdd;
+  final VoidCallback? onAdd, onAddFolder;
 
   @override
   Widget build(BuildContext context) {
@@ -129,6 +174,20 @@ class VideoEmpty extends StatelessWidget {
             textStyle: AppFonts.button.copyWith(fontWeight: FontWeight.w700),
           ),
           child: Text('+  ${l.videoAdd}'),
+        ),
+        const SizedBox(height: _S.emptyGap),
+        OutlinedButton.icon(
+          onPressed: onAddFolder,
+          icon: const Icon(Icons.folder, size: _S.folder, color: AppColors.skillVideo),
+          label: Text(l.videoAddFolder),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.skillVideo,
+            minimumSize: const Size(0, _S.emptyButtonH),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.xl),
+            side: const BorderSide(color: AppColors.line),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(_S.emptyRadius)),
+            textStyle: AppFonts.button,
+          ),
         ),
       ]),
     );

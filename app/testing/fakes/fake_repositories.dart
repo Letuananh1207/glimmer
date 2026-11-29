@@ -5,6 +5,7 @@ import 'package:glimmer_app/data/repositories/backup/backup_repository.dart';
 import 'package:glimmer_app/data/repositories/device/device_repository_local.dart';
 import 'package:glimmer_app/data/repositories/location/location_repository.dart';
 import 'package:glimmer_app/data/repositories/photo/photo_library_repository.dart';
+import 'package:glimmer_app/data/repositories/prefs/ui_prefs_repository.dart';
 import 'package:glimmer_app/data/repositories/photo/photo_server_repository.dart';
 import 'package:glimmer_app/data/repositories/release/release_repository.dart';
 import 'package:glimmer_app/data/repositories/video/video_library_repository.dart';
@@ -12,6 +13,7 @@ import 'package:glimmer_app/data/repositories/video/video_player_repository.dart
 import 'package:glimmer_app/domain/models/app_error.dart';
 import 'package:glimmer_app/domain/models/config_backup.dart';
 import 'package:glimmer_app/domain/models/library_photo.dart';
+import 'package:glimmer_app/domain/models/video_folder.dart';
 import 'package:glimmer_app/domain/models/video_item.dart';
 import 'package:glimmer_app/domain/models/release.dart';
 import 'package:glimmer_app/domain/models/weather_location.dart';
@@ -213,14 +215,26 @@ class FakeVideoLibraryRepository implements VideoLibraryRepository {
   @override
   Future<({String path, String name})?> pick() async => picked;
 
+  /// Thêm cả thư mục (R-VD-8): what the folder picker hands back; [answers] decide each file's add by its uri;
+  /// [beforeAdd] runs as an add starts (a test cancels there); [added] = the paths asked, in order.
+  VideoFolder? folder;
+  final answers = <String, Result<VideoItem>>{};
+  Future<void> Function(String path)? beforeAdd;
+  final added = <String>[];
+
+  @override
+  Future<VideoFolder?> pickFolder() async => folder;
+
   @override
   Future<List<VideoItem>> list() async => videoOrder(videos);
 
   @override
   Future<Result<VideoItem>> add({required String path, required String title, void Function(int pct)? onProgress}) async {
+    added.add(path);
+    await beforeAdd?.call(path);
     onProgress?.call(50);
     onProgress?.call(100);
-    final a = addAnswer;
+    final a = answers[path] ?? addAnswer;
     if (a != null) return a;
     final v = VideoItem(
       id: nextVideoId(videos, 0),
@@ -326,4 +340,10 @@ class FakeVideoPlayerRepository implements VideoPlayerRepository {
 
   @override
   Future<void> setLoop(bool on) async => looping = on;
+}
+
+/// What the screens remember, in memory (R-KHO-1).
+class FakeUiPrefsRepository implements UiPrefsRepository {
+  @override
+  String librarySegment = '';
 }

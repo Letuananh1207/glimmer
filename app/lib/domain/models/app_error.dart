@@ -79,6 +79,9 @@ enum AppErrorKind {
   /// Kho video (R-VD-3): the phone has no room for the copy and its frames.
   videoFull,
 
+  /// Kho video (R-VD-8): the file could not be read to the end (a broken copy / download).
+  videoBroken,
+
   /// Anything else; [AppError.detail] = the error.
   other,
 }

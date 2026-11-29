@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/device/device_repository.dart';
 import '../../../domain/models/app_error.dart';
+import '../../../domain/models/video_folder.dart';
 import '../../../domain/models/video_item.dart';
 import '../../../domain/rules/video_rules.dart';
 import '../../../domain/use_cases/video_library_use_case.dart';
@@ -17,9 +18,10 @@ typedef VideoAdding = ({String name, int percent});
 /// A failed add (`errFormat` / `errFull`): why, the picked name, the room it needs.
 typedef VideoAddError = ({AppErrorKind kind, String name, int needBytes});
 
-/// Tab Video — Kho video (screen_specs §11, design 2026-11-29.17): the phone's videos newest first, adding one (copy +
-/// its device frames, %, Huỷ), the add's error cards, deleting (asked first), and the playback on the device —
-/// `NowPlayingBar` and `PlayerSheet` read [playback] (R-VD-5 / R-VD-6 / R-VD-7).
+/// Mục Video của tab Kho — Kho video (screen_specs §12 / §11, design 2026-11-29.17 / .19): the phone's videos newest
+/// first, adding one (copy + its device frames, %, Huỷ) or a whole folder (R-VD-8), the add's error cards, the skipped
+/// files, deleting (asked first), and the playback on the device — `NowPlayingBar` and `PlayerSheet` read [playback]
+/// (R-VD-5 / R-VD-6 / R-VD-7 / R-VD-9).
 class VideoTabViewModel extends ChangeNotifier with SafeNotifier {
   VideoTabViewModel({
     required VideoLibraryUseCase videos,
@@ -46,6 +48,10 @@ class VideoTabViewModel extends ChangeNotifier with SafeNotifier {
   VideoAddError? _addError;
   VideoItem? _confirmDelete;
   bool _loading = false;
+  bool _reloadAfter = false;
+  FolderProgress? _folder;
+  bool _folderStarting = false;
+  FolderImportResult? _folderDone;
 
   /// Newest first; null until loaded.
   List<VideoItem>? get items => _items;
@@ -61,14 +67,26 @@ class VideoTabViewModel extends ChangeNotifier with SafeNotifier {
   int? get free => _free;
 
   VideoAdding? get adding => _adding;
+
+  /// `folderAdding`: the folder import in progress (null = none).
+  FolderProgress? get folder => _folder;
+
+  /// `folderSkipped`: the last folder import left files out (null = none / closed).
+  FolderImportResult? get folderSkipped => _folderDone;
+
+  /// An add (one video or a folder) is running: the add buttons wait.
+  bool get busy => _adding != null || _folder != null || _folderStarting;
   VideoAddError? get addError => _addError;
 
   /// `delete`: the video asked about (its dialog is up).
   VideoItem? get confirmDelete => _confirmDelete;
 
-  /// R-VD-7: the device has Windows Media Player.
-  bool get deviceCanPlay => _playback.deviceCanPlay;
-  bool get oldFirmware => _device.connected && !_playback.deviceCanPlay;
+  /// R-VD-9: the app does not reach the device (not connected, or it stopped answering).
+  bool get noDevice => !_device.connected || _device.error?.kind == AppErrorKind.unreachable;
+
+  /// R-VD-7 / R-VD-9: ▶ works — the device answers and has Windows Media Player.
+  bool get deviceCanPlay => !noDevice && _playback.deviceCanPlay;
+  bool get oldFirmware => !noDevice && !_playback.deviceCanPlay;
 
   Playback get playback => _playback.playback;
 
@@ -101,7 +119,10 @@ class VideoTabViewModel extends ChangeNotifier with SafeNotifier {
   }
 
   Future<void> load() async {
-    if (_loading) return;
+    if (_loading) {
+      _reloadAfter = true;   // an episode of a folder finished meanwhile: read again once this one ends
+      return;
+    }
     _loading = true;
     try {
       final list = await _videos.list();
@@ -116,11 +137,15 @@ class VideoTabViewModel extends ChangeNotifier with SafeNotifier {
       _loading = false;
       _notify();
     }
+    if (_reloadAfter) {
+      _reloadAfter = false;
+      await load();
+    }
   }
 
   /// "+ Thêm video": Android's picker, then copy + cut (R-VD-3).
   Future<void> add() async {
-    if (_adding != null) return;
+    if (busy) return;
     final picked = await _videos.pick();
     if (picked == null) return;
     _addError = null;
@@ -137,7 +162,7 @@ class VideoTabViewModel extends ChangeNotifier with SafeNotifier {
     _adding = null;
     if (r case Error(:final error)) {
       final kind = AppError.from(error).kind;
-      if (kind == AppErrorKind.videoFormat || kind == AppErrorKind.videoFull) {
+      if (kind == AppErrorKind.videoFormat || kind == AppErrorKind.videoFull || kind == AppErrorKind.videoBroken) {
         _addError = (
           kind: kind,
           name: picked.name,
@@ -149,6 +174,46 @@ class VideoTabViewModel extends ChangeNotifier with SafeNotifier {
   }
 
   Future<void> cancelAdd() => _videos.cancelAdd();
+
+  /// "Thêm cả thư mục" (R-VD-8): Android's folder picker, then every video in natural name order, one after the other;
+  /// each one done shows at the top of the list at once. Files left out → `folderSkipped`.
+  Future<void> addFolder() async {
+    if (busy) return;
+    _folderStarting = true;
+    final VideoFolder? picked;
+    try {
+      picked = await _videos.pickFolder();
+    } finally {
+      _folderStarting = false;
+    }
+    if (picked == null) {
+      _notify();
+      return;
+    }
+    _addError = null;
+    _folderDone = null;
+    _folder = FolderProgress(folder: picked.name, index: 1, total: 0, file: '', filePct: 0, done: 0);
+    _notify();
+    final r = await _videos.importFolder(
+      picked,
+      onProgress: (p) {
+        _folder = p;
+        _notify();
+      },
+      onAdded: (_) => load(),
+    );
+    _folder = null;
+    if (r.skipped.isNotEmpty) _folderDone = r;
+    await load();
+  }
+
+  /// Huỷ of the folder box: the episode in progress goes, those done stay (R-VD-8).
+  Future<void> cancelFolder() => _videos.cancelFolder();
+
+  void dismissSkipped() {
+    _folderDone = null;
+    _notify();
+  }
 
   void dismissAddError() {
     _addError = null;

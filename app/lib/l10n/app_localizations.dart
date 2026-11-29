@@ -1174,7 +1174,7 @@ abstract class AppLocalizations {
   /// **'Cập nhật lỗi: {error}'**
   String devUpdateFailed(String error);
 
-  /// Tab 2 của thanh dưới
+  /// Tab 2 của thanh dưới — bỏ 2026-11-29.19 (thay bằng navLibrary)
   ///
   /// In vi, this message translates to:
   /// **'Skill'**
@@ -3388,17 +3388,11 @@ abstract class AppLocalizations {
   /// **'Bàn phím — máy cần cập nhật để gõ chữ'**
   String get keyKeyboardNeedUpdateA11y;
 
-  /// Tên skill / tab Video (2026-11-29.17)
+  /// Nhãn tab Video của Số liệu (đổi 2026-11-29.18: không còn là tên gói skill)
   ///
   /// In vi, this message translates to:
   /// **'Video'**
   String get skillVideoName;
-
-  /// Mô tả dòng skill Video (2026-11-29.17)
-  ///
-  /// In vi, this message translates to:
-  /// **'Video từ điện thoại'**
-  String get skillVideoDesc;
 
   /// Nhãn thẻ kho (2026-11-29.17)
   ///
@@ -3657,6 +3651,150 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Phát {name} trên máy — máy cần cập nhật'**
   String videoOldFwPlayA11y(String name);
+
+  /// Tab 2 của thanh dưới (thay navSkills) (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'Kho'**
+  String get navLibrary;
+
+  /// Tiêu đề màn Kho (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'Kho'**
+  String get libraryTitle;
+
+  /// Dòng phụ dưới tiêu đề (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh, video trên điện thoại; máy lấy từ đây.'**
+  String get librarySubtitle;
+
+  /// Mục con Ảnh (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh'**
+  String get librarySegPhoto;
+
+  /// Mục con Video (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'Video'**
+  String get librarySegVideo;
+
+  /// Nhãn đọc của mỗi mục con (tên, số mục) (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'{name}, {count}'**
+  String librarySegA11y(String name, String count);
+
+  /// Nút viền đứt cạnh "+ Thêm video"; nút viền dưới nút chính khi kho trống (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm cả thư mục'**
+  String get videoAddFolder;
+
+  /// Hộp tiến độ thêm thư mục (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'Thư mục „{name}“'**
+  String videoFolderTitle(String name);
+
+  /// Hộp tiến độ thêm thư mục (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'Tập {index}/{total} · {percent}% cả thư mục'**
+  String videoFolderProgress(String index, String total, String percent);
+
+  /// Dòng nhỏ trong hộp tiến độ (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'{file} · tách khung {percent}% · huỷ thì giữ {done} tập đã xong'**
+  String videoFolderFile(String file, String percent, String done);
+
+  /// Nút Huỷ của hộp tiến độ (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ thêm thư mục'**
+  String get videoFolderCancelA11y;
+
+  /// Thẻ amber khi thêm thư mục xong mà có tệp bị bỏ (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thêm {added} tập · bỏ qua {skipped} tệp'**
+  String videoFolderDoneSkipped(String added, String skipped);
+
+  /// Mỗi dòng của danh sách tệp bị bỏ (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'{file} — {reason}'**
+  String videoSkipLine(String file, String reason);
+
+  /// Lý do bỏ: định dạng (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'điện thoại không giải mã được'**
+  String get videoSkipFormat;
+
+  /// Lý do bỏ: tệp hỏng (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'tệp hỏng, không đọc hết'**
+  String get videoSkipBroken;
+
+  /// Lý do bỏ: tệp không phải video (nếu bộ chọn thư mục trả cả tệp khác) (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'không phải video'**
+  String get videoSkipNotVideo;
+
+  /// Lý do bỏ: hết chỗ giữa chừng (các tập sau cũng bỏ) (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'hết chỗ'**
+  String get videoSkipNoSpace;
+
+  /// Dòng đang thêm một video (thay videoCopying) (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tách khung · {percent}%'**
+  String videoExtracting(String percent);
+
+  /// Dòng trạng thái kho video khi app chưa nối máy (chấm coral) (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa nối máy · ▶ sáng khi nối lại'**
+  String get videoStatusNoDevice;
+
+  /// Thẻ coral khi chưa nối máy (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa nối máy'**
+  String get videoNoDeviceTitle;
+
+  /// Thẻ chưa nối máy (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'App chưa thấy thiết bị trong mạng. Kho vẫn thêm, xoá được; nút Phát sáng lại khi nối được.'**
+  String get videoNoDeviceBody;
+
+  /// Nút chữ → Kết nối (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm thiết bị'**
+  String get videoNoDeviceAction;
+
+  /// Nút ▶ mờ khi chưa nối máy (2026-11-29.19)
+  ///
+  /// In vi, this message translates to:
+  /// **'Phát {name} trên máy — chưa nối máy'**
+  String videoNoDevicePlayA11y(String name);
+
+  /// Thẻ tệp bị bỏ (SkippedFilesCard): quá 5 dòng thì dòng cuối đếm phần còn lại — câu trong screen_specs §12, chưa có khoá
+  ///
+  /// In vi, this message translates to:
+  /// **'+ {count} tệp khác'**
+  String devVideoSkipMore(String count);
 }
 
 class _AppLocalizationsDelegate

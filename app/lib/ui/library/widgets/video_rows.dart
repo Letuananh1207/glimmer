@@ -85,7 +85,7 @@ class VideoThumb extends StatelessWidget {
 
 /// `VideoRow` (cao ≥ 88, đệm 8 0, kẻ trên 1 `line`): hình nhỏ, tên 14/700 ≤ 2 dòng, [meta] 12 muted (`skillVideo` khi
 /// đang phát), nút ▶ tròn 44 (`skillVideoTint`; đặc `skillVideo` khi đang phát), nút xoá 44. [canPlay] false
-/// (firmware cũ): ▶ mờ 38 % nền `panel2`.
+/// (firmware cũ / chưa nối máy): ▶ mờ 38 % nền `panel2`, [noDevice] = chưa nối máy (nhãn đọc `videoNoDevicePlayA11y`).
 class VideoRow extends StatelessWidget {
   const VideoRow({
     super.key,
@@ -97,6 +97,7 @@ class VideoRow extends StatelessWidget {
     required this.canPlay,
     required this.onPlay,
     required this.onDelete,
+    this.noDevice = false,
   });
 
   final VideoItem video;
@@ -105,7 +106,7 @@ class VideoRow extends StatelessWidget {
 
   /// Its playback when it is the one playing (null = not).
   final PlayState? state;
-  final bool canPlay;
+  final bool canPlay, noDevice;
   final VoidCallback onPlay, onDelete;
 
   @override
@@ -132,7 +133,11 @@ class VideoRow extends StatelessWidget {
           opacity: canPlay ? 1 : VideoSizes.dim,
           child: Semantics(
             button: true,
-            label: canPlay ? l.videoPlayOnDeviceA11y(video.title) : l.videoOldFwPlayA11y(video.title),
+            label: canPlay
+                ? l.videoPlayOnDeviceA11y(video.title)
+                : noDevice
+                ? l.videoNoDevicePlayA11y(video.title)
+                : l.videoOldFwPlayA11y(video.title),
             child: InkResponse(
               onTap: canPlay ? onPlay : null,
               child: Container(
@@ -158,7 +163,8 @@ class VideoRow extends StatelessWidget {
   }
 }
 
-/// `adding`: hình nhỏ phủ `bg` 62 % + vòng xoay 24 `skillVideo`; tên 1 dòng; `videoCopying` 12 inkDim; thanh 4 bo 2;
+/// `adding`: hình nhỏ phủ `bg` 62 % + vòng xoay 24 `skillVideo`; tên 1 dòng; `videoExtracting` 12 inkDim (§12: chép +
+/// tách khung là một bước); thanh 4 bo 2;
 /// nút chữ `commonCancel` 13 inkDim.
 class VideoAddingRow extends StatelessWidget {
   const VideoAddingRow({super.key, required this.name, required this.percent, required this.onCancel});
@@ -196,7 +202,7 @@ class VideoAddingRow extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: _mono(VideoSizes.name, weight: FontWeight.w700)),
             const SizedBox(height: AppSpace.xs),
-            Text(l.videoCopying('$percent'), style: _mono(VideoSizes.meta, color: AppColors.inkDim)),
+            Text(l.videoExtracting('$percent'), style: _mono(VideoSizes.meta, color: AppColors.inkDim)),
             const SizedBox(height: AppSpace.s),
             ClipRRect(
               borderRadius: BorderRadius.circular(VideoSizes.barRadius),

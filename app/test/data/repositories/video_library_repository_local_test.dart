@@ -18,12 +18,15 @@ void main() {
   late VideoLibraryRepositoryLocal repo;
   String probeError = '';
   String extractError = '';
+  String copyError = '';
+  final probed = <String>[];
 
   // The Android side: probe answers, extract writes 3 frames of 4 bytes (FF D8 i i) + the index.
   Future<Object?> android(MethodCall c) async {
-    final a = (c.arguments as Map).cast<String, Object?>();
+    final a = (c.arguments as Map? ?? const {}).cast<String, Object?>();
     switch (c.method) {
       case 'probe':
+        probed.add(a['path'] as String);
         if (probeError.isNotEmpty) throw PlatformException(code: probeError);
         return {'durationMs': 300, 'width': 640, 'height': 360};
       case 'extract':
@@ -40,6 +43,19 @@ void main() {
         await File('$dir/frames.idx').writeAsBytes(idx.buffer.asUint8List());
         await File('$dir/thumb.jpg').writeAsBytes([1, 2, 3]);
         return {'frames': 3, 'bytes': 12};
+      case 'copy':   // a folder's document (R-VD-8): Android copies it in as src.<ext>
+        if (copyError.isNotEmpty) throw PlatformException(code: copyError);
+        final to = '${a['dir']}/src.mkv';
+        await File(to).writeAsBytes(List.filled(50, 1));
+        return to;
+      case 'pickFolder':
+        return {
+          'name': 'Mèo Mun',
+          'files': [
+            {'uri': 'content://t/1', 'name': 'Tập 1.mkv', 'mime': 'video/x-matroska'},
+            {'uri': 'content://t/2', 'name': 'ghi chú.txt', 'mime': 'text/plain'},
+          ],
+        };
       default:
         return null;
     }
@@ -48,7 +64,8 @@ void main() {
   setUp(() async {
     root = await Directory.systemTemp.createTemp('vid');
     picked = File('${root.path}/Mèo con.mp4')..writeAsBytesSync(List.filled(100, 7));
-    probeError = extractError = '';
+    probeError = extractError = copyError = '';
+    probed.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(ch, android);
     var t = DateTime(2026, 11, 29, 20);
     repo = VideoLibraryRepositoryLocal(
@@ -93,5 +110,26 @@ void main() {
     expect(await repo.list(), isEmpty);
     final left = Directory('${root.path}/videos').listSync().map((e) => e.path.split(Platform.pathSeparator).last);
     expect(left.where((n) => n.startsWith('tmp-')), isEmpty);
+  });
+
+  test('R-VD-8 a folder: the picker lists its files; a document is copied in by Android, then read from the copy', () async {
+    final f = (await repo.pickFolder())!;
+    expect(f.name, 'Mèo Mun');
+    expect(f.files.map((x) => (x.uri, x.name, x.mime)), [
+      ('content://t/1', 'Tập 1.mkv', 'video/x-matroska'),
+      ('content://t/2', 'ghi chú.txt', 'text/plain'),
+    ]);
+    final a = await repo.add(path: 'content://t/1', title: 'Tập 1');
+    final v = (a as Ok<VideoItem>).value;
+    expect(probed.single, endsWith('src.mkv'), reason: 'the copy is read, not the document');
+    expect(v.bytes, 50 + 12 + 16 + 3);
+    expect(await repo.source(v.id), endsWith('src.mkv'));
+    copyError = 'broken';
+    final b = await repo.add(path: 'content://t/3', title: 'Tập 3');
+    expect(((b as Error).error as AppError).kind, AppErrorKind.videoBroken);
+    copyError = 'full';
+    final c = await repo.add(path: 'content://t/4', title: 'Tập 4');
+    expect(((c as Error).error as AppError).kind, AppErrorKind.videoFull);
+    expect((await repo.list()).length, 1);
   });
 }

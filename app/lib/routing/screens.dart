@@ -21,8 +21,16 @@ import '../ui/control/widgets/control_screen.dart';
 import '../ui/core/widgets/view_model_host.dart';
 import '../ui/device/view_models/device_view_model.dart';
 import '../ui/device/widgets/device_screen.dart';
-import '../ui/dashboard/view_models/video_tab_view_model.dart';
-import '../ui/dashboard/widgets/now_playing_bar.dart';
+import '../data/repositories/prefs/ui_prefs_repository.dart';
+import '../domain/use_cases/delete_photo_use_case.dart';
+import '../domain/use_cases/load_photos_use_case.dart';
+import '../domain/use_cases/photo_library_use_case.dart';
+import '../ui/library/view_models/library_tab_view_model.dart';
+import '../ui/library/view_models/library_view_model.dart';
+import '../ui/library/view_models/photo_tab_view_model.dart';
+import '../ui/library/view_models/video_tab_view_model.dart';
+import '../ui/library/widgets/library_screen.dart';
+import '../ui/library/widgets/now_playing_bar.dart';
 import '../domain/use_cases/video_library_use_case.dart';
 import '../domain/use_cases/video_playback_use_case.dart';
 import '../ui/home/view_models/home_view_model.dart';
@@ -78,7 +86,7 @@ Widget controlScreen({
       ),
     );
 
-/// Cắt ảnh (screen_specs §7); [onClose] = back to the Ảnh tab.
+/// Cắt ảnh (screen_specs §7); [onClose] = back to tab Kho's Ảnh.
 Widget photoCropScreen(PhotoCropArgs args, {required VoidCallback onClose, ValueChanged<PhotoPixels>? onAdd}) =>
     ViewModelHost(
       create: (c) => PhotoCropViewModel(
@@ -89,6 +97,44 @@ Widget photoCropScreen(PhotoCropArgs args, {required VoidCallback onClose, Value
         library: args.library,
       ),
       builder: (_, vm) => PhotoCropScreen(viewModel: vm, onClose: onClose, onAdd: onAdd),
+    );
+
+/// Kho (tab 2, screen_specs §12): [onCropPhoto] opens PhotoCrop and completes when it closes.
+Widget libraryScreen({
+  required Future<PhotoPixels?> Function(PhotoCropArgs args) onCropPhoto,
+  required VoidCallback onUpdateFirmware,
+}) =>
+    ViewModelHost(
+      create: (c) => LibraryViewModel(device: c.read<DeviceRepository>(), prefs: c.read<UiPrefsRepository>()),
+      builder: (_, vm) => ViewModelHost(
+        create: (c) => PhotoTabViewModel(
+          loadPhotos: c.read<LoadPhotosUseCase>(),
+          deletePhoto: c.read<DeletePhotoUseCase>(),
+          photos: c.read<PhotoRepository>(),
+        ),
+        builder: (_, photos) => ViewModelHost(
+          create: (c) => LibraryTabViewModel(
+            library: c.read<PhotoLibraryUseCase>(),
+            send: c.read<SendPhotoUseCase>(),
+            photos: c.read<PhotoRepository>(),
+          ),
+          builder: (_, library) => ViewModelHost(
+            create: (c) => VideoTabViewModel(
+              videos: c.read<VideoLibraryUseCase>(),
+              playback: c.read<VideoPlaybackUseCase>(),
+              device: c.read<DeviceRepository>(),
+            ),
+            builder: (_, video) => LibraryScreen(
+              viewModel: vm,
+              photos: photos,
+              library: library,
+              video: video,
+              onCropPhoto: onCropPhoto,
+              onUpdateFirmware: onUpdateFirmware,
+            ),
+          ),
+        ),
+      ),
     );
 
 Widget settingsScreen({required Future<void> Function() onOpenWeatherLocation}) => ViewModelHost(

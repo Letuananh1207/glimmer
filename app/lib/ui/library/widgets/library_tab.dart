@@ -16,15 +16,15 @@ import '../view_models/library_tab_view_model.dart';
 import 'library_grid.dart';
 import 'photo_dialogs.dart';
 
-/// Tab Ảnh as Kho ảnh (screen_specs §2, 2026-11-28.11; R-AK-1…5): thanh báo thêm / xoá lỗi, thẻ "KHO ẢNH" (dòng nguồn
-/// ảnh, lưới mới nhất trước / kho trống), ghi chú bộ đệm và nút "Hiện Ảnh trên thiết bị" (không có khi kho trống).
+/// Mục Ảnh của tab Kho = Kho ảnh (screen_specs §12 / §2 2026-11-28.11; R-AK-1…5): thanh báo thêm / xoá lỗi, thẻ "KHO
+/// ẢNH" (dòng nguồn ảnh, lưới mới nhất trước / kho trống) và ghi chú bộ đệm — không có nút "Hiện Ảnh trên thiết bị"
+/// (2026-11-29.19: Ảnh mở trên máy bằng Start).
 class LibraryTab extends StatefulWidget {
   const LibraryTab({
     super.key,
     required this.viewModel,
     required this.source,
     required this.onCrop,
-    required this.showButton,
   });
 
   final LibraryTabViewModel viewModel;
@@ -34,9 +34,6 @@ class LibraryTab extends StatefulWidget {
 
   /// Open PhotoCrop in library mode; completes with the crop on "Thêm vào kho", null when closed.
   final Future<PhotoPixels?> Function(Uint8List image) onCrop;
-
-  /// `ShowOnDeviceButton`, under the note.
-  final Widget showButton;
 
   @override
   State<LibraryTab> createState() => _LibraryTabState();
@@ -129,7 +126,7 @@ class _LibraryTabState extends State<LibraryTab> {
               ]),
             ),
           ),
-          if (items != null && !empty) ...[const _Note(), widget.showButton],
+          if (items != null && !empty) const _Note(),
         ]);
       },
     );

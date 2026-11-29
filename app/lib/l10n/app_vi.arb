@@ -887,7 +887,7 @@
   },
   "navSkills": "Skill",
   "@navSkills": {
-    "description": "Tab 2 của thanh dưới"
+    "description": "Tab 2 của thanh dưới — bỏ 2026-11-29.19 (thay bằng navLibrary)"
   },
   "skillAgentName": "Agent",
   "@skillAgentName": {
@@ -2746,11 +2746,7 @@
   },
   "skillVideoName": "Video",
   "@skillVideoName": {
-    "description": "Tên skill / tab Video (2026-11-29.17)"
-  },
-  "skillVideoDesc": "Video từ điện thoại",
-  "@skillVideoDesc": {
-    "description": "Mô tả dòng skill Video (2026-11-29.17)"
+    "description": "Nhãn tab Video của Số liệu (đổi 2026-11-29.18: không còn là tên gói skill)"
   },
   "videoLibraryLabel": "KHO VIDEO",
   "@videoLibraryLabel": {
@@ -3003,6 +2999,168 @@
     "description": "Nút ▶ mờ (2026-11-29.17)",
     "placeholders": {
       "name": {
+        "type": "String"
+      }
+    }
+  },
+  "navLibrary": "Kho",
+  "@navLibrary": {
+    "description": "Tab 2 của thanh dưới (thay navSkills) (2026-11-29.19)"
+  },
+  "libraryTitle": "Kho",
+  "@libraryTitle": {
+    "description": "Tiêu đề màn Kho (2026-11-29.19)"
+  },
+  "librarySubtitle": "Ảnh, video trên điện thoại; máy lấy từ đây.",
+  "@librarySubtitle": {
+    "description": "Dòng phụ dưới tiêu đề (2026-11-29.19)"
+  },
+  "librarySegPhoto": "Ảnh",
+  "@librarySegPhoto": {
+    "description": "Mục con Ảnh (2026-11-29.19)"
+  },
+  "librarySegVideo": "Video",
+  "@librarySegVideo": {
+    "description": "Mục con Video (2026-11-29.19)"
+  },
+  "librarySegA11y": "{name}, {count}",
+  "@librarySegA11y": {
+    "description": "Nhãn đọc của mỗi mục con (tên, số mục) (2026-11-29.19)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "videoAddFolder": "Thêm cả thư mục",
+  "@videoAddFolder": {
+    "description": "Nút viền đứt cạnh \"+ Thêm video\"; nút viền dưới nút chính khi kho trống (2026-11-29.19)"
+  },
+  "videoFolderTitle": "Thư mục „{name}“",
+  "@videoFolderTitle": {
+    "description": "Hộp tiến độ thêm thư mục (2026-11-29.19)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "videoFolderProgress": "Tập {index}/{total} · {percent}% cả thư mục",
+  "@videoFolderProgress": {
+    "description": "Hộp tiến độ thêm thư mục (2026-11-29.19)",
+    "placeholders": {
+      "index": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "videoFolderFile": "{file} · tách khung {percent}% · huỷ thì giữ {done} tập đã xong",
+  "@videoFolderFile": {
+    "description": "Dòng nhỏ trong hộp tiến độ (2026-11-29.19)",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      },
+      "done": {
+        "type": "String"
+      }
+    }
+  },
+  "videoFolderCancelA11y": "Huỷ thêm thư mục",
+  "@videoFolderCancelA11y": {
+    "description": "Nút Huỷ của hộp tiến độ (2026-11-29.19)"
+  },
+  "videoFolderDoneSkipped": "Đã thêm {added} tập · bỏ qua {skipped} tệp",
+  "@videoFolderDoneSkipped": {
+    "description": "Thẻ amber khi thêm thư mục xong mà có tệp bị bỏ (2026-11-29.19)",
+    "placeholders": {
+      "added": {
+        "type": "String"
+      },
+      "skipped": {
+        "type": "String"
+      }
+    }
+  },
+  "videoSkipLine": "{file} — {reason}",
+  "@videoSkipLine": {
+    "description": "Mỗi dòng của danh sách tệp bị bỏ (2026-11-29.19)",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "videoSkipFormat": "điện thoại không giải mã được",
+  "@videoSkipFormat": {
+    "description": "Lý do bỏ: định dạng (2026-11-29.19)"
+  },
+  "videoSkipBroken": "tệp hỏng, không đọc hết",
+  "@videoSkipBroken": {
+    "description": "Lý do bỏ: tệp hỏng (2026-11-29.19)"
+  },
+  "videoSkipNotVideo": "không phải video",
+  "@videoSkipNotVideo": {
+    "description": "Lý do bỏ: tệp không phải video (nếu bộ chọn thư mục trả cả tệp khác) (2026-11-29.19)"
+  },
+  "videoSkipNoSpace": "hết chỗ",
+  "@videoSkipNoSpace": {
+    "description": "Lý do bỏ: hết chỗ giữa chừng (các tập sau cũng bỏ) (2026-11-29.19)"
+  },
+  "videoExtracting": "Đang tách khung · {percent}%",
+  "@videoExtracting": {
+    "description": "Dòng đang thêm một video (thay videoCopying) (2026-11-29.19)",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "videoStatusNoDevice": "Chưa nối máy · ▶ sáng khi nối lại",
+  "@videoStatusNoDevice": {
+    "description": "Dòng trạng thái kho video khi app chưa nối máy (chấm coral) (2026-11-29.19)"
+  },
+  "videoNoDeviceTitle": "Chưa nối máy",
+  "@videoNoDeviceTitle": {
+    "description": "Thẻ coral khi chưa nối máy (2026-11-29.19)"
+  },
+  "videoNoDeviceBody": "App chưa thấy thiết bị trong mạng. Kho vẫn thêm, xoá được; nút Phát sáng lại khi nối được.",
+  "@videoNoDeviceBody": {
+    "description": "Thẻ chưa nối máy (2026-11-29.19)"
+  },
+  "videoNoDeviceAction": "Tìm thiết bị",
+  "@videoNoDeviceAction": {
+    "description": "Nút chữ → Kết nối (2026-11-29.19)"
+  },
+  "videoNoDevicePlayA11y": "Phát {name} trên máy — chưa nối máy",
+  "@videoNoDevicePlayA11y": {
+    "description": "Nút ▶ mờ khi chưa nối máy (2026-11-29.19)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "devVideoSkipMore": "+ {count} tệp khác",
+  "@devVideoSkipMore": {
+    "description": "Thẻ tệp bị bỏ (SkippedFilesCard): quá 5 dòng thì dòng cuối đếm phần còn lại — câu trong screen_specs §12, chưa có khoá",
+    "placeholders": {
+      "count": {
         "type": "String"
       }
     }

@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 /// Why a video could not be added (R-VD-3).
-enum ExtractFailure { format, full, cancelled }
+enum ExtractFailure { format, full, cancelled, broken }
 
 class ExtractException implements Exception {
   const ExtractException(this.failure);
@@ -13,6 +13,9 @@ class ExtractException implements Exception {
 
 /// What the Android side read of a video (`probe`).
 typedef VideoProbe = ({int durationMs, int width, int height});
+
+/// A folder picked with Android's folder picker (`pickFolder`): its name and the files right in it.
+typedef PickedFolder = ({String name, List<({String uri, String name, String? mime})> files});
 
 /// Kho video's Android side (channel `glimmer/video`, VideoExtractor.kt): reads a video and cuts it into the device's
 /// frames (10 a second, JPEG 160×120) + a thumbnail, once, when it is added (R-VD-3).
@@ -31,6 +34,7 @@ class VideoExtractService {
   ExtractException _failure(PlatformException e) => ExtractException(switch (e.code) {
     'full' => ExtractFailure.full,
     'cancelled' => ExtractFailure.cancelled,
+    'broken' => ExtractFailure.broken,
     _ => ExtractFailure.format,
   });
 
@@ -80,8 +84,17 @@ class VideoExtractService {
     }
   }
 
-  /// Copy the picked file into the store's folder (`src.<ext>`); throws [ExtractException] (full) without room.
-  Future<String> copyIn(String from, String dir) async {
+  /// Copy the picked file into the store's folder (`src.<ext>`); throws [ExtractException] (full) without room. A
+  /// `content://` document (Thêm cả thư mục, R-VD-8) is copied by Android ([job] cancels it between chunks; a read
+  /// that fails = broken).
+  Future<String> copyIn(String from, String dir, {String? job}) async {
+    if (from.startsWith('content://')) {
+      try {
+        return (await _ch.invokeMethod<String>('copy', {'uri': from, 'dir': dir, 'job': ?job}))!;
+      } on PlatformException catch (e) {
+        throw _failure(e);
+      }
+    }
     final ext = from.contains('.') ? from.substring(from.lastIndexOf('.') + 1).toLowerCase() : 'mp4';
     final to = '$dir/src.${ext.length <= 5 ? ext : 'mp4'}';
     try {
@@ -92,5 +105,21 @@ class VideoExtractService {
       );
     }
     return to;
+  }
+
+  /// Thêm cả thư mục (R-VD-8): Android's folder picker (Storage Access Framework, no permission); null = backed out.
+  Future<PickedFolder?> pickFolder() async {
+    final r = await _ch.invokeMethod<Map<Object?, Object?>>('pickFolder');
+    if (r == null) return null;
+    final files = (r['files'] as List? ?? const [])
+        .whereType<Map<Object?, Object?>>()
+        .map((f) => (
+              uri: '${f['uri'] ?? ''}',
+              name: '${f['name'] ?? ''}',
+              mime: f['mime'] is String ? f['mime'] as String : null,
+            ))
+        .where((f) => f.uri.isNotEmpty)
+        .toList();
+    return (name: '${r['name'] ?? ''}', files: files);
   }
 }

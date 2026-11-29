@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:glimmer_app/domain/models/video_folder.dart';
 import 'package:glimmer_app/domain/models/video_item.dart';
 import 'package:glimmer_app/domain/rules/video_rules.dart';
 
@@ -69,5 +70,37 @@ void main() {
     expect(sizeText(840 * 1024), '840 KB');
     expect(sizeText(12 * 1024 * 1024), '12 MB');
     expect(sizeText(1536 * 1024), '1.5 MB');
+  });
+
+  group('R-VD-8 Thêm cả thư mục', () {
+    test('natural name order: Tập 2 before Tập 10, leading zeros and case do not matter', () {
+      final names = ['Tập 10.mp4', 'tập 2.mp4', 'Tập 1.mp4', 'Tập 02b.mp4', 'Mèo Mun – Tập 03.mp4', 'Mèo Mun – Tập 12.mp4'];
+      expect(naturalSorted(names, (n) => n), [
+        'Mèo Mun – Tập 03.mp4',
+        'Mèo Mun – Tập 12.mp4',
+        'Tập 1.mp4',
+        'tập 2.mp4',
+        'Tập 02b.mp4',
+        'Tập 10.mp4',
+      ]);
+      expect(naturalCompare('a9', 'a10'), lessThan(0));
+      expect(naturalCompare('x', 'x'), 0);
+    });
+
+    test('a video by its MIME type, else by its extension when the type says nothing', () {
+      expect(isVideoFile('Tập 1.mkv', 'video/x-matroska'), isTrue);
+      expect(isVideoFile('ghi chú.txt', 'text/plain'), isFalse);
+      expect(isVideoFile('bìa.jpg', 'image/jpeg'), isFalse);
+      expect(isVideoFile('Tập 2.mp4', null), isTrue);
+      expect(isVideoFile('Tập 3.webm', 'application/octet-stream'), isTrue);
+      expect(isVideoFile('README', null), isFalse);
+    });
+
+    test('a title is the name without its extension; the folder % counts the episodes done', () {
+      expect(videoTitleOf('Mèo Mun – Tập 02.mp4'), 'Mèo Mun – Tập 02');
+      expect(videoTitleOf('.hidden'), '.hidden');
+      const p = FolderProgress(folder: 'Mèo Mun', index: 3, total: 13, file: 'Tập 03.mp4', filePct: 42, done: 2);
+      expect(p.percent, 18);   // (2 × 100 + 42) / 13
+    });
   });
 }
