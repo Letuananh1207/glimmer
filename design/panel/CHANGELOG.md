@@ -5,6 +5,26 @@ màn và việc cần làm — không ghi đường dẫn file hay cách code. P
 
 ---
 
+## P-2026-11-29.47 — Dọn thiết kế cho khớp máy: không Codex, không gói chương trình
+
+- **Desktop** (`source/XP-Desk-XPIcons|XPSel.dc.html`; `screen_specs.md` §17 mục XP-NoPacks; token `themeXP.noPacks`): bỏ
+  lối tắt Codex — Tài liệu của tôi · Máy tính · Nơi mạng · Claude (có khoá) · Thùng rác.
+- **Start** (`XP-Start-Final`, mới `XP-Start-NoClaude`): ghim chỉ Claude + Anthropic, vạch y 67, 3 chương trình mở gần đây
+  (hàng 30 từ y 71; không khoá: từ y 38); cột phải luôn có Trợ giúp · Tìm kiếm · Chạy....
+- **Tất cả chương trình** (`XP-Start-All-Full`, mới `XP-Start-AllNoClaude`, `XP-Start-Acc2`, `XP-Start-AccWMP`,
+  `XP-Start-Games3`): Phụ kiện ▸ · Trò chơi ▸ · Claude · Xu hướng · Agents · Ảnh · Thời tiết · Đồng hồ; bỏ Codex, AI hôm nay,
+  Thêm / gỡ.
+- **Cài đặt** (`XP-Control`): Hiển thị · Ngày và giờ · Vùng · Thẻ agent. **Thuộc tính chương trình** (`XP-Prop-Program`): bỏ
+  dòng Gói và nút Thêm / gỡ....
+- **Trợ giúp** (`docs/help_pages.txt`): trang Start và trang Thẻ agent không còn nhắc Codex.
+- Vẽ lại trên desktop mới: `XP-Run`, `XP-Run-Typing`, `XP-Run-Error`, `XP-WMP-Min`.
+- Bỏ khỏi canvas: `XP-AddRemove*`, `XP-Desk-Fun`, `XP-Start-NoFun` (file còn trong `source/`).
+- Đổi luật: theo firmware `d87ea73` (bạn chốt 2026-11-29) — thiết kế giờ ghi lại đúng luật đó, không có luật mới.
+
+**Việc cần làm trong code:**
+- Trợ giúp: sinh lại trang trợ giúp từ `help_pages.txt` (2 đoạn đổi chữ).
+- Còn lại đã có trên máy; so lại Start / Tất cả chương trình / Cài đặt / Thuộc tính / desktop với ảnh mới.
+
 ## P-2026-11-29.46 — Windows Media Player: xem video lưu trên điện thoại
 
 - **Chương trình mới `Media`** (`source/XP-WMP-*.dc.html`; `screen_specs.md` §17 mục XP-WMP; token `themeXP.mediaPlayer`):

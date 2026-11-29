@@ -5300,6 +5300,85 @@
         "hideMs": 3000
       },
       "since": "P-2026-11-29.46"
+    },
+    "noPacks": {
+      "startLeft": {
+        "pin": [
+          2,
+          36,
+          149,
+          28
+        ],
+        "rule": [
+          6,
+          67,
+          141,
+          1,
+          "#D6D3CE"
+        ],
+        "recentY": [
+          71,
+          101,
+          131
+        ],
+        "recentYNoKey": [
+          38,
+          68,
+          98
+        ],
+        "label": [
+          42,
+          8
+        ],
+        "fill": [
+          "Ảnh",
+          "Thời tiết",
+          "Đồng hồ",
+          "Dò mìn",
+          "Xu hướng",
+          "Agents"
+        ]
+      },
+      "allPrograms": [
+        "Phụ kiện",
+        "Trò chơi",
+        "Claude",
+        "Xu hướng",
+        "Agents",
+        "Ảnh",
+        "Thời tiết",
+        "Đồng hồ"
+      ],
+      "claudeOnly": [
+        "Claude",
+        "Xu hướng",
+        "Agents",
+        "Thẻ agent",
+        "desktop shortcut Claude"
+      ],
+      "accessories": [
+        "Ghi chú",
+        "Máy tính bỏ túi",
+        "Media Player"
+      ],
+      "games": [
+        "Dò mìn",
+        "FreeCell",
+        "Xếp bài"
+      ],
+      "controlPanel": [
+        "Hiển thị",
+        "Ngày và giờ",
+        "Vùng",
+        "Thẻ agent"
+      ],
+      "removed": [
+        "Codex",
+        "AI hôm nay",
+        "skills_on / gói",
+        "Thêm / gỡ chương trình"
+      ],
+      "since": "P-2026-11-29.47"
     }
   }
 }

@@ -43,9 +43,10 @@ desktop: Sắp xếp biểu tượng,
 Làm mới, Thuộc tính.
 
 Nút start (hoặc phím
-Windows) mở Start: Claude,
-Codex ghim trên cùng; dưới là
-chương trình mở gần đây.
+Windows) mở Start: Claude
+ghim trên cùng (máy có khoá
+Claude); dưới là 3 chương
+trình mở gần đây.
 Tất cả chương trình: mọi
 chương trình, Phụ kiện, Trò
 chơi. Cột phải: Ảnh, Máy
@@ -195,9 +196,9 @@ Chơi lại ván để thử lại.
 > mines Dò mìn
 
 @agent Thẻ agent
-Khi Claude hoặc Codex cần
-bạn (duyệt, câu hỏi, xong,
-lỗi), một thẻ hiện đè màn.
+Khi Claude cần bạn (duyệt,
+câu hỏi, xong, lỗi), một thẻ
+hiện đè màn.
 
 Thẻ duyệt và câu hỏi giữ tới
 khi bạn trả lời trên máy tính

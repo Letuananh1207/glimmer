@@ -1844,6 +1844,8 @@ Nguồn `source/Photo-Empty.dc.html` · ảnh `screens/@2x/PhotoEmpty.png`
 
 ## 17. Kiểu XP (Luna) — giao diện toàn máy
 
+> **P-2026-11-29.47 — không Codex, không gói:** desktop, Start, Tất cả chương trình, Cài đặt, Thuộc tính khớp firmware d87ea73 — xem mục XP-NoPacks.
+
 > **P-2026-11-29.46 — Windows Media Player:** xem video trên điện thoại (khung 160×120), Thư viện, toàn màn, Video của tôi — xem mục XP-WMP.
 
 > **P-2026-11-29.45 — Chạy và Tìm kiếm:** hộp Chạy (gõ lệnh, lịch sử, lỗi), cửa sổ Kết quả tìm kiếm, Start có Tìm kiếm · Chạy... — xem mục XP-Run.
@@ -3424,6 +3426,34 @@ mở → khung tạm không vẽ (như tick); thẻ agent chen ngang → quay l�
 vừa 112 px); Start "hay dùng"; Chạy `wmplayer` / `media player`; **Tài liệu của tôi › Video của tôi** (`XPExplorerDocsVideo`:
 thư mục 3, sau Ảnh của tôi, `<N> tệp`; Ghi chú xuống y 148) → Explorer `Video của tôi` (`XPExplorerVideos`: Details Tên |
 Thời lượng như Thư viện, ô 2 thanh trạng thái `Điện thoại`; nhấp đúp → Media Player phát video đó).
+
+### XP-NoPacks — không Codex, không gói chương trình (P-2026-11-29.47)
+
+> **P-2026-11-29.47 — thiết kế khớp firmware `d87ea73` (bạn chốt 2026-11-29):** không còn Codex, AI hôm nay, gói chương
+> trình (`skills_on`) và Thêm / gỡ chương trình; mọi chương trình XP luôn có; Claude (lối tắt, ghim, Xu hướng, Agents, Thẻ
+> agent) chỉ trên máy có khoá Claude. Nguồn / ảnh: `XP-Desk-XPIcons`, `XP-Desk-XPSel`, `XP-Start-Final`, `XP-Start-NoClaude`,
+> `XP-Start-All-Full`, `XP-Start-AllNoClaude`, `XP-Start-Acc2`, `XP-Start-AccWMP`, `XP-Start-Games3`, `XP-Control`,
+> `XP-Prop-Program` (+ vẽ lại trên desktop mới: `XP-Run`, `XP-Run-Typing`, `XP-Run-Error`, `XP-WMP-Min`). Thay mọi chỗ nói
+> Codex / gói / Thêm / gỡ ở các mục trước (P-.17, .25, .33, .34, .36, .39, .40, .44).
+
+- **Desktop**: Tài liệu của tôi · Máy tính · Nơi mạng (cột x 40, hàng y 4 / 64 / 116) · lối tắt `Claude` (hàng y 166, có
+  khoá) · Thùng rác góc. Không lối tắt Codex.
+- **Start, cột trái** (`XP-Start-Final`): ghim `Claude` JBMono-12B (42, 37) + `Anthropic` JBMono-11 muted (42, 51), biểu tượng
+  PinClawd (3, 39), vùng (2, 36, 149×28); vạch (6, 67, 141×1) `#D6D3CE`; 3 chương trình mở gần đây, hàng 30 từ y 71: biểu
+  tượng 32 (4, hàng − 1..+2), nhãn JBMono-11 (42, hàng + 8); thiếu thì lấp Ảnh · Thời tiết · Đồng hồ · Dò mìn · Xu hướng ·
+  Agents. Không khoá (`XP-Start-NoClaude`): không ghim, không vạch, hàng từ y 38. Cột phải: Ảnh · Máy tính · — · Cài đặt
+  · — (157, 112, 78) · Trợ giúp · Tìm kiếm · Chạy... (luôn có).
+- **Tất cả chương trình** (`XP-Start-All-Full`): hộp (144, 2, 96 × 4 + 20n), hàng (145, 4 + 20i, 94×20): `Phụ kiện ▸` ·
+  `Trò chơi ▸` · `Claude` · `Xu hướng` · `Agents` · `Ảnh` · `Thời tiết` · `Đồng hồ` (n = 8; không khoá: bỏ 3 mục Claude, n = 5
+  — `XP-Start-AllNoClaude`). Phụ kiện (5, 2, 140×64): Ghi chú · Máy tính bỏ túi · Media Player; Trò chơi (5, 22, 140×64): Dò
+  mìn · FreeCell · Xếp bài.
+- **Cài đặt** (`XP-Control`): ô 76×78 từ (6, 28), 3 cột: Hiển thị · Ngày và giờ · Vùng / Thẻ agent (có khoá); thanh trạng
+  thái `<N> đối tượng` (4 hoặc 3).
+- **Thuộc tính chương trình** (`XP-Prop-Program`): Loại (85) · vạch 115 · Vị trí (120) · Phiên bản (134); bỏ dòng Gói và
+  nút Thêm / gỡ....
+- **Trợ giúp**: trang Màn nền và Start, trang Thẻ agent không còn nhắc Codex (`docs/help_pages.txt`).
+- Bỏ khỏi canvas (còn trong `source/` làm lịch sử): `XP-AddRemove*`, `XP-Desk-Fun`, `XP-Start-NoFun`. Các màn desktop cũ khác
+  (hình nền, Sắp xếp, menu biểu tượng, Thùng rác đầy) chỉ minh hoạ tính năng của chúng — bộ biểu tượng đúng là `XP-Desk-XPIcons`.
 
 ### XP-Pointer — con trỏ, mục sáng, nút hot, tắt máy (app là chuột / bàn phím / nút nguồn)
 
