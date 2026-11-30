@@ -249,7 +249,32 @@ async function check() {
   if (!dev) bad("Không tìm thấy thiết bị (trên mạng này / " + AP_URL + "). Cùng mạng Wi-Fi chưa?");
   else if (dev.needsToken) warn(`Thấy thiết bị ở ${dev.url} nhưng cần API token.`);
   else if (dev.mode === "ap") warn(`Thiết bị đang ở chế độ cài đặt (${AP_SSID}) → chọn mục 2.`);
-  else { ok(`Thiết bị online ở ${dev.url}.`); describe(dev.state); }
+  else {
+    ok(`Thiết bị online ở ${dev.url}.`); describe(dev.state);
+    if (!(await hooksReach(dev)))
+      bad(`Hook gửi tới ${cfg.url || "(chưa có)"} nhưng thiết bị không nhận ở đó → chạy: node tools/glimmer-setup.mjs auto`);
+  }
+}
+
+// L-15: the hooks' address must reach the display that was found. A stale one (an old IP) sends every event
+// nowhere — the hook is silent by design — and the project board stays empty while agents run.
+async function hooksReach(dev) {
+  const cfg = readCfg();
+  if (!cfg.url) return false;
+  const s = await state(cfg.url, cfg.token);
+  return !!s && (!dev.state?.host || s.host === dev.state.host);
+}
+
+// Point the hooks at the display found (its own name) unless they already reach it; true when they do after.
+async function pointHooks(dev) {
+  if (await hooksReach(dev)) return true;
+  const want = dev.state?.host ? nameOf(dev.state) : dev.url;
+  const args = [join(here, "agents", "install.mjs"), "--url", want];
+  if (dev.token) args.push("--token", dev.token);
+  spawnSync(process.execPath, args, { encoding: "utf8" });
+  try { rmSync(join(homedir(), ".glimmer", "cache.json"), { force: true }); } catch {}
+  if (await hooksReach(dev)) { ok(`Đã trỏ hook về ${want} (địa chỉ cũ không còn tới thiết bị).`); return true; }
+  return false;
 }
 
 // ── 0. tự động: một lệnh cho mọi nơi mới ──────────────────────────────────
@@ -279,6 +304,11 @@ async function auto() {
   if (dev?.mode === "sta") {
     ok(`Thiết bị đã online cùng mạng ở ${dev.url}${dev.state ? "" : " (cần token)"}.`);
     if (dev.state) describe(dev.state);
+    if (dev.state && !(await pointHooks(dev))) {
+      bad(`Hook không gửi tới được thiết bị qua tên ${nameOf(dev.state)} (mạng chặn mDNS?).`);
+      console.log(dim(`    Chạy: node tools/agents/install.mjs --url http://${dev.state.ip || "<IP>"}`));
+      return finish(false);
+    }
     return finish(true);
   }
   if (dev?.mode === "ap") {

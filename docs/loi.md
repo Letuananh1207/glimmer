@@ -9,6 +9,21 @@ Mức độ: `chặn dùng` · `khó chịu` · `nhỏ` (chữ, giao diện).
 
 ## Đang mở
 
+### L-15 · Claude đang chạy mà bảng project trên thiết bị trống
+
+- Trạng thái: xong · Mức độ: chặn dùng (bảng project / thẻ duyệt không tới) · Phần: công cụ máy tính `tools/agents/install.mjs` (`chooseUrl`), `tools/glimmer-setup.mjs` (`auto`, `kiem-tra`) · Quy tắc: hook trỏ tên riêng `glimmer-xxxx.local` (L-10)
+- Báo: 2026-11-30 — "rõ ràng bây giờ đang có các task claude đang chạy nhưng lại bảng project lại rỗng"
+- Các bước: 1. `~/.glimmer/config.json` ghi một IP cũ (`http://192.168.10.51`; thiết bị giờ ở .66). 2. `node tools/glimmer-setup.mjs auto` → "XONG". 3. Dùng Claude Code.
+- Mong đợi / thực tế: hook tới thiết bị, bảng có project / `auto` báo XONG, bảng trống mãi; hook im lặng khi lỗi (để không chặn agent) nên không ai thấy.
+
+**Sửa**
+- Nguyên nhân: `install.mjs` giữ địa chỉ đã lưu dù nó không còn trả lời (`pinned` lỗi → trả lại chính nó); `auto` thấy thiết bị online thì báo xong, không đối chiếu địa chỉ của hook.
+- Code: `install.mjs` chỉ giữ địa chỉ đã lưu khi một thiết bị glimmer còn trả lời ở đó (2 lần × 6 s), không thì quét mạng; không thấy gì thì giữ tên `.local`, bỏ IP trần; `--url <IP>` thành tên riêng chỉ khi tên tới được (mạng chặn mDNS → giữ IP). `auto` sau khi thấy thiết bị kiểm hook tới được nó (`hooksReach`: cùng `host`), không thì trỏ lại (`pointHooks`), vẫn không được → CHƯA XONG kèm lệnh `--url http://<IP>`. `kiem-tra` báo ✗ khi hook gửi sai chỗ.
+- Test: không có test cho công cụ Node; tái hiện tay: ghi `.51` vào config → `kiem-tra` báo ✗ → `auto` ghi `http://glimmer-5769.local`, bảng hiện careconnect / glimmer Đang chạy.
+
+**Lịch sử**
+- 2026-11-30: ghi, trỏ lại hook tay, sửa công cụ, tái hiện lại: đúng.
+
 ### L-14 · Đóng menu chuột phải desktop có menu con: còn vệt ảnh trên thanh tác vụ
 
 - Trạng thái: xong · Mức độ: khó chịu (vệt tới khi chuột đi qua) · Phần: firmware `drop_core.h` (`build`, chỗ đặt menu con), menu desktop / thanh tác vụ (P-2026-11-29.40) · Quy tắc: XP-CtxMore (menu con), "Taskbar" (`CLAUDE.md`)

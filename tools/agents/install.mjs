@@ -81,21 +81,41 @@ async function ping(url, token) {
   } catch (e) { return e.cause?.code || e.name; }
 }
 
-// The display's own name for an address that reaches it (IP or name); the address itself on old firmware.
-async function pinned(url, token) {
-  try {
-    const r = await fetch(`${url}/api/state`, { headers: token ? { Authorization: `Bearer ${token}` } : {},
-                                               signal: AbortSignal.timeout(4000) });
-    const s = r.ok ? await r.json() : {};
-    return s.host ? `http://${s.host}.local` : url;
-  } catch { return url; }
+// The display's own name for an address that reaches a glimmer display (IP or name); the address itself on
+// old firmware (no own name) or a display that wants a token; null when no glimmer display answers there.
+// Two tries of 6 s: during a TLS fetch the ESP8266 ignores HTTP for a few seconds.
+async function reach(url, token) {
+  for (let i = 0; i < 2; i++) {
+    try {
+      const r = await fetch(`${url}/api/state`, { headers: token ? { Authorization: `Bearer ${token}` } : {},
+                                                 signal: AbortSignal.timeout(6000) });
+      if (r.status === 401) return url;
+      if (!r.ok) continue;
+      const s = await r.json();
+      if (typeof s.fw !== "string" || !s.fw.includes("glimmer")) return null;
+      return s.host ? `http://${s.host}.local` : url;
+    } catch {}
+  }
+  return null;
 }
+const pinned = async (url, token) => (await reach(url, token)) || url;
 
-// Where the hooks go: --url, else the configured one, else the one display found on this network.
+// Where the hooks go: --url, else the configured one while a display still answers there, else the one display
+// found on this network. A saved address that no longer answers (DHCP gave the display a new IP, hooks pinned by
+// IP before L-10) is NOT kept: every event went nowhere, silently, and the project board stayed empty (L-15).
 async function chooseUrl(prev, token) {
   const given = opt("--url");
-  if (given) return pinned(given.replace(/\/+$/, ""), token);
-  if (prev.url && prev.url !== "http://glimmer.local") return pinned(prev.url, token);
+  if (given) {
+    const url = given.replace(/\/+$/, "");
+    const name = await reach(url, token);
+    if (!name || name === url) return url;
+    // The display's own name, unless this network drops mDNS: then the address that does reach it.
+    return (await reach(name, token)) ? name : url;
+  }
+  const saved = prev.url && prev.url !== "http://glimmer.local" ? prev.url : "";
+  const keep = saved && await reach(saved, token);
+  if (keep) return keep;
+  if (saved) console.log(`${saved} no longer answers — looking for the display on this network`);
   const found = await findDisplays({ token });
   if (found.length === 1) return found[0].url;
   if (found.length > 1) {
@@ -103,6 +123,12 @@ async function chooseUrl(prev, token) {
     for (const d of found)
       console.error(`  node tools/agents/install.mjs --url ${d.url}    (ip ${d.ip}, fw ${d.fw})`);
     process.exit(2);
+  }
+  // Nothing answers now (display off / elsewhere): a saved own name still finds it wherever it comes back; a bare
+  // IP is only right on the network it was taken on, so it is not kept.
+  if (saved && new URL(saved).hostname.endsWith(".local")) {
+    console.log(`no display found on this network — keeping ${saved}`);
+    return saved;
   }
   console.log("no display found on this network — using http://glimmer.local (rerun with --url http://<device-ip>)");
   return "http://glimmer.local";
