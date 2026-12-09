@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../data/repositories/device/device_repository.dart';
 import '../../utils/result.dart';
 import '../models/app_error.dart';
@@ -12,11 +14,18 @@ import '../rules/typing_rules.dart';
 /// (brightness, night mode); a command the firmware lacks is refused without sending (R-DK-3); no automatic retry
 /// (R-DK-1).
 class ControlDeviceUseCase {
-  ControlDeviceUseCase({required DeviceRepository device}) : _device = device;
+  ControlDeviceUseCase({required DeviceRepository device, Random? random}) : _device = device {
+    final r = random ?? Random();
+    _cursorSeq = r.nextInt(0x10000);
+    _keySeq = r.nextInt(0x10000);
+  }
 
   final DeviceRepository _device;
-  int _cursorSeq = 0;
-  int _keySeq = 0;
+  // L-16: the seqs start anywhere, not at 0. The device drops a datagram up to 255 behind the last one it took (a late
+  // copy) and takes one further behind as "the app reopened" — counting from 0 again after a restart landed in that
+  // window, and the first keys / clicks of the new session were dropped without a word.
+  late int _cursorSeq;
+  late int _keySeq;
 
   /// R-DK-3: what the connected firmware supports.
   ControlCaps get caps => controlCaps(_device.state);

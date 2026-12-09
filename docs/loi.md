@@ -180,6 +180,26 @@ Mức độ: `chặn dùng` · `khó chịu` · `nhỏ` (chữ, giao diện).
 
 ## Đã xong
 
+### L-16 · Nhấn đúp / nhấn từ app không mở, không đóng được cửa sổ nào
+
+- Trạng thái: xong · Mức độ: chặn dùng (không mở / đóng được chương trình nào trên thiết bị) · Phần: **app** — `CursorService` (socket UDP gửi chuột / phím), `ControlDeviceUseCase` (số thứ tự gói); firmware không lỗi · Quy tắc: R-DK-17 (gửi qua UDP, mất gói thì gói sau sửa), R-DK-30…31
+- Báo: 2026-12-09 — "đột nhiên hôm nay bên phía thiết bị phần cứng có vấn đề ở nhấn khi bên app tôi nhấn đúp nhiều lần để mở app mà mãi không mở được, tắt cũng vậy"
+- Các bước: 1. Dùng app làm chuột. 2. Nhấn đúp để mở một chương trình (ở đâu cũng vậy: màn nền, Start…). 3. Nhấn để đóng (×) / tắt.
+- Mong đợi / thực tế: cửa sổ mở / đóng / nhấn đúp nhiều lần vẫn không mở, đóng cũng không được. Bạn trả lời "ở đâu cũng vậy"; về thay đổi gần đây: "Không từ lần gần đây nhất" (không nạp / cập nhật gì thêm); xảy ra "đột nhiên hôm nay".
+- Bằng chứng: OPPO PKG110 (ColorOS), app 1.0.0 cài 2026-11-29; firmware 0.23.0 (build Nov 29). Ghi `/api/state` 2 phút khi bạn thử: con trỏ tới ô Máy tính (37, 86) nhưng không cú nhấn nào tới. Qua adb lúc 10:59: vuốt bàn rê, phím Windows → con trỏ đứng yên, Start không mở; số liệu mạng của Android cho app `udp_packets=0` (chỉ có TCP hỏi `/api/state`). Buộc dừng + mở lại app → con trỏ chạy, Windows mở Start ngay.
+
+**Sửa**
+- Nguyên nhân: app ngừng gửi UDP (chuột, phím) mà vẫn trông bình thường. `CursorService` mở socket UDP một lần rồi giữ suốt đời app; khi socket hỏng (hệ điều hành đóng — ColorOS hay làm với app chạy nền / khoá màn —, gửi không đi byte nào, hoặc lần `bind` đầu lỗi) thì mọi lần gửi sau đều lỗi, bị nuốt lặng (`catch → false`), không bao giờ mở socket mới → chỉ khởi động lại app mới hết. **(2)** Lộ ra khi cài lại app: mỗi phiên app đếm số thứ tự gói chuột / phím lại từ 0, còn thiết bị nhớ số cuối của phiên trước và bỏ gói lùi < 256 so với nó (coi là bản sao trễ, `stillCurrent`) → sau khi app mở lại (ColorOS tắt app nền, cài lại), các phím / cú nhấn đầu bị bỏ lặng tới khi số đếm vượt số cũ (đã thấy: phím Windows, Esc từ bản mới không ăn cho tới khi một phím từ máy tính đẩy số thiết bị nhớ đi xa). Thiết bị không lỗi: gói chuột gửi thẳng từ máy tính (UDP :4210), nhịp như người (2 cú nhấn cách 200 ms) → nhấn đúp mở Máy tính 8/8, × đóng, chuột phải 10/10. (Chưa thấy tận mắt cú hỏng đầu tiên của socket: tắt / bật Wi-Fi điện thoại không gây ra; khoá màn chưa thử được vì máy có mật khẩu.)
+- Test: `app/test/data/services/cursor_service_test.dart` — `'R-DK-17 (L-16): a socket that broke is dropped — the next datagram goes out on a new one'`, `'… a socket that writes nothing is dropped too'`, `'… a bind that failed is tried again on the next datagram'` (đỏ trước khi sửa), + socket tốt giữ nguyên (1 bind cho nhiều gói); `app/test/domain/use_cases/control_device_use_case_test.dart` — `'R-DK-30 (L-16): the app reopened — its first key and click still count on the device'` (giả luật `stillCurrent` của firmware; đỏ trước khi sửa).
+- Code: `app/lib/data/services/cursor_service.dart` — gửi lỗi / ghi 0 byte / bind lỗi → `close()` bỏ socket + địa chỉ, gói sau mở socket mới (bản sao thứ 2, 3 của một cú nhấn đi được ngay); `bind` tiêm được cho test. `app/lib/domain/use_cases/control_device_use_case.dart` — số thứ tự chuột / phím bắt đầu từ số ngẫu nhiên (thiết bị nhận ra "app mở lại" với xác suất 99,6 %), `random` tiêm được cho test.
+- Kiểm trên máy (adb, PKG110, bản mới cài 2026-12-09 11:5x): buộc dừng + mở lại app ×3 → phím Windows đầu tiên mở / đóng Start mỗi lần; ×2 → nút Phải mở menu màn nền, Esc đóng; ×2 → rê lên Máy tính, chạm đúp Trái → Explorer mở, Alt+F4 đóng. 179 test app xanh, check / analyze / rule_trace sạch.
+- Thử máy: bản mới đã cài (gỡ bản cũ vì khác khoá ký — dữ liệu app mất, app tự tìm lại thiết bị). Dùng bình thường, khoá màn vài phút / để app chạy nền rồi quay lại → rê, nhấn đúp Máy tính (mở), × (đóng), phím Windows (Start). Còn lỗi: gửi giờ xảy ra + `http://<IP>/api/state` ngay lúc đó, và cho biết khởi động lại app có hết không.
+- Commit: …
+
+**Lịch sử**
+- 2026-12-09: ghi. Sửa: tái hiện qua adb (app im UDP, khởi động lại app thì hết), khoá phía app; thiết bị kiểm sạch. Cài bản mới lộ lỗi (2) số thứ tự từ 0, sửa, kiểm qua adb. Phụ: bắn 15 gói trong ~1 ms (không giống app) thì thiết bị nhận nhấn đúp ~3/10 — không phải lỗi này, không sửa.
+- 2026-12-09: bạn thử máy thật — đạt → xong.
+
 ### L-12 · Di chuột trên thiết bị chậm, lag (mọi màn)
 
 - Trạng thái: xong · Mức độ: khó chịu (con trỏ bò) · Phần: firmware `display.cpp` (`beginRepaint` / `endRepaint`, sprite của L-8), `cursor.cpp` · Quy tắc: "Mouse, keyboard, power" (`CLAUDE.md`, repaint-safe `draw()`)
