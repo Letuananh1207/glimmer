@@ -194,7 +194,7 @@ Mức độ: `chặn dùng` · `khó chịu` · `nhỏ` (chữ, giao diện).
 - Code: `app/lib/data/services/cursor_service.dart` — gửi lỗi / ghi 0 byte / bind lỗi → `close()` bỏ socket + địa chỉ, gói sau mở socket mới (bản sao thứ 2, 3 của một cú nhấn đi được ngay); `bind` tiêm được cho test. `app/lib/domain/use_cases/control_device_use_case.dart` — số thứ tự chuột / phím bắt đầu từ số ngẫu nhiên (thiết bị nhận ra "app mở lại" với xác suất 99,6 %), `random` tiêm được cho test.
 - Kiểm trên máy (adb, PKG110, bản mới cài 2026-12-09 11:5x): buộc dừng + mở lại app ×3 → phím Windows đầu tiên mở / đóng Start mỗi lần; ×2 → nút Phải mở menu màn nền, Esc đóng; ×2 → rê lên Máy tính, chạm đúp Trái → Explorer mở, Alt+F4 đóng. 179 test app xanh, check / analyze / rule_trace sạch.
 - Thử máy: bản mới đã cài (gỡ bản cũ vì khác khoá ký — dữ liệu app mất, app tự tìm lại thiết bị). Dùng bình thường, khoá màn vài phút / để app chạy nền rồi quay lại → rê, nhấn đúp Máy tính (mở), × (đóng), phím Windows (Start). Còn lỗi: gửi giờ xảy ra + `http://<IP>/api/state` ngay lúc đó, và cho biết khởi động lại app có hết không.
-- Commit: …
+- Commit: `eb379ac`.
 
 **Lịch sử**
 - 2026-12-09: ghi. Sửa: tái hiện qua adb (app im UDP, khởi động lại app thì hết), khoá phía app; thiết bị kiểm sạch. Cài bản mới lộ lỗi (2) số thứ tự từ 0, sửa, kiểm qua adb. Phụ: bắn 15 gói trong ~1 ms (không giống app) thì thiết bị nhận nhấn đúp ~3/10 — không phải lỗi này, không sửa.
