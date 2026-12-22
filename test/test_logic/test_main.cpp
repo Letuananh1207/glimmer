@@ -18,6 +18,8 @@
 #include "desk_wallpaper.h"
 #include "clawd_work_core.h"
 #include "clawd_work.h"
+#include "xmas_core.h"
+#include "xmas_bits.h"
 #include "cursor_core.h"
 #include "mines_core.h"
 #include "pointer_core.h"
@@ -3838,6 +3840,49 @@ void test_media_wiring() {
     TEST_ASSERT_EQUAL(Drop::M_WMP_FILE, Drop::barMenuAt(PROG_MEDIA, 8, 30));
 }
 
+// ── P-2026-12-22.48: Christmas on the Claude window ──
+void test_xmas_season() {
+    using XmasCore::inSeason;
+    TEST_ASSERT_FALSE(inSeason(true, 11, 30));
+    TEST_ASSERT_TRUE(inSeason(true, 12, 1));
+    TEST_ASSERT_TRUE(inSeason(true, 12, 31));
+    TEST_ASSERT_TRUE(inSeason(true, 1, 1));
+    TEST_ASSERT_FALSE(inSeason(true, 1, 2));
+    TEST_ASSERT_FALSE(inSeason(false, 1, 1));    // clock not synced: 1/1/1970
+}
+
+void test_xmas_lights() {
+    using namespace XmasCore;
+    for (int x = kX0; x < kX1; x++)              // the design's formula, without libm on the device
+        TEST_ASSERT_EQUAL_INT(22 + (int)lround(2 * sin(3.14159265358979 * ((x - 2) % 24) / 24)), wireY(x));
+    TEST_ASSERT_EQUAL_INT(13, bulbX(0));
+    TEST_ASSERT_TRUE(bulbX(kBulbs - 1) + 3 <= kX1);
+}
+
+// In every frame of Clawd at work the brim sits right on his head.
+void test_xmas_hat_on_head() {
+    for (int s = 0; s < ClawdWorkBits::kFrames; s++) {
+        const XmasCore::Shift h = XmasCore::workHat(s);
+        const int row = (XmasCore::kHatBottom + h.dy - 30) / 4, col = 8 + h.dx / 4;
+        auto cell = [&](int r, int c) { return (ClawdWorkBits::kFrame[s][r][c >> 2] >> (6 - 2 * (c & 3))) & 3; };
+        for (int c = col; c < col + 10; c++) TEST_ASSERT_NOT_EQUAL(0, cell(row, c));
+        TEST_ASSERT_EQUAL_INT(0, cell(row - 1, col + 4));   // nothing of his head above it
+        for (const auto& r : XmasBits::kTyping) {           // stays in Clawd's region
+            TEST_ASSERT_TRUE(r.x + h.dx >= 132 && r.x + r.w + h.dx <= 230);
+            TEST_ASSERT_TRUE(r.y + h.dy >= 22 && r.y + r.h + h.dy <= 84);
+        }
+    }
+}
+
+void test_xmas_taskbar() {
+    XPCore::BarState a, b;
+    a.prog[0] = b.prog[0] = XPCore::PROG_CLAUDE;
+    a.prog[1] = b.prog[1] = XPCore::PROG_TREND;
+    b.xmas = true;
+    TEST_ASSERT_TRUE(XPCore::slotChanged(0, a, b));
+    TEST_ASSERT_FALSE(XPCore::slotChanged(1, a, b));
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_setup_qr_payload_is_open_wifi);
@@ -3964,5 +4009,9 @@ int main(int, char**) {
     RUN_TEST(test_calc_on_device);
     RUN_TEST(test_xp_programs_on_device);
     RUN_TEST(test_taskbar_menu);
+    RUN_TEST(test_xmas_season);
+    RUN_TEST(test_xmas_lights);
+    RUN_TEST(test_xmas_hat_on_head);
+    RUN_TEST(test_xmas_taskbar);
     return UNITY_END();
 }

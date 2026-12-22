@@ -235,6 +235,7 @@ struct BarState {
     int8_t badge   = -1;           // badgeGlyph of the agents waiting
     bool   trayWeather = false;    // weather icon in the tray (weather skill on, P-2026-11-26.15)
     bool   startDown   = false;    // the Start menu is open: start button pressed (P-2026-11-26.20)
+    bool   xmas        = false;    // in season: the Claude button's Clawd wears a hat (P-2026-12-22.48)
 };
 
 // ── Tray (P-2026-11-26.15, XP-Desk-Tray): x 196–239 with the clock; with the
@@ -272,7 +273,8 @@ inline int badgeOnSlot(int i, const BarState& s) {
 }
 // Does slot i need a repaint going from a to b?
 inline bool slotChanged(int i, const BarState& a, const BarState& b) {
-    return a.prog[i] != b.prog[i] || lookOfSlot(i, a) != lookOfSlot(i, b) || badgeOnSlot(i, a) != badgeOnSlot(i, b);
+    return a.prog[i] != b.prog[i] || lookOfSlot(i, a) != lookOfSlot(i, b) || badgeOnSlot(i, a) != badgeOnSlot(i, b)
+        || (b.prog[i] == PROG_CLAUDE && a.xmas != b.xmas);
 }
 
 inline bool hits(int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh) {

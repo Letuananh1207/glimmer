@@ -32,6 +32,7 @@
 #include "chrome.h"
 #include "attention.h"
 #include "xp.h"
+#include "xmas.h"
 #include "taskbar.h"
 #include "photos.h"
 #include "wallpaper.h"
@@ -485,6 +486,7 @@ static XPCore::BarState barState(uint32_t) {
     XPCore::fillBar(s, open, n, g_windows.top, XPCore::progOf(name), XPCore::slotsFor(s.trayWeather));
     s.flash = name && !strcmp(name, "Attention") && chAttentionNeedsYou();
     s.startDown = g_menu.kind == XPCore::MENU_START;
+    s.xmas = Xmas::on();
     return s;
 }
 
@@ -3532,7 +3534,14 @@ void loop() {
     if (!g_apMode && !booting && g_menu.kind != XPCore::MENU_TURNOFF && runListBottom() <= Layout::TASKBAR_Y
         && now - lastBar >= 250) {
         lastBar = now;
-        Taskbar::update(barState(now), g_settings.clock24h);
+        const XPCore::BarState bar = barState(now);
+        Taskbar::update(bar, g_settings.clock24h);
+        // P-2026-12-22.48: the season began / ended (or the clock just synced) with the Claude window on screen.
+        static bool s_xmas = false;
+        if (bar.xmas != s_xmas) {
+            s_xmas = bar.xmas;
+            if (!strcmp(mainActiveChannelName(), "Claude")) drawActive();
+        }
         Cursor::overlay();
     }
 

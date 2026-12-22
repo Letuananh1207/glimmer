@@ -278,11 +278,37 @@ def caption_button(sc, x, fill, kind):
             sc.rect(x + 10 - r, y + 4 + r, 2, 1, X["WHITE"])
 
 
+# Christmas on the Claude window (src/channels/xmas.cpp, P-2026-12-22.48): _XMAS[0] = in season.
+# Hats = the runs of src/ui/xmas_bits.h; the lights as Xmas::lights (xmas_core.h).
+_XMAS = [False]
+_XMAS_INK = [hx("D21F2A"), hx("9E1820"), hx("FFFFFF"), hx("C9C5B2")]
+_XMAS_RUNS = {n: [tuple(map(int, r)) for r in re.findall(r"\{(\d+),(\d+),(\d+),(\d+),(\d+)\}", b)]
+              for n, b in re.findall(r"const Run k(\w+)\[\] PROGMEM = \{(.*)\};",
+                                     (ROOT / "src" / "ui" / "xmas_bits.h").read_text(encoding="utf-8"))}
+
+
+def xmas_hat(sc, name, dx=0):
+    for x, y, w, h, c in _XMAS_RUNS[name]:
+        sc.rect(x + dx, y, w, h, _XMAS_INK[c])
+
+
+def xmas_lights(sc):
+    for x in range(2, 238):
+        t = (x - 2) % 24
+        sc.pixel(x, 22 + (0 if t < 2 or t > 22 else 1 if t < 7 or t > 17 else 2), hx("12471F"))
+    for k in range(10):
+        x = 2 + 24 * k + 11
+        sc.rect(x, 25, 3, 1, hx("6B6B6B"))
+        sc.rect(x, 26, 3, 3, hx(("D21F2A", "F2C230", "2F7BE0")[k % 3]))
+
+
 def title_bar(sc, t, icon="clawd"):
     _title[0] = t
     title_bands(sc, 0, W)
     if icon == "clawd":
         draw_icon(sc, "clawd", 4, 6, 1, CLAWD_ORANGE)
+        if _XMAS[0] and t == "Claude":
+            xmas_hat(sc, "Title")
     elif icon == "info":
         draw_icon(sc, "info", 8, 6, 1, X["WHITE"])
     elif icon == "mines":                                   # P-2026-11-27.25: black mine + glint at (6, 5)
@@ -692,6 +718,8 @@ def taskbar(sc, *, active="claude", windows=None, top=None, flash=False, badge=1
         icon = PROG_ICON.get(prog, "clawd")
         if icon == "clawd":
             draw_icon(sc, "clawd", x + 5, 222, 1, X["WHITE"] if look == "flash" else CLAWD_ORANGE)
+            if _XMAS[0] and claude:
+                xmas_hat(sc, "Taskbar", x)
         elif icon in COLOR_ICON:                            # P-2026-11-28.28–.32
             color_icon(sc, icon, x + 6, 220)
         elif icon == "mines":                               # white mine at (button + 7, 220)
@@ -1068,6 +1096,8 @@ def claude_xp(sc, *, pct=38, reset="4NG", sec="12% · 2G 14P", sec_pct=12, rows=
     window(sc, "Claude", "clawd")
     if meta:
         title_meta(sc, meta)
+    if _XMAS[0]:
+        xmas_lights(sc)
     dim = stale
     asleep = eyes == "sleep"
     sc.text("JBMono-11", "Hạn mức tuần", 10, 28, X["LABEL"])
@@ -1083,6 +1113,8 @@ def claude_xp(sc, *, pct=38, reset="4NG", sec="12% · 2G 14P", sec_pct=12, rows=
             for i in range(4):
                 if row & (1 << (3 - i)):
                     sc.rect(200 + i * 2, 30 + j * 2, 2, 2, X["MUTED"])
+    if _XMAS[0]:
+        xmas_hat(sc, "Typing" if eyes == "work" else "Asleep" if asleep else "Awake")
     sc.text("JBMono-12B", reset, 229, 84, X["DIM"] if dim else X["RED"], "TR")
     group_box(sc, 10, 128, 220, 34, "Phiên 5 giờ")
     sc.text("JBMono-11", sec, 224, 135, X["DIM"] if dim else X["BLACK"], "TR")
@@ -1105,6 +1137,8 @@ def cred_card_xp(sc, title, meta, kind, head, lines, link=None, sub=None, badge=
     window(sc, title, "clawd")
     if meta:
         title_meta(sc, meta)
+    if _XMAS[0] and title == "Claude":
+        xmas_lights(sc)
     dialog(sc, kind, head, lines, link, sub)
     taskbar(sc, active="claude", badge=badge, accent=slide_accent(accent))
 
@@ -1114,6 +1148,8 @@ LOAD_SOURCE = {"Claude": "từ claude.ai", "Codex": "từ chatgpt.com", "Thời 
 
 def loading_xp(sc, title, badge=1, step=5, paper=None, glass=0):
     window(sc, title, "clawd")
+    if _XMAS[0] and title == "Claude":
+        xmas_lights(sc)
     loading(sc, "Đang tải...", step=step, source=LOAD_SOURCE.get(title), paper=paper, glass=glass)
     taskbar(sc, active="claude", badge=badge, accent=slide_accent(title))
 
@@ -3916,6 +3952,23 @@ SCREENS_P37 = [   # P-2026-11-29.37 XP-Drop (Explorer)
      lambda s: mines(s, **_mines_from_design("XP-Mines-Play"), drop="mines_help", drop_hover=1), "XPMinesMenuHelp"),
 ]
 
+def _xmas(draw):
+    def run(sc):
+        _XMAS[0] = True
+        try:
+            draw(sc)
+        finally:
+            _XMAS[0] = False
+    return run
+
+
+# P-2026-12-22.48 XP-Xmas: the Claude screens in season (Approval = XPClaudeA's data).
+SCREENS_P48 = [(t + " · Giáng sinh", n.replace("XP-Claude-", "XP-Claude-Xmas-"), _xmas(d),
+                {"XPClaudeA": "XPClaudeXmasApproval", "XPClaudeLaptop": "XPClaudeXmas"}.get(
+                    ref, ref.replace("XPClaude", "XPClaudeXmas")))
+               for t, n, d, ref in SCREENS_A]
+
+
 SCREENS = [
     *SCREENS_A, *SCREENS_B, *SCREENS_C,
     ("Khởi động", "XP-Splash · ô 3 khối chạy (bước 3)", splash, "XPSplash"),
@@ -3968,6 +4021,7 @@ SCREENS = [
     *SCREENS_P44,                                                        # P-2026-11-29.44
     *SCREENS_P45,                                                        # P-2026-11-29.45
     *SCREENS_P46,                                                        # P-2026-11-29.46
+    *SCREENS_P48,                                                        # P-2026-12-22.48
 ]
 
 

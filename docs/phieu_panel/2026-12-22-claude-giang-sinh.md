@@ -1,6 +1,6 @@
 # Phiếu màn thiết bị: cửa sổ Claude mùa Giáng sinh
 
-- Trạng thái: chờ thiết kế
+- Trạng thái: đã áp (P-2026-12-22.48)
 - Đã vẽ: P-2026-12-22.48 (hướng A: dây đèn + mũ Noel)
 - Ngày: 2026-12-22 · Nguồn: yêu cầu người dùng ("mùa lễ hội, Giáng sinh, giao diện phần Claude trên thiết bị nên có gì
   đó đẹp hơn"). Bạn chốt: tự bật theo ngày; trang trí tĩnh, nhẹ nhàng.

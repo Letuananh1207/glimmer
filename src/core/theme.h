@@ -83,6 +83,14 @@ namespace Theme {
         constexpr uint16_t CAPTION_OFF      = 0x7D3E;  // #7FA4F0 xpCaptionOff — □ of a window that never resizes (P-2026-11-26.14)
         constexpr uint16_t FLAG_GREEN       = 0x85E0;  // #81BC06 xpFlagGreen
         constexpr uint16_t LAPTOP           = 0x8410;  // #808080 xpLaptop — Clawd at work (P-2026-11-26.13)
+        // Christmas on the Claude window (P-2026-12-22.48, token themeXP.xmasClaude); the fur is WHITE
+        constexpr uint16_t XMAS_RED         = 0xD0E5;  // #D21F2A hat, red bulb
+        constexpr uint16_t XMAS_HAT_SHADE   = 0x98C4;  // #9E1820
+        constexpr uint16_t XMAS_FUR_EDGE    = 0xCE36;  // #C9C5B2
+        constexpr uint16_t XMAS_WIRE        = 0x1223;  // #12471F
+        constexpr uint16_t XMAS_BULB_CAP    = 0x6B4D;  // #6B6B6B
+        constexpr uint16_t XMAS_GOLD        = 0xF606;  // #F2C230
+        constexpr uint16_t XMAS_BLUE        = 0x2BDC;  // #2F7BE0
         // Dò mìn (P-2026-11-27.25, token themeXP.mines): Windows 3D grey, LED, the number colours of XP.
         namespace Mines {
             constexpr uint16_t FACE      = 0xC618;  // #C0C0C0 body, cells

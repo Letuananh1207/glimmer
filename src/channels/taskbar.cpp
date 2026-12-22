@@ -5,6 +5,7 @@
 #include "taskbar.h"
 #include "pointer_core.h"
 #include "xp.h"
+#include "xmas.h"
 #include "display.h"
 #include "theme.h"
 #include "layout.h"
@@ -85,6 +86,7 @@ void paintSlot(int i, const BarState& s) {
     Icon ic = progIcon(p);
     if (ic == ICON_CLAWD) {
         XP::drawIcon(ic, x + 5, 222, 1, look == LOOK_FLASH ? WHITE : Display::CLAWD_ORANGE);
+        if (p == PROG_CLAUDE && s.xmas) Xmas::hat(Xmas::HAT_TASKBAR, x);
     } else if (XPCore::colorIcon(ic)) {
         XP::drawColorIcon(ic, x + 6, 220);   // P-2026-11-28.28–.32
     } else if (ic == ICON_MINES) {

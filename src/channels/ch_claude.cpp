@@ -16,6 +16,9 @@
 // States: loading (XP::loading marquee), no data + bad key / offline / upstream
 // error (Chrome::credCard message box), stale (title meta, values xpDim),
 // key bad with data (info strip in the field), no project / all done (Clawd asleep).
+//
+// 1/12 – 1/1 (P-2026-12-22.48, xmas.h): lights at y 22..28 in every state, a Santa hat on
+// Clawd in every pose. Painted by draw() and again by whatever clears Clawd's region / the Zz box.
 
 #include "channel.h"
 #include "chrome.h"
@@ -29,6 +32,8 @@
 #include "xp.h"
 #include "clawd_work.h"
 #include "clawd_work_core.h"
+#include "xmas.h"
+#include "xmas_core.h"
 #include <math.h>
 #include <time.h>
 
@@ -141,7 +146,9 @@ static void paintZzFrame(int k) {
     static const uint8_t kz3[3] = {0x07, 0x02, 0x07};
     static const uint8_t kz4[4] = {0x0F, 0x02, 0x04, 0x0F};
     static const uint8_t kZ5[5] = {0x1F, 0x02, 0x04, 0x08, 0x1F};
-    tft.fillRect(kZzX, kZzY, kZzW, kZzH, BODY);
+    // In season the hat's brim (y 40..43) stays: the z rises from behind it.
+    tft.fillRect(kZzX, kZzY, kZzW, Xmas::on() ? 40 - kZzY : kZzH, BODY);
+    Xmas::lights(kZzX, kZzX + kZzW);
     if (k >= 0 && k < kZzFrames) {
         ZzFrame f;
         memcpy_P(&f, &kZz[k], sizeof(f));
@@ -149,6 +156,7 @@ static void paintZzFrame(int k) {
         // Fading frames (LINE on the dark theme) are xpDim on the beige body.
         drawGlyph(rows, 3 + f.glyph, f.x, f.y, f.faint ? DIM : MUTED);
     }
+    Xmas::hat(Xmas::HAT_ASLEEP);
     s_zzShown = (int8_t)k;
 }
 
@@ -162,7 +170,8 @@ static void tickZz() {
 // ── Clawd at work (P-2026-11-26.13, §17 XP-Claude-Laptop) ──
 // 23×13 cells of 4 px at (136, 30), every cell painted (body cells too), so a
 // new frame overwrites the last one without clearing; runs of one colour go
-// out as single rects.
+// out as single rects. Rows equal to the frame on screen are skipped, so the
+// Christmas hat (over rows the typing loop never changes) does not flicker.
 static uint32_t s_workT0   = 0;   // millis() Clawd started working
 static int8_t   s_workSlot = -1;  // frame slot on screen
 
@@ -170,9 +179,23 @@ static void paintWorkFrame(uint8_t slot) {
     static const uint16_t kCol[4] = {BODY, Display::CLAWD_ORANGE, BLACK, LAPTOP};
     using namespace ClawdWorkBits;
     using ClawdWork::kCell;
+    const XmasCore::Shift hat = XmasCore::workHat(slot);
+    bool all = s_workSlot < 0, hatDue = all;
+    if (!all && Xmas::on()) {
+        const XmasCore::Shift was = XmasCore::workHat(s_workSlot);
+        if (was.dx != hat.dx || was.dy != hat.dy) {        // intro: the hat moves with his head
+            tft.fillRect(kRegX, kRegY, kRegW, ClawdWork::kOriginY - kRegY, BODY);
+            Xmas::lights(kRegX, kRegX + kRegW);
+            all = hatDue = true;
+        }
+    }
     for (int j = 0; j < kRows; j++) {
         uint8_t row[kBytesPerRow];
         memcpy_P(row, kFrame[slot][j], kBytesPerRow);
+        if (!all) {
+            if (!memcmp_P(row, kFrame[s_workSlot][j], kBytesPerRow)) continue;
+            if (ClawdWork::kOriginY + j * kCell < XmasCore::kHatBottom + hat.dy) hatDue = true;
+        }
         auto cell = [&](int i) { return (row[i >> 2] >> (6 - 2 * (i & 3))) & 3; };
         int i = 0;
         while (i < kCols) {
@@ -184,6 +207,7 @@ static void paintWorkFrame(uint8_t slot) {
             i = k;
         }
     }
+    if (hatDue) Xmas::hat(Xmas::HAT_TYPING, hat.dx, hat.dy);
     s_workSlot = (int8_t)slot;
 }
 
@@ -243,16 +267,21 @@ static void paintClawd(bool force = false) {       // awake moods
 // The hero (x <= 131) and the countdown (y >= 84) are never touched.
 static void paintClawdRegion(Mode m) {
     tft.fillRect(kRegX, kRegY, kRegW, kRegH, BODY);
+    Xmas::lights(kRegX, kRegX + kRegW);
+    const int8_t shown = s_workSlot;
     s_mode = m; s_zzShown = -1; s_workSlot = -1; s_clawdFrame = 0xFF;
     if (m == M_AWAKE) {
         paintClawd(true);
+        Xmas::hat(Xmas::HAT_AWAKE);
     } else if (m == M_ASLEEP) {
         Display::drawClawd(kClawdX, kClawdYAsleep, kClawdS, Display::CLAWD_ORANGE,
                            Display::CLAWD_SLEEP, false, BODY);
         s_zzT0 = millis(); paintZzFrame(0);
     } else {
         // A clipped repaint (cursor moving, Display::repainting()) keeps the
-        // intro / typing timeline where it is.
+        // intro / typing timeline where it is, and the frame on screen (the next
+        // one repaints only the rows that differ from it).
+        if (Display::repainting() && shown >= 0) { paintWorkFrame((uint8_t)shown); return; }
         if (!Display::repainting()) s_workT0 = millis();
         tickWork();
     }
@@ -386,6 +415,7 @@ void chClaudeDraw(const ChannelCtx& ctx) {
         s_mode = -1; s_zzShown = -1; s_clawdFrame = 0xFF; s_workSlot = -1;
     }
     s_loading = false;
+    Xmas::lights();
 
     // Nothing to show yet and something is wrong: the XP message box.
     if (!d.valid && (CredState::bad(d.cred) || d.err[0])) {

@@ -2,6 +2,7 @@
 // design/panel/source/XP-*.dc.html and token themeXP (P-2026-11-26.8/.9).
 
 #include "xp.h"
+#include "xmas.h"
 #include "display.h"
 #include "layout.h"
 #include "config.h"
@@ -129,7 +130,10 @@ void titleIcon(Icon icon) {
     if (XPCore::colorIcon(icon)) { XP::drawColorIcon(icon, 4, 3); return; }
     switch (icon) {
         case XPCore::ICON_NONE: return;
-        case XPCore::ICON_CLAWD: XP::drawIcon(icon, 4, 6, 1, Display::CLAWD_ORANGE); return;
+        case XPCore::ICON_CLAWD:
+            XP::drawIcon(icon, 4, 6, 1, Display::CLAWD_ORANGE);
+            if (!strcmp(s_title, "Claude")) Xmas::hat(Xmas::HAT_TITLE);   // P-2026-12-22.48, its empty frame too
+            return;
         case XPCore::ICON_INFO:  XP::drawIcon(icon, 8, 6, 1, WHITE); return;   // XP-Info
         case XPCore::ICON_MINES: {                                              // XP-Mines: black mine + glint
             using namespace MinesIcons;
