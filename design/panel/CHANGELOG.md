@@ -5,6 +5,32 @@ màn và việc cần làm — không ghi đường dẫn file hay cách code. P
 
 ---
 
+## P-2026-12-22.48 — Cửa sổ Claude mùa Giáng sinh: dây đèn + mũ Noel
+
+- **Kênh Claude** (`source/XP-Claude-Xmas-*.dc.html`, `screen_specs.md` §6 mục XP-Xmas; token `themeXP.xmasClaude`; ảnh
+  `XPClaudeXmas.png` (đang chạy), `XPClaudeXmasApproval|Done|NoProject|Loading|Stale|Offline|KeyExpired|Rejected.png`):
+  - Dây đèn dưới thanh tiêu đề (x 2–237, y 22–29): dây xanh thông đậm võng 2 px mỗi nhịp 24 px, bóng 3×3 đỏ / vàng /
+    xanh dương — ở mọi trạng thái.
+  - Clawd đội mũ Noel ở mọi tư thế: đang gõ (chóp thõng phải), tỉnh / tâm trạng (vành y 32–35), ngủ (mũ ngủ lệch trái,
+    chừa vùng Zz).
+  - Icon Claude trên thanh tiêu đề và nút taskbar đội mũ nhỏ (taskbar không quả bông, chừa huy hiệu).
+  - Đang tải / mất mạng / khoá bị từ chối: chỉ dây đèn + mũ icon. Sắp hết hạn mức: như đang chạy.
+  - Theo XP thật: XP không có giao diện theo mùa (gần nhất là Desktop Themes của Plus!) → khung cửa sổ, thanh tiêu đề,
+    nút giữ nguyên; trang trí chỉ trong thân cửa sổ và trên icon.
+  - Ảnh ghép từ ảnh trạng thái đã có + đúng từng pixel trang trí.
+- Phiếu: `docs/phieu_panel/2026-12-22-claude-giang-sinh.md`
+- Đổi luật: cửa sổ Claude tự đổi theo ngày — **1/12 đến hết 1/1** (giờ máy, múi `tzMinutes`), chỉ khi đã đồng bộ SNTP;
+  không công tắc, không setting.
+- Cần firmware: màu mới (bảng `themeXP.xmasClaude.color`: đỏ mũ #D21F2A, bóng mũ #9E1820, mép lông #C9C5B2, dây #12471F,
+  chuôi bóng #6B6B6B, bóng vàng #F2C230, bóng xanh #2F7BE0); bitmap mũ (3 tư thế + icon) và dây đèn vào flash, RAM không tăng.
+
+**Việc cần làm trong code:**
+- Kênh `Claude`: trong mùa, `draw()` vẽ dây đèn (y 22–29) và mũ theo tư thế Clawd; icon tiêu đề + nút taskbar Claude đội
+  mũ. Mọi lần xoá vùng Clawd (khung gõ 200 ms, đoạn mở đầu, đổi tâm trạng) và vùng Zz (x 194–229, y 22–43) phải vẽ lại
+  phần dây đèn / mũ nằm trong vùng đó; dải tick (số %, thanh, `4NG`, phiên 5 giờ, dòng project) không có trang trí.
+- Màn tải về của Claude và các màn thông báo (mất mạng, khoá bị từ chối): chỉ thêm dây đèn + mũ icon.
+- Ngoài mùa hoặc chưa đồng bộ giờ: vẽ như hiện nay.
+
 ## P-2026-11-29.47 — Dọn thiết kế cho khớp máy: không Codex, không gói chương trình
 
 - **Desktop** (`source/XP-Desk-XPIcons|XPSel.dc.html`; `screen_specs.md` §17 mục XP-NoPacks; token `themeXP.noPacks`): bỏ

@@ -5379,6 +5379,169 @@
         "Thêm / gỡ chương trình"
       ],
       "since": "P-2026-11-29.47"
+    },
+    "xmasClaude": {
+      "note": "P-2026-12-22.48 — cửa sổ Claude mùa Giáng sinh (1/12–1/1, theo ngày trên máy, chỉ khi đã đồng bộ giờ). Bitmap: ký tự = màu (r hat, R hatShade, w fur, . trong suốt); unit = cỡ một ô px.",
+      "color": {
+        "hat": {
+          "value": "#D21F2A",
+          "rgb565": "0xD0E5"
+        },
+        "hatShade": {
+          "value": "#9E1820",
+          "rgb565": "0x98C4"
+        },
+        "fur": {
+          "value": "#FFFFFF",
+          "rgb565": "0xFFFF"
+        },
+        "furEdge": {
+          "value": "#C9C5B2",
+          "rgb565": "0xCE36"
+        },
+        "wire": {
+          "value": "#12471F",
+          "rgb565": "0x1223"
+        },
+        "bulbCap": {
+          "value": "#6B6B6B",
+          "rgb565": "0x6B4D"
+        },
+        "bulbRed": {
+          "value": "#D21F2A",
+          "rgb565": "0xD0E5"
+        },
+        "bulbGold": {
+          "value": "#F2C230",
+          "rgb565": "0xF606"
+        },
+        "bulbBlue": {
+          "value": "#2F7BE0",
+          "rgb565": "0x2BDC"
+        }
+      },
+      "lights": {
+        "zone": [
+          2,
+          22,
+          236,
+          8
+        ],
+        "span": 24,
+        "sag": "y = 22 + round(2·sin(π·t/24)), t 0..23",
+        "bulb": {
+          "cap": "3×1 tại (x0+11, 25)",
+          "glass": "3×3 tại (x0+11, 26)",
+          "order": [
+            "bulbRed",
+            "bulbGold",
+            "bulbBlue"
+          ]
+        }
+      },
+      "hatTyping": {
+        "origin": [
+          164,
+          30
+        ],
+        "unit": 2,
+        "rows": [
+          ".........rrrrr............",
+          ".......rrrrrrrrRR.........",
+          "......rrrrrrrrrrRRR..www..",
+          ".....rrrrrrrrrrrrrRRwwwww.",
+          "....rrrrrrrrrrrrrRR..www..",
+          "...rrrrrrrrrrrrrrRR.......",
+          ".wwwwwwwwwwwwwwwwwwwwww...",
+          ".ssssssssssssssssssssss..."
+        ],
+        "brimEdge": [
+          166,
+          45,
+          44,
+          1
+        ]
+      },
+      "hatAwake": {
+        "origin": [
+          166,
+          22
+        ],
+        "unit": 2,
+        "rows": [
+          "..........................",
+          "..........rrrrr...........",
+          "........rrrrrrrrRR...ww...",
+          "......rrrrrrrrrrrRRRwwww..",
+          "....rrrrrrrrrrrrrrRR.ww...",
+          "wwwwwwwwwwwwwwwwwwwwwwwwww",
+          "wwwwwwwwwwwwwwwwwwwwwwwwww"
+        ],
+        "brimEdge": [
+          166,
+          35,
+          52,
+          1
+        ]
+      },
+      "hatAsleep": {
+        "origin": [
+          156,
+          28
+        ],
+        "unit": 2,
+        "rows": [
+          "..........rrrrr...........",
+          "......RRrrrrrrrr..........",
+          "...RRRrrrrrrrrrrr.........",
+          ".ww.RR.rrrrrrrrrrr........",
+          "wwww..rrrrrrrrrrrrr.......",
+          ".ww..rrrrrrrrrrrrrrr......"
+        ],
+        "brim": [
+          166,
+          40,
+          52,
+          3
+        ],
+        "brimEdge": [
+          166,
+          43,
+          52,
+          1
+        ]
+      },
+      "iconHat": {
+        "title": {
+          "origin": [
+            6,
+            1
+          ],
+          "unit": 1,
+          "rows": [
+            "......rrr......",
+            "....rrrrrR.ww..",
+            "...rrrrrrRRww..",
+            "..rrrrrrrrR....",
+            ".wwwwwwwwwwww.."
+          ]
+        },
+        "taskbar": {
+          "origin": [
+            78,
+            217
+          ],
+          "unit": 1,
+          "rows": [
+            "......rrr..",
+            "....rrrrrR.",
+            "...rrrrrrRR",
+            "..rrrrrrrrR",
+            ".wwwwwwwwww"
+          ]
+        },
+        "loadingOffset": 2
+      }
     }
   }
 }

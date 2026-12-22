@@ -396,6 +396,28 @@ Nguồn `source/Agents-Idle.dc.html` · ảnh `screens/@2x/AgentsIdle.png`
 
 ## 6. Claude — kênh `Claude`
 
+> **P-2026-12-22.48 — Mùa Giáng sinh (XP-Xmas):** từ **1/12 đến hết 1/1** theo ngày trên máy (múi giờ `tzMinutes`), chỉ khi
+> đồng hồ đã đồng bộ SNTP; ngoài mùa hay chưa có giờ → cửa sổ y như cũ. Không công tắc. Trang trí tĩnh, vẽ trong `draw()`;
+> khung cửa sổ XP không đổi. Token `themeXP.xmasClaude` (bitmap từng hàng, màu RGB565). Ảnh `XPClaudeXmas*.png`, source
+> `XP-Claude-Xmas-*.dc.html`.
+> - **Dây đèn** — mọi trạng thái (cả đang tải, mất mạng, khoá bị từ chối): vùng x 2–237, y 22–29. Dây 1 px `wire` #12471F,
+>   nhịp 24 px từ x 2, võng y = 22 + round(2·sin(π·t/24)); giữa mỗi nhịp (x0 + 11) chuôi 3×1 `bulbCap` #6B6B6B ở y 25 và bóng
+>   3×3 ở y 26–28, lần lượt `bulbRed` #D21F2A / `bulbGold` #F2C230 / `bulbBlue` #2F7BE0 (nhịp cuối thiếu chỗ → không bóng).
+>   Nhãn "Hạn mức tuần" (y 28) và dải số hero không bị đè (bóng ở x 13–15, 37–39 … nằm trên đầu chữ, trên vùng chữ chạm
+>   y ≥ 30).
+> - **Mũ Noel trên Clawd** (ô 2 px, `hat` #D21F2A, bóng `hatShade` #9E1820, lông `fur` #FFFFFF, mép lông `furEdge` #C9C5B2):
+>   - đang gõ (Clawd ô 4 tại (136, 30)): mũ từ (164, 30), 52×16, chóp thõng phải, quả bông ở x 204–213, y 34–39; vành y 42–45.
+>   - tỉnh / tâm trạng (cần duyệt, lỗi, dữ liệu cũ, khoá hết hạn; Clawd tại (156, 36)): mũ từ (166, 22), vành 52×4 ở y 32–35
+>     (mép y 35), chóp y 24–31, quả bông x 206–213.
+>   - ngủ (xong hết, chưa có project; Clawd tại (156, 44)): mũ ngủ lệch **trái** từ (156, 28), quả bông cạnh má x 156–163,
+>     y 34–39; vành x 166–217 y 40–42 + mép y 43. Chóp không quá x ~195, chừa vùng Zz.
+> - **Icon Claude 18×10** trên thanh tiêu đề (4, 6) và nút taskbar (76, 222) đội mũ 1 px: tiêu đề từ (6, 1) có quả bông
+>   (x 17–18); taskbar từ (78, 217), bỏ quả bông (huy hiệu agent chờ ở x 88+). Màn tải về: icon lệch +2 px.
+> - **Vẽ lại từng phần:** phần dây đèn / mũ nằm trong vùng khung hình Clawd (x 132–229, y 22–83) và vùng Zz (x 194–229,
+>   y 22–43) được vẽ lại sau mỗi lần xoá vùng đó (mỗi khung gõ, mỗi khung Zz, đổi tâm trạng). Dải tick (số %, thanh, dòng
+>   project, `4NG`, phiên 5 giờ) không có trang trí.
+> - Sắp hết hạn mức: như đang chạy (chỉ số / thanh đổi). Đang tải: chỉ dây đèn + mũ icon.
+
 > **P-2026-11-25.6 — Zz động:** chữ "Zz" đứng yên khi Clawd ngủ (`Claude-NoProject`, `Claude-Done`) thay bằng **một chữ z bay lên** chậm, lắc nhẹ, lớn dần; hiện ra / tan đi bằng màu LINE. Bảng khung ở mục "Zz động" dưới đây; ảnh `ClaudeZzFrames.png`.
 
 > **P-2026-11-25.5 — Xong hết thì Clawd ngủ:** mọi project trên bảng đều `Xong` (project gấp nhất là P_DONE) → Clawd mắt `sleep` + "Zz" MUTED như bảng trống, **không** còn mắt `happy`. Xem `Claude-Done`.
