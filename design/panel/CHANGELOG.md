@@ -5,6 +5,29 @@ màn và việc cần làm — không ghi đường dẫn file hay cách code. P
 
 ---
 
+## P-2026-12-22.49 — Giáng sinh v2: vòng hoa thông, đèn to, cây thông và quà
+
+- **Kênh Claude** (`source/XP-Claude-Xmas2-*.dc.html` thay `XP-Claude-Xmas-*`, `screen_specs.md` §6 mục .49; token
+  `themeXP.xmasClaude` (`garland`, `tree`, `gift`, `snow`, màu mới; `lights` bỏ); ảnh `XPClaudeXmas*.png` vẽ lại):
+  - Dây đèn mảnh của .48 thay bằng **vòng hoa thông** ôm thân cửa sổ: dải trên y 22–27, hai lề x 2–9 / x 230–237 từ y 28
+    xuống 213 — chỗ trống duy nhất trên màn không bị vẽ lại.
+  - **Bóng đèn to**: 8×10 ở hai lề (mỗi 18 px, lề phải so le), 7×6 ở dải trên (mỗi 16 px); đỏ / vàng / xanh dương / trắng
+    ấm, có chuôi, vệt sáng, mảng tối.
+  - **Cây thông** (sao, quả châu, gốc) và **hộp quà** cạnh Clawd, ô 2 px như Clawd; vài bông **tuyết** bên trái Clawd.
+  - Mũ Clawd, mũ icon tiêu đề / taskbar, mùa (1/12–hết 1/1): như .48.
+  - Người dùng thấy .48 "đèn nhỏ, chưa có không khí Giáng sinh" → v2.
+  - Ảnh ghép từ ảnh trạng thái đã có + đúng từng pixel trang trí.
+- Phiếu: `docs/phieu_panel/2026-12-22-claude-giang-sinh.md`
+- Cần firmware: màu mới (`themeXP.xmasClaude.color`: lá thông 3 sắc, bóng 4 màu × 3 sắc, sao, gốc cây, bóng quà, tuyết);
+  bitmap bóng / cây / quà / tuyết vào flash; lá thông tính theo công thức (không bitmap), RAM không tăng.
+
+**Việc cần làm trong code:**
+- Kênh `Claude`: thay dây đèn .48 bằng vòng hoa + bóng (dải trên + hai lề) ở mọi trạng thái của cửa sổ; thêm cây thông,
+  hộp quà, tuyết theo tư thế Clawd (đang gõ / tỉnh-tâm trạng / ngủ). Xoá vùng Clawd hay Zz thì vẽ lại cây, quà, tuyết,
+  vòng hoa trong vùng đó. Không dải tick nào được xoá vào x < 10, x > 229 hay y < 28 (kiểm cả nhóm "Phiên 5 giờ" và
+  khung dòng project).
+- Màn tải về và các màn thông báo của Claude: vòng hoa + bóng + mũ icon, không cây / quà / tuyết.
+
 ## P-2026-12-22.48 — Cửa sổ Claude mùa Giáng sinh: dây đèn + mũ Noel
 
 - **Kênh Claude** (`source/XP-Claude-Xmas-*.dc.html`, `screen_specs.md` §6 mục XP-Xmas; token `themeXP.xmasClaude`; ảnh

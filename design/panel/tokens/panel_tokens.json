@@ -5381,7 +5381,7 @@
       "since": "P-2026-11-29.47"
     },
     "xmasClaude": {
-      "note": "P-2026-12-22.48 — cửa sổ Claude mùa Giáng sinh (1/12–1/1, theo ngày trên máy, chỉ khi đã đồng bộ giờ). Bitmap: ký tự = màu (r hat, R hatShade, w fur, . trong suốt); unit = cỡ một ô px.",
+      "note": "P-2026-12-22.49 (thay dây đèn mảnh của .48) — cửa sổ Claude mùa Giáng sinh (1/12–1/1 theo giờ máy, chỉ khi đã đồng bộ SNTP). Bitmap: ký tự = màu, . = trong suốt; unit = cỡ một ô px.",
       "color": {
         "hat": {
           "value": "#D21F2A",
@@ -5399,44 +5399,85 @@
           "value": "#C9C5B2",
           "rgb565": "0xCE36"
         },
-        "wire": {
-          "value": "#12471F",
-          "rgb565": "0x1223"
+        "pineDark": {
+          "value": "#0F3F1F",
+          "rgb565": "0x09E3"
+        },
+        "pine": {
+          "value": "#1B5E30",
+          "rgb565": "0x1AE6"
+        },
+        "pineLight": {
+          "value": "#2F7A45",
+          "rgb565": "0x2BC8"
         },
         "bulbCap": {
-          "value": "#6B6B6B",
-          "rgb565": "0x6B4D"
+          "value": "#8A8A8A",
+          "rgb565": "0x8C51"
         },
         "bulbRed": {
-          "value": "#D21F2A",
-          "rgb565": "0xD0E5"
+          "value": "#FF2E38",
+          "rgb565": "0xF967"
+        },
+        "bulbRedHi": {
+          "value": "#FFB0B0",
+          "rgb565": "0xFD96"
+        },
+        "bulbRedShade": {
+          "value": "#B0141C",
+          "rgb565": "0xB0A3"
         },
         "bulbGold": {
-          "value": "#F2C230",
-          "rgb565": "0xF606"
+          "value": "#FFD21F",
+          "rgb565": "0xFE83"
+        },
+        "bulbGoldHi": {
+          "value": "#FFFBD0",
+          "rgb565": "0xFFDA"
+        },
+        "bulbGoldShade": {
+          "value": "#C99600",
+          "rgb565": "0xCCA0"
         },
         "bulbBlue": {
-          "value": "#2F7BE0",
-          "rgb565": "0x2BDC"
-        }
-      },
-      "lights": {
-        "zone": [
-          2,
-          22,
-          236,
-          8
-        ],
-        "span": 24,
-        "sag": "y = 22 + round(2·sin(π·t/24)), t 0..23",
-        "bulb": {
-          "cap": "3×1 tại (x0+11, 25)",
-          "glass": "3×3 tại (x0+11, 26)",
-          "order": [
-            "bulbRed",
-            "bulbGold",
-            "bulbBlue"
-          ]
+          "value": "#3D8BFF",
+          "rgb565": "0x3C5F"
+        },
+        "bulbBlueHi": {
+          "value": "#C8E0FF",
+          "rgb565": "0xCF1F"
+        },
+        "bulbBlueShade": {
+          "value": "#1E55B8",
+          "rgb565": "0x1AB7"
+        },
+        "bulbWarm": {
+          "value": "#FFE9A8",
+          "rgb565": "0xFF55"
+        },
+        "bulbWarmHi": {
+          "value": "#FFFFFF",
+          "rgb565": "0xFFFF"
+        },
+        "bulbWarmShade": {
+          "value": "#D9B860",
+          "rgb565": "0xDDCC"
+        },
+        "star": {
+          "value": "#FFD21F",
+          "rgb565": "0xFE83"
+        },
+        "trunk": {
+          "value": "#7A4A1E",
+          "rgb565": "0x7A43"
+        },
+        "giftShade": {
+          "value": "#B0141C",
+          "rgb565": "0xB0A3"
+        },
+        "snow": {
+          "value": "#8DB4E2",
+          "rgb565": "0x8DBC"
         }
       },
       "hatTyping": {
@@ -5541,6 +5582,173 @@
           ]
         },
         "loadingOffset": 2
+      },
+      "garland": {
+        "top": {
+          "rect": [
+            2,
+            22,
+            236,
+            6
+          ]
+        },
+        "left": {
+          "rect": [
+            2,
+            28,
+            8,
+            186
+          ]
+        },
+        "right": {
+          "rect": [
+            230,
+            28,
+            8,
+            186
+          ]
+        },
+        "texture": "u dọc dải, v ngang dải (0 = mép); k = (x·73856093 ^ y·19349663) & 0xFFFF; mép (v = 0 hoặc cuối) bỏ trống khi k % 3 == 0; (u+v) % 4 == 0 hoặc (u−v) % 5 == 0 → pineLight nếu k lẻ, else pine; còn lại: mép hoặc k % 7 == 0 → pineDark, else pine",
+        "bulbSide": {
+          "rows": [
+            "...cc...",
+            "..cccc..",
+            ".rrrrrr.",
+            "rhhrrrrr",
+            "rhhrrrrr",
+            "rhrrrrrr",
+            "rrrrrrrd",
+            ".rrrrrd.",
+            "..rrdd..",
+            "...rr..."
+          ],
+          "at": "trái x 2, y 32 + 18i (i 0..9); phải x 230, y 41 + 18i (i 0..9)"
+        },
+        "bulbTop": {
+          "rows": [
+            "..cc...",
+            ".rrrrr.",
+            "rhhrrrr",
+            "rhrrrrr",
+            ".rrrrd.",
+            "..rrd.."
+          ],
+          "at": "x 12 + 16i, y 22 (i 0..13)"
+        },
+        "bulbKeys": "c bulbCap, r màu bóng, h Hi, d Shade",
+        "bulbOrder": [
+          "Red",
+          "Gold",
+          "Blue",
+          "Warm"
+        ],
+        "bulbOrderNote": "đếm riêng dải trên và hai lề (lề trái trước, rồi lề phải), mỗi dải từ đầu"
+      },
+      "tree": {
+        "unit": 2,
+        "rows": [
+          "....y....",
+          "...yyy...",
+          "....g....",
+          "...ggg...",
+          "..gRggg..",
+          "...ggg...",
+          "..ggggB..",
+          ".gggYggg.",
+          "..ggggg..",
+          ".gBggggg.",
+          "ggggggRgg",
+          ".ggggggg.",
+          "gRgggYggg",
+          "ggggggggg",
+          "....t....",
+          "....t...."
+        ],
+        "keys": "y star, g pine, R bulbRed, B bulbBlue, Y bulbGold, t trunk",
+        "typing": [
+          212,
+          50
+        ],
+        "awakeOrAsleep": {
+          "rows": "bỏ cột đầu và cuối (7 ô)",
+          "awake": [
+            216,
+            44
+          ],
+          "asleep": [
+            216,
+            52
+          ]
+        }
+      },
+      "gift": {
+        "unit": 2,
+        "rows": [
+          ".y.y.",
+          "rryrr",
+          "yyyyy",
+          "rryrr",
+          "RRyRR"
+        ],
+        "keys": "y star, r bulbRed, R giftShade",
+        "typing": [
+          206,
+          72
+        ],
+        "awake": [
+          140,
+          66
+        ],
+        "asleep": [
+          140,
+          74
+        ]
+      },
+      "snow": {
+        "rows": [
+          "...c...",
+          ".c.c.c.",
+          "..ccc..",
+          "cccWccc",
+          "..ccc..",
+          ".c.c.c.",
+          "...c..."
+        ],
+        "keys": "c snow, W fur",
+        "typing": [
+          [
+            140,
+            34
+          ],
+          [
+            152,
+            48
+          ],
+          [
+            138,
+            56
+          ]
+        ],
+        "awake": [
+          [
+            138,
+            30
+          ],
+          [
+            152,
+            44
+          ]
+        ],
+        "asleep": [
+          [
+            138,
+            30
+          ],
+          [
+            150,
+            50
+          ]
+        ]
       }
     }
   }

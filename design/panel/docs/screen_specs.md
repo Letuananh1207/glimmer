@@ -396,7 +396,21 @@ Nguồn `source/Agents-Idle.dc.html` · ảnh `screens/@2x/AgentsIdle.png`
 
 ## 6. Claude — kênh `Claude`
 
-> **P-2026-12-22.48 — Mùa Giáng sinh (XP-Xmas):** từ **1/12 đến hết 1/1** theo ngày trên máy (múi giờ `tzMinutes`), chỉ khi
+> **P-2026-12-22.49 — Giáng sinh v2: vòng hoa thông, đèn to, cây thông + quà (thay dây đèn của .48):** mùa, mũ Clawd, mũ
+> icon giữ như .48 (khối dưới). **Vòng hoa thông** ôm thân cửa sổ, ở mọi trạng thái: dải trên (2, 22, 236×6) — 6 px vì
+> dấu của "Hạn mức tuần" bắt đầu y 28 —, lề trái (2, 28, 8×186), lề phải (230, 28, 8×186). Lá: 3 màu `pineDark` /
+> `pine` / `pineLight` theo công thức `themeXP.xmasClaude.garland.texture` (băm theo (x, y), mép lởm chởm), không bitmap.
+> **Bóng đèn** (`garland.bulbTop` / `bulbSide`): dải trên 7×6 tại x 12 + 16i, y 22 (14 bóng); lề trái 8×10 tại x 2,
+> y 32 + 18i, lề phải x 230, y 41 + 18i (10 bóng mỗi lề, so le 9 px); màu lần lượt đỏ / vàng / xanh dương / trắng ấm,
+> mỗi bóng có chuôi `bulbCap`, vệt sáng `…Hi`, mảng tối `…Shade`. **Cây thông** ô 2 px (`tree`, 9 × 16 ô, sao vàng, quả
+> châu, gốc nâu): đang gõ (212, 50)–(229, 81); tỉnh / tâm trạng / ngủ bỏ cột đầu và cuối (14 px) tại (216, 44) / (216,
+> 52), chừa thân Clawd (đến x 215) và vùng Zz (y ≤ 43). **Hộp quà** ô 2 px 10×10: đang gõ (206, 72), tỉnh (140, 66), ngủ
+> (140, 74). **Tuyết** 7×7 (`snow`): đang gõ (140, 34) (152, 48) (138, 56); tỉnh (138, 30) (152, 44); ngủ (138, 30) (150,
+> 50). Cây, quà, tuyết nằm trong vùng Clawd (x 132–229, y 22–83), không chạm `4NG` (TR 229, 84). Đang tải / mất mạng /
+> khoá bị từ chối: chỉ vòng hoa + bóng + mũ icon. Vẽ lại: xoá vùng Clawd / Zz → vẽ lại phần vòng hoa, bóng, cây, quà, tuyết
+> trong vùng đó; không dải tick nào được chạm x < 10, x > 229 hay y < 28.
+
+> **P-2026-12-22.48 — Mùa Giáng sinh (XP-Xmas)** (dây đèn thay bằng vòng hoa ở .49; mùa, mũ giữ nguyên): từ **1/12 đến hết 1/1** theo ngày trên máy (múi giờ `tzMinutes`), chỉ khi
 > đồng hồ đã đồng bộ SNTP; ngoài mùa hay chưa có giờ → cửa sổ y như cũ. Không công tắc. Trang trí tĩnh, vẽ trong `draw()`;
 > khung cửa sổ XP không đổi. Token `themeXP.xmasClaude` (bitmap từng hàng, màu RGB565). Ảnh `XPClaudeXmas*.png`, source
 > `XP-Claude-Xmas-*.dc.html`.
