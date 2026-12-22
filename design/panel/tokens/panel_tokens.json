@@ -5381,7 +5381,7 @@
       "since": "P-2026-11-29.47"
     },
     "xmasClaude": {
-      "note": "P-2026-12-22.49 (thay dây đèn mảnh của .48) — cửa sổ Claude mùa Giáng sinh (1/12–1/1 theo giờ máy, chỉ khi đã đồng bộ SNTP). Bitmap: ký tự = màu, . = trong suốt; unit = cỡ một ô px.",
+      "note": "P-2026-12-22.50 (thay vòng hoa .49 và dây đèn .48) — cửa sổ Claude mùa Giáng sinh: tuyết + đèn nhấp nháy (1/12–hết 1/1 theo giờ máy, chỉ khi đã đồng bộ SNTP). Bitmap: ký tự = màu, . = trong suốt; unit = cỡ ô px.",
       "color": {
         "hat": {
           "value": "#D21F2A",
@@ -5407,61 +5407,17 @@
           "value": "#1B5E30",
           "rgb565": "0x1AE6"
         },
-        "pineLight": {
-          "value": "#2F7A45",
-          "rgb565": "0x2BC8"
-        },
-        "bulbCap": {
-          "value": "#8A8A8A",
-          "rgb565": "0x8C51"
-        },
         "bulbRed": {
           "value": "#FF2E38",
           "rgb565": "0xF967"
-        },
-        "bulbRedHi": {
-          "value": "#FFB0B0",
-          "rgb565": "0xFD96"
-        },
-        "bulbRedShade": {
-          "value": "#B0141C",
-          "rgb565": "0xB0A3"
         },
         "bulbGold": {
           "value": "#FFD21F",
           "rgb565": "0xFE83"
         },
-        "bulbGoldHi": {
-          "value": "#FFFBD0",
-          "rgb565": "0xFFDA"
-        },
-        "bulbGoldShade": {
-          "value": "#C99600",
-          "rgb565": "0xCCA0"
-        },
         "bulbBlue": {
           "value": "#3D8BFF",
           "rgb565": "0x3C5F"
-        },
-        "bulbBlueHi": {
-          "value": "#C8E0FF",
-          "rgb565": "0xCF1F"
-        },
-        "bulbBlueShade": {
-          "value": "#1E55B8",
-          "rgb565": "0x1AB7"
-        },
-        "bulbWarm": {
-          "value": "#FFE9A8",
-          "rgb565": "0xFF55"
-        },
-        "bulbWarmHi": {
-          "value": "#FFFFFF",
-          "rgb565": "0xFFFF"
-        },
-        "bulbWarmShade": {
-          "value": "#D9B860",
-          "rgb565": "0xDDCC"
         },
         "star": {
           "value": "#FFD21F",
@@ -5476,8 +5432,80 @@
           "rgb565": "0xB0A3"
         },
         "snow": {
+          "value": "#FFFFFF",
+          "rgb565": "0xFFFF"
+        },
+        "snowShade": {
+          "value": "#C9D6E8",
+          "rgb565": "0xCEBD"
+        },
+        "ice": {
+          "value": "#DDEEFF",
+          "rgb565": "0xDF7F"
+        },
+        "iceShade": {
+          "value": "#9EC3EA",
+          "rgb565": "0x9E1D"
+        },
+        "flake": {
           "value": "#8DB4E2",
           "rgb565": "0x8DBC"
+        },
+        "lightWire": {
+          "value": "#2A3A2E",
+          "rgb565": "0x29C5"
+        },
+        "lightCap": {
+          "value": "#8A8A8A",
+          "rgb565": "0x8C51"
+        },
+        "lightRed": {
+          "value": "#FF2E38",
+          "rgb565": "0xF967"
+        },
+        "lightRedHi": {
+          "value": "#FFC0C0",
+          "rgb565": "0xFE18"
+        },
+        "lightRedOff": {
+          "value": "#7A1A1F",
+          "rgb565": "0x78C3"
+        },
+        "lightGold": {
+          "value": "#FFD21F",
+          "rgb565": "0xFE83"
+        },
+        "lightGoldHi": {
+          "value": "#FFF6C0",
+          "rgb565": "0xFFB8"
+        },
+        "lightGoldOff": {
+          "value": "#7A6418",
+          "rgb565": "0x7B23"
+        },
+        "lightGreen": {
+          "value": "#3DCB5A",
+          "rgb565": "0x3E4B"
+        },
+        "lightGreenHi": {
+          "value": "#D0FFD8",
+          "rgb565": "0xD7FB"
+        },
+        "lightGreenOff": {
+          "value": "#1E5A2A",
+          "rgb565": "0x1AC5"
+        },
+        "lightBlue": {
+          "value": "#3D8BFF",
+          "rgb565": "0x3C5F"
+        },
+        "lightBlueHi": {
+          "value": "#D0E4FF",
+          "rgb565": "0xD73F"
+        },
+        "lightBlueOff": {
+          "value": "#203F78",
+          "rgb565": "0x21EF"
         }
       },
       "hatTyping": {
@@ -5583,67 +5611,6 @@
         },
         "loadingOffset": 2
       },
-      "garland": {
-        "top": {
-          "rect": [
-            2,
-            22,
-            236,
-            6
-          ]
-        },
-        "left": {
-          "rect": [
-            2,
-            28,
-            8,
-            186
-          ]
-        },
-        "right": {
-          "rect": [
-            230,
-            28,
-            8,
-            186
-          ]
-        },
-        "texture": "u dọc dải, v ngang dải (0 = mép); k = (x·73856093 ^ y·19349663) & 0xFFFF; mép (v = 0 hoặc cuối) bỏ trống khi k % 3 == 0; (u+v) % 4 == 0 hoặc (u−v) % 5 == 0 → pineLight nếu k lẻ, else pine; còn lại: mép hoặc k % 7 == 0 → pineDark, else pine",
-        "bulbSide": {
-          "rows": [
-            "...cc...",
-            "..cccc..",
-            ".rrrrrr.",
-            "rhhrrrrr",
-            "rhhrrrrr",
-            "rhrrrrrr",
-            "rrrrrrrd",
-            ".rrrrrd.",
-            "..rrdd..",
-            "...rr..."
-          ],
-          "at": "trái x 2, y 32 + 18i (i 0..9); phải x 230, y 41 + 18i (i 0..9)"
-        },
-        "bulbTop": {
-          "rows": [
-            "..cc...",
-            ".rrrrr.",
-            "rhhrrrr",
-            "rhrrrrr",
-            ".rrrrd.",
-            "..rrd.."
-          ],
-          "at": "x 12 + 16i, y 22 (i 0..13)"
-        },
-        "bulbKeys": "c bulbCap, r màu bóng, h Hi, d Shade",
-        "bulbOrder": [
-          "Red",
-          "Gold",
-          "Blue",
-          "Warm"
-        ],
-        "bulbOrderNote": "đếm riêng dải trên và hai lề (lề trái trước, rồi lề phải), mỗi dải từ đầu"
-      },
       "tree": {
         "unit": 2,
         "rows": [
@@ -5705,50 +5672,132 @@
         ]
       },
       "snow": {
-        "rows": [
-          "...c...",
-          ".c.c.c.",
-          "..ccc..",
-          "cccWccc",
-          "..ccc..",
-          ".c.c.c.",
-          "...c..."
-        ],
-        "keys": "c snow, W fur",
-        "typing": [
-          [
-            140,
-            34
+        "titleCap": "x 0..239: h = 5 + round(1.5·sin(x/7) + sin(x/2.3)); x 2..68 → h ≤ 4; x 183..236 → h ≤ 3; y 0..h−2 snow, y h−1 snowShade",
+        "icicles": "x 2..237: k = (37x + 11) % 13; k < 5 → nhũ dài L = [6,4,2,5,3][k] từ y 19 đến 21+L, màu ice, (x+y) % 3 == 0 → iceShade; còn lại 1 px iceShade ở y 22",
+        "taskbarDrift": "x 0..239: h = 3 + round(1.2·sin(x/5 + 1) + 0.8·sin(x/1.7)); y 214 .. 214+max(2,h)−1; hàng cuối snowShade, còn lại snow",
+        "bodyDrift": "x 2..237: h = 1 + round(1.5 + 1.5·sin(x/9)); y 214−h .. 213 snow",
+        "falling": "x 0..8 và 231..239, y 22..209: (7349x + 1931y) % 97 < 5 → 1 px snow",
+        "flake": {
+          "rows": [
+            "...c...",
+            ".c.c.c.",
+            "..ccc..",
+            "cccWccc",
+            "..ccc..",
+            ".c.c.c.",
+            "...c..."
           ],
-          [
-            152,
-            48
+          "keys": "c flake, W snow",
+          "typing": [
+            [
+              140,
+              34
+            ],
+            [
+              152,
+              48
+            ],
+            [
+              138,
+              56
+            ],
+            [
+              120,
+              30
+            ],
+            [
+              100,
+              28
+            ]
           ],
-          [
-            138,
-            56
+          "awake": [
+            [
+              138,
+              30
+            ],
+            [
+              152,
+              44
+            ],
+            [
+              120,
+              30
+            ],
+            [
+              100,
+              28
+            ]
+          ],
+          "asleep": [
+            [
+              138,
+              30
+            ],
+            [
+              150,
+              50
+            ],
+            [
+              120,
+              30
+            ],
+            [
+              100,
+              28
+            ]
           ]
-        ],
-        "awake": [
-          [
-            138,
-            30
+        },
+        "treeSnow": {
+          "typing": [
+            [
+              212,
+              56,
+              18
+            ],
+            [
+              210,
+              64,
+              20
+            ],
+            [
+              208,
+              72,
+              22
+            ]
           ],
-          [
-            152,
-            44
-          ]
-        ],
-        "asleep": [
-          [
-            138,
-            30
+          "awakeOrAsleep": "y0 = 44 (tỉnh) / 52 (ngủ): [217, y0+6, 12], [216, y0+14, 14], [216, y0+22, 14]",
+          "note": "[x, y, w] 1 px snow"
+        }
+      },
+      "lights": {
+        "bulb": {
+          "rows": [
+            "..c..",
+            ".ccc.",
+            ".rrr.",
+            "rhrrr",
+            "rhrrr",
+            "rrrrr",
+            ".rrr."
           ],
-          [
-            150,
-            50
-          ]
-        ]
+          "keys": "c lightCap, r màu, h Hi; tắt: r và h đều = …Off"
+        },
+        "colorOrder": [
+          "Red",
+          "Gold",
+          "Green",
+          "Blue"
+        ],
+        "titleBar": {
+          "wire": "x 70..179, y = 4 + round(sin(π·((x−70) % 14)/14)) (x 136..179 khi tiêu đề có chữ phụ)",
+          "bulbs": "x 72 + 14i (i 0..7), y 5; khi tiêu đề có chữ phụ (\"· cũ 14P\", \"· khóa lỗi\"): x 138 + 14i (i 0..2)"
+        },
+        "sides": {
+          "wire": "x 1 và x 238, y 24..211",
+          "bulbs": "k = 0..10, y = 28 + 16k: trái x 1 (k chẵn) / 0 (k lẻ); phải tại y + 8, x 234 (k chẵn) / 235 (k lẻ)"
+        },
+        "numbering": "đánh số i liên tục: thanh tiêu đề trước, rồi hai lề xen trái/phải; màu = colorOrder[i % 4]; pha = i % 2",
+        "blink": "2 pha, mỗi pha 600 ms (3 tick 5 Hz): pha 0 bóng chẵn sáng, bóng lẻ tắt; pha 1 ngược lại"
       }
     }
   }

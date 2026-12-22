@@ -5,6 +5,30 @@ màn và việc cần làm — không ghi đường dẫn file hay cách code. P
 
 ---
 
+## P-2026-12-22.50 — Giáng sinh: tuyết phủ và đèn nhấp nháy
+
+- **Kênh Claude** (`source/XP-Claude-XmasB2-*.dc.html` thay `XP-Claude-Xmas2-*`, `screen_specs.md` §6 mục .50; token
+  `themeXP.xmasClaude.snow` / `.lights` + màu mới, `garland` bỏ; ảnh `XPClaudeXmas*.png` vẽ lại, pha 0):
+  - Vòng hoa thông .49 bỏ (người dùng chưa ưng). Thay bằng **tuyết**: phủ trên thanh tiêu đề, nhũ băng rủ xuống, tuyết
+    đọng đáy cửa sổ và trên thanh tác vụ, tuyết rơi lấm tấm ở hai lề.
+  - **Đèn nhấp nháy**: bóng 5×7 bốn màu treo dưới lớp tuyết trên thanh tiêu đề (8 bóng; 3 khi tiêu đề có chữ phụ) và
+    dọc hai lề khung (11 bóng mỗi lề); hai nhóm chẵn / lẻ thay nhau sáng mỗi 600 ms.
+  - Mũ Clawd, mũ icon, cây thông, hộp quà như .49; thêm bông tuyết và tuyết trên tầng cây.
+  - Đã thử trên canvas: A (đèn C9 to), B (tuyết), C (chủ đề đỏ–xanh), v3 (vòng hoa trên khung) — người dùng chọn B + đèn.
+  - Ảnh ghép từ ảnh trạng thái đã có + đúng từng pixel trang trí (pha 0).
+- Phiếu: `docs/phieu_panel/2026-12-22-claude-giang-sinh.md`
+- Đổi luật: trong mùa, cửa sổ Claude có chuyển động nhỏ — đèn đổi pha mỗi 600 ms (như Clawd chớp mắt; không phải hiệu ứng
+  chuyển màn).
+- Cần firmware: màu mới (`themeXP.xmasClaude.color`: tuyết, băng, dây đèn, 4 màu bóng × sáng / vệt / tắt); bitmap bóng,
+  bông tuyết vào flash; tuyết tính theo công thức (không bitmap), RAM không tăng.
+
+**Việc cần làm trong code:**
+- Kênh `Claude`: thay vòng hoa .49 bằng tuyết + đèn (thanh tiêu đề, hai lề, đáy thân, mép thanh tác vụ) ở mọi trạng
+  thái của cửa sổ; `tick()` đổi pha đèn mỗi 3 lần (600 ms), chỉ vẽ lại các ô bóng; đứng yên khi menu / hộp thoại mở.
+- Thanh tiêu đề và thanh tác vụ của cửa sổ Claude: mỗi lần vẽ lại (nút sáng khi rê chuột, chữ phụ đổi, nút taskbar, đồng
+  hồ khay) vẽ lại phần tuyết / đèn nằm trong vùng đó, đúng pha đang hiện.
+- Màn tải về và các màn thông báo của Claude: tuyết + đèn + mũ icon, không cây / quà / bông tuyết.
+
 ## P-2026-12-22.49 — Giáng sinh v2: vòng hoa thông, đèn to, cây thông và quà
 
 - **Kênh Claude** (`source/XP-Claude-Xmas2-*.dc.html` thay `XP-Claude-Xmas-*`, `screen_specs.md` §6 mục .49; token

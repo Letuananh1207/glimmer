@@ -396,7 +396,21 @@ Nguồn `source/Agents-Idle.dc.html` · ảnh `screens/@2x/AgentsIdle.png`
 
 ## 6. Claude — kênh `Claude`
 
-> **P-2026-12-22.49 — Giáng sinh v2: vòng hoa thông, đèn to, cây thông + quà (thay dây đèn của .48):** mùa, mũ Clawd, mũ
+> **P-2026-12-22.50 — Giáng sinh: tuyết + đèn nhấp nháy (thay vòng hoa .49):** mùa, mũ Clawd / icon, cây thông, hộp quà
+> giữ như .48 / .49; vòng hoa và bóng của .49 bỏ. Công thức và bitmap: `themeXP.xmasClaude.snow` / `.lights`. **Tuyết**
+> (mọi trạng thái): lớp tuyết lồi lõm trên mép thanh tiêu đề (y 0–6; ≤ 4 px trên icon + chữ x 2–68, ≤ 3 px trên các nút
+> x 183–236); nhũ băng từ y 19 rủ xuống tới y ≤ 27 (thân cửa sổ y 22–27, trên dấu của "Hạn mức tuần"); tuyết đọng đáy
+> thân (y ≤ 213, cao 1–4 px) và trên mép thanh tác vụ (y 214–218); tuyết rơi lấm tấm trên hai lề x 0–8 / 231–239.
+> **Đèn nhấp nháy**: bóng 5×7 (chuôi xám) đỏ / vàng / xanh lá / xanh dương; thanh tiêu đề 8 bóng x 72 + 14i, y 5–11, dây
+> chìm trong tuyết (y 4–5) — tiêu đề có chữ phụ ("· cũ 14P", "· khóa lỗi", tới x ~134) thì chỉ 3 bóng x 138 + 14i; hai lề:
+> dây 1 px x 1 / x 238 (y 24–211), 11 bóng mỗi lề, trái y 28 + 16k, phải lệch xuống 8 px. **Nhấp nháy** 2 pha × 600 ms:
+> bóng chẵn / lẻ thay nhau sáng; bóng tắt = màu `…Off` (vẫn thấy dây đèn). Mỗi lần đổi pha chỉ vẽ lại các ô bóng (5×7);
+> menu / hộp thoại mở hay cửa sổ khác lên trước → đứng yên như `tick()`. **Bông tuyết** 7×7 thêm (120, 30), (100, 28) ở
+> các trạng thái có Clawd; vạch tuyết 1 px trên các tầng cây. Đang tải / mất mạng / khoá bị từ chối: tuyết + đèn + mũ icon.
+> Vẽ lại: thanh tiêu đề (nút _ / × sáng, chữ phụ đổi) và thanh tác vụ (nút, đồng hồ khay) vẽ lại phần tuyết / đèn của chúng;
+> xoá vùng Clawd / Zz vẽ lại cây, quà, tuyết trong đó.
+
+> **P-2026-12-22.49 — Giáng sinh v2: vòng hoa thông, đèn to, cây thông + quà (thay dây đèn của .48; vòng hoa + bóng thay bằng tuyết + đèn ở .50, cây / quà giữ):** mùa, mũ Clawd, mũ
 > icon giữ như .48 (khối dưới). **Vòng hoa thông** ôm thân cửa sổ, ở mọi trạng thái: dải trên (2, 22, 236×6) — 6 px vì
 > dấu của "Hạn mức tuần" bắt đầu y 28 —, lề trái (2, 28, 8×186), lề phải (230, 28, 8×186). Lá: 3 màu `pineDark` /
 > `pine` / `pineLight` theo công thức `themeXP.xmasClaude.garland.texture` (băm theo (x, y), mép lởm chởm), không bitmap.
